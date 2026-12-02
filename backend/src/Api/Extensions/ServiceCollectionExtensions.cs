@@ -33,14 +33,23 @@ public static class ServiceCollectionExtensions
 
         var dataProtection = services.AddDataProtection().SetApplicationName("LifeFitAI");
         var configuredKeys = configuration["DataProtection:KeysPath"];
+        // Production uses the shared host path when mounted. Development/Testing keep keys under the
+        // app content root so non-root CI runners are not forced to create /var/lifefit/dataprotection.
         var keysPath = !string.IsNullOrWhiteSpace(configuredKeys)
             ? configuredKeys
-            : environment.IsDevelopment()
-                ? Path.Combine(environment.ContentRootPath, ".dataprotection-keys")
-                : "/var/lifefit/dataprotection";
+            : environment.IsProduction()
+                ? "/var/lifefit/dataprotection"
+                : Path.Combine(environment.ContentRootPath, ".dataprotection-keys");
         var keyRing = new DirectoryInfo(keysPath);
-        keyRing.Create();
-        dataProtection.PersistKeysToFileSystem(keyRing);
+        if (!environment.IsProduction() || !string.IsNullOrWhiteSpace(configuredKeys))
+        {
+            keyRing.Create();
+        }
+
+        if (keyRing.Exists)
+        {
+            dataProtection.PersistKeysToFileSystem(keyRing);
+        }
         services.AddApplication();
         services.AddInfrastructure(configuration, environment);
         services.AddHttpContextAccessor();
