@@ -10,6 +10,8 @@ public sealed record UpdateGoalRequest(decimal? TargetValue, decimal? CurrentVal
 
 public sealed record CreateExerciseRequest(string Name, string? Description, string? Instructions, MuscleGroup MuscleGroup, string? Equipment, ExerciseType ExerciseType, WorkoutDifficulty Difficulty);
 
+public sealed record UpdateExerciseRequest(string Name, string? Description, string? Instructions, MuscleGroup MuscleGroup, string? Equipment, ExerciseType ExerciseType, WorkoutDifficulty Difficulty);
+
 public sealed record CreateProgramRequest(string Name, string? Description, FitnessGoalType GoalType, WorkoutDifficulty Difficulty, int DurationWeeks, int FrequencyPerWeek, IReadOnlyList<ProgramDayRequest> Days);
 
 public sealed record ProgramDayRequest(int DayNumber, string Name, string? Description, bool RestDay, IReadOnlyList<ProgramExerciseRequest> Exercises);

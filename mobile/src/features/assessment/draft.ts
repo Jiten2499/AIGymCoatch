@@ -138,7 +138,14 @@ export function ageYears(dateOfBirth: string) {
   return age >= 0 ? age : null;
 }
 
-export function toPayload(draft: AssessmentDraft, submit: boolean) {
+export type SaveFlags = {
+  submit?: boolean;
+  submitWorkout?: boolean;
+  submitNutrition?: boolean;
+};
+
+export function toPayload(draft: AssessmentDraft, flags: boolean | SaveFlags = false) {
+  const options = typeof flags === 'boolean' ? { submit: flags } : flags;
   return {
     dateOfBirth: draft.dateOfBirth || null,
     gender: draft.gender || null,
@@ -176,7 +183,23 @@ export function toPayload(draft: AssessmentDraft, submit: boolean) {
     },
     measurements: draft.measurements,
     currentStep: draft.currentStep,
-    submit,
+    submit: options.submit === true,
+    submitWorkout: options.submitWorkout === true,
+    submitNutrition: options.submitNutrition === true,
+  };
+}
+
+export function hasSharedProfile(draft: AssessmentDraft) {
+  return Boolean(draft.dateOfBirth && draft.heightCm && draft.currentWeightKg);
+}
+
+export function sectionCompleted(data: { isCompleted: boolean; workoutCompleted?: boolean; nutritionCompleted?: boolean } | null | undefined) {
+  if (!data) {
+    return { workout: false, nutrition: false };
+  }
+  return {
+    workout: data.workoutCompleted ?? data.isCompleted,
+    nutrition: data.nutritionCompleted ?? data.isCompleted,
   };
 }
 

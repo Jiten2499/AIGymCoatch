@@ -1,32 +1,26 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { z } from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
-import { FormField } from '../../../components/forms/FormField';
 import { FeatureGate } from '../../../components/access/FeatureGate';
 import { ScreenState } from '../../../components/feedback/ScreenState';
-import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
-import { AppTextInput } from '../../../components/ui/AppTextInput';
 import { featureCodes } from '../../../constants/access';
 import { errorText } from '../../../services/api/problem';
 import { useAddSet, useCompleteSession, useExercise, useProgram, useSession } from '../../fitness/api/queries';
-import { ExerciseMuscleTargets } from '../../muscles/ExerciseMuscleTargets';
 import { ScenePhoto } from '../../plan/heroes';
-
-const schema = z.object({
-  reps: z.string(),
-  weight: z.string(),
-  durationSeconds: z.string(),
-  distance: z.string(),
-});
-
-type SetValues = z.infer<typeof schema>;
+import { ActiveWorkoutFooter } from '../active/ActiveWorkoutFooter';
+import { ActiveWorkoutHeader } from '../active/ActiveWorkoutHeader';
+import { CoachTipCard } from '../active/CoachTipCard';
+import { PrescriptionStrip } from '../active/PrescriptionStrip';
+import { RestTimerCard } from '../active/RestTimerCard';
+import { SetTracker } from '../active/SetTracker';
+import { dayLabel, optionalDecimal, optionalInt, resolveTarget, workoutProgress } from '../active/sessionHelpers';
+import { useRestTimer } from '../active/useRestTimer';
+import { ExerciseVideoPlayer } from '../components/ExerciseVideoPlayer';
+import { formatRepsLabel, formatSetsLabel } from '../workoutDayFormat';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'WorkoutSession'>;
 
@@ -39,134 +33,258 @@ export function WorkoutSessionScreen({ navigation, route }: Props) {
   const complete = useCompleteSession();
   const [index, setIndex] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
-  const [restLeft, setRestLeft] = useState(0);
-  const [restPaused, setRestPaused] = useState(false);
-  const form = useForm<SetValues>({ resolver: zodResolver(schema), defaultValues: { reps: '', weight: '', durationSeconds: '', distance: '' } });
-  const current = session.data?.exercises[index] ?? null;
+  const [weightDraft, setWeightDraft] = useState('');
+  const [durationDraft, setDurationDraft] = useState('');
+  const rest = useRestTimer();
+
+  const exercises = session.data?.exercises ?? [];
+  const current = exercises[index] ?? null;
   const exercise = useExercise(current?.exerciseId ?? '');
-  const target = useMemo(() => {
-    const day = program.data?.days.find((item) => item.id === session.data?.workoutProgramDayId);
-    return day?.exercises.find((item) => item.exerciseId === current?.exerciseId) ?? null;
-  }, [program.data, session.data, current?.exerciseId]);
+  const target = useMemo(
+    () => resolveTarget(session.data, program.data, current?.exerciseId),
+    [session.data, program.data, current?.exerciseId],
+  );
   const logged = current?.sets.length ?? 0;
   const targetSets = target?.sets ?? null;
+  const currentSetNumber = Math.min(logged + 1, targetSets ?? logged + 1);
+  const isTimed = (target?.targetDurationSeconds ?? 0) > 0;
+  const allSetsDone = targetSets != null ? logged >= targetSets : logged > 0;
+  const exerciseCount = exercises.length;
 
-  const submit = form.handleSubmit((values) => {
-    if (!current) return;
-    const reps = optionalInt(values.reps);
-    const weight = optionalDecimal(values.weight);
-    const durationSeconds = optionalInt(values.durationSeconds);
-    const distance = optionalDecimal(values.distance);
-    if (reps === 'invalid' || weight === 'invalid' || durationSeconds === 'invalid' || distance === 'invalid') {
+  const targetSetsByExercise = useMemo(() => {
+    const map = new Map<string, number>();
+    const day = program.data?.days.find((item) => item.id === session.data?.workoutProgramDayId);
+    day?.exercises.forEach((item) => map.set(item.exerciseId, item.sets ?? 1));
+    return map;
+  }, [program.data, session.data?.workoutProgramDayId]);
+
+  const progress = workoutProgress(exercises, index, targetSetsByExercise);
+
+  useEffect(() => {
+    const lastWeight = current?.sets.slice().reverse().find((set) => set.weight != null)?.weight;
+    const seed = lastWeight ?? target?.targetWeight ?? null;
+    setWeightDraft(seed != null ? String(seed) : '');
+    setDurationDraft(target?.targetDurationSeconds != null ? String(target.targetDurationSeconds) : '');
+    setFormError(null);
+  }, [current?.id, target?.targetWeight, target?.targetDurationSeconds]);
+
+  useEffect(() => {
+    navigation.setOptions?.({
+      title: t('journey.sessionTitle').toUpperCase(),
+      headerRight: () => null,
+      headerLeft: () => (
+        <Pressable
+          accessibilityLabel={t('journey.exitWorkout')}
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={() => {
+            Alert.alert(t('journey.pauseWorkoutTitle'), t('journey.pauseWorkoutBody'), [
+              { text: t('journey.resumeWorkout'), style: 'cancel' },
+              { text: t('journey.saveAndExit'), onPress: () => navigation.goBack() },
+              {
+                text: t('journey.endWorkout'),
+                style: 'destructive',
+                onPress: () => {
+                  complete.mutate(route.params.sessionId, {
+                    onSuccess: () => navigation.replace('WorkoutSummary', { sessionId: route.params.sessionId }),
+                  });
+                },
+              },
+            ]);
+          }}
+          style={{ paddingHorizontal: 8 }}
+        >
+          <AppText>‹ {t('journey.exitWorkout')}</AppText>
+        </Pressable>
+      ),
+    });
+  }, [complete, navigation, route.params.sessionId, t]);
+
+  const completeSet = () => {
+    if (!current || rest.active) {
+      return;
+    }
+    const weightValue = optionalDecimal(weightDraft);
+    const durationValue = optionalInt(durationDraft);
+    const resolvedReps = isTimed ? null : target?.targetReps ?? null;
+    const resolvedWeight = isTimed ? null : weightValue === 'invalid' ? 'invalid' : weightValue;
+    const resolvedDuration = isTimed
+      ? durationValue === 'invalid'
+        ? 'invalid'
+        : durationValue ?? target?.targetDurationSeconds ?? null
+      : null;
+
+    if (resolvedWeight === 'invalid' || resolvedDuration === 'invalid') {
       setFormError(t('journey.invalidNumber'));
       return;
     }
-    if (reps === null && weight === null && durationSeconds === null && distance === null) {
+    if (resolvedReps == null && resolvedWeight == null && resolvedDuration == null) {
       setFormError(t('journey.needValue'));
       return;
     }
     setFormError(null);
-    addSet.mutate({
-      sessionExerciseId: current.id,
-      body: { reps, weight, durationSeconds, distance, rpe: null, completed: true },
-    }, {
-      onSuccess: () => {
-        form.reset();
-        if (target?.restSeconds) {
-          setRestLeft(target.restSeconds);
-          setRestPaused(false);
-        }
-        if (targetSets !== null && logged + 1 >= targetSets && index < (session.data?.exercises.length ?? 1) - 1) {
-          setIndex(index + 1);
-        }
+    addSet.mutate(
+      {
+        sessionExerciseId: current.id,
+        body: {
+          reps: resolvedReps,
+          weight: resolvedWeight,
+          durationSeconds: resolvedDuration,
+          distance: null,
+          rpe: null,
+          completed: true,
+        },
       },
-    });
-  });
-
-  const exerciseCount = session.data?.exercises.length ?? 0;
-
-  useEffect(() => {
-    if (restLeft <= 0 || restPaused) {
-      return;
-    }
-    const timer = setInterval(() => setRestLeft((value) => Math.max(0, value - 1)), 1000);
-    return () => clearInterval(timer);
-  }, [restLeft > 0, restPaused]);
+      {
+        onSuccess: () => {
+          const nextLogged = logged + 1;
+          const finishedExercise = targetSets != null && nextLogged >= targetSets;
+          if (target?.restSeconds) {
+            rest.start(target.restSeconds);
+          }
+          if (finishedExercise && index < exerciseCount - 1 && !target?.restSeconds) {
+            setIndex(index + 1);
+          }
+        },
+      },
+    );
+  };
 
   return (
     <FeatureGate code={featureCodes.workoutPlans}>
-    <ScreenState error={session.isError ? errorText(session.error, t('common.offline')) : null} loading={session.isLoading} onRetry={() => void session.refetch()}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl }} keyboardShouldPersistTaps="handled">
-          <AppText tone="muted">{program.data?.name}</AppText>
-          <AppText variant="title">{exercise.data?.name ?? t('journey.sessionTitle')}</AppText>
-          <ScenePhoto label={`${exercise.data?.name ?? ''} ${exercise.data?.muscleGroup ?? ''}`} onPress={current ? () => navigation.navigate('ExerciseDetail', { exerciseId: current.exerciseId }) : undefined} />
-          {exerciseCount > 0 ? <AppText tone="muted">{t('journey.exerciseOf', { current: index + 1, total: exerciseCount })}</AppText> : null}
-          <AppText tone="muted">{targetSets ? t('journey.setOf', { current: Math.min(logged + 1, targetSets), total: targetSets }) : t('journey.setsDone', { count: logged })}</AppText>
-          {target?.targetReps ? <AppText tone="muted">{t('journey.reps', { count: target.targetReps })}</AppText> : null}
-          {target?.targetWeight ? <AppText tone="muted">{t('journey.weightLabel')}: {target.targetWeight}</AppText> : null}
-          {exercise.data ? <ExerciseMuscleTargets exercise={exercise.data} variant="compact" /> : null}
-          {exercise.data?.instructions ? <AppText>{exercise.data.instructions}</AppText> : null}
-          {current ? <AppButton label={t('journey.guide')} onPress={() => navigation.navigate('ExerciseDetail', { exerciseId: current.exerciseId })} variant="secondary" /> : null}
-          {restLeft > 0 ? (
-            <View style={{ gap: theme.spacing.sm }}>
-              <AppText variant="title">{t('journey.restTimer')} {formatClock(restLeft)}</AppText>
-              <AppButton label={restPaused ? t('journey.resumeTimer') : t('journey.pauseTimer')} onPress={() => setRestPaused((value) => !value)} variant="secondary" />
-            </View>
-          ) : null}
-          {current?.sets.map((set) => (
-            <AppText key={set.id} tone="accent">{t('journey.logged')} {set.setNumber}{set.reps !== null ? ` · ${set.reps}` : ''}{set.weight !== null ? ` · ${set.weight}` : ''}</AppText>
-          ))}
-          <FormField label={t('journey.repsLabel')}>
-            <AppTextInput accessibilityLabel={t('journey.repsLabel')} keyboardType="number-pad" onChangeText={(value) => form.setValue('reps', value)} value={form.watch('reps')} />
-          </FormField>
-          <FormField label={t('journey.weightLabel')}>
-            <AppTextInput accessibilityLabel={t('journey.weightLabel')} keyboardType="decimal-pad" onChangeText={(value) => form.setValue('weight', value)} value={form.watch('weight')} />
-          </FormField>
-          <FormField label={t('journey.durationLabel')}>
-            <AppTextInput accessibilityLabel={t('journey.durationLabel')} keyboardType="number-pad" onChangeText={(value) => form.setValue('durationSeconds', value)} value={form.watch('durationSeconds')} />
-          </FormField>
-          <FormField label={t('journey.distanceLabel')}>
-            <AppTextInput accessibilityLabel={t('journey.distanceLabel')} keyboardType="decimal-pad" onChangeText={(value) => form.setValue('distance', value)} value={form.watch('distance')} />
-          </FormField>
-          {formError ? <AppText accessibilityRole="alert" tone="danger">{formError}</AppText> : null}
-          {addSet.isError ? <AppText accessibilityRole="alert" tone="danger">{errorText(addSet.error, t('common.offline'))}</AppText> : null}
-          {addSet.isSuccess ? <AppText tone="accent">{t('journey.logged')}</AppText> : null}
-          <AppButton label={t('journey.logSet')} loading={addSet.isPending} onPress={() => { void submit(); }} />
-          <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-            {index > 0 ? <AppButton label={t('journey.previousExercise')} onPress={() => setIndex(index - 1)} variant="secondary" /> : null}
-            {index < exerciseCount - 1 ? <AppButton label={t('journey.nextExercise')} onPress={() => setIndex(index + 1)} variant="secondary" /> : null}
+      <ScreenState
+        error={session.isError ? errorText(session.error, t('common.offline')) : null}
+        loading={session.isLoading}
+        onRetry={() => void session.refetch()}
+      >
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+          <View style={{ flex: 1 }}>
+            <ScrollView
+              contentContainerStyle={{ gap: theme.spacing.md, padding: theme.spacing.xl, paddingBottom: theme.spacing.xxxl }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <ActiveWorkoutHeader
+                current={Math.min(index + 1, Math.max(exerciseCount, 1))}
+                label={dayLabel(program.data, session.data)}
+                progress={progress}
+                total={Math.max(exerciseCount, 1)}
+              />
+
+              <View style={{ gap: theme.spacing.xs }}>
+                <AppText variant="title">{exercise.data?.name ?? t('journey.sessionTitle')}</AppText>
+                <AppText tone="muted" variant="caption">
+                  {[exercise.data?.muscleGroup, exercise.data?.exerciseType].filter(Boolean).join(' · ')}
+                </AppText>
+                {(targetSets || target?.targetReps || target?.restSeconds) && (
+                  <AppText tone="muted" variant="caption">
+                    {[
+                      formatSetsLabel(targetSets),
+                      isTimed ? null : formatRepsLabel(target?.targetReps),
+                      target?.restSeconds ? `${target.restSeconds} sec rest` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </AppText>
+                )}
+              </View>
+
+              {exercise.data?.media?.videoAvailable ? (
+                <ExerciseVideoPlayer height={160} media={exercise.data.media} />
+              ) : (
+                <ScenePhoto
+                  height={160}
+                  label={`${exercise.data?.name ?? ''} ${exercise.data?.muscleGroup ?? ''}`}
+                  onPress={current ? () => navigation.navigate('ExerciseDetail', { exerciseId: current.exerciseId }) : undefined}
+                />
+              )}
+              <Pressable
+                accessibilityLabel={t('journey.guide')}
+                accessibilityRole="button"
+                onPress={current ? () => navigation.navigate('ExerciseDetail', { exerciseId: current.exerciseId }) : undefined}
+              >
+                <AppText tone="accent" variant="caption">
+                  {t('journey.exerciseDemo')}
+                </AppText>
+                <AppText tone="muted" variant="caption">
+                  {t('journey.tapReplayDemo')}
+                </AppText>
+              </Pressable>
+
+              <PrescriptionStrip target={target} />
+
+              {rest.active ? (
+                <RestTimerCard
+                  nextLabel={t('journey.nextSetLabel', {
+                    number: Math.min(currentSetNumber, targetSets ?? currentSetNumber),
+                    reps: target?.targetReps ?? '—',
+                  })}
+                  paused={rest.paused}
+                  remaining={rest.remaining}
+                  onAdd15={() => rest.addSeconds(15)}
+                  onSkip={rest.skip}
+                  onTogglePause={rest.togglePause}
+                />
+              ) : null}
+
+              {current ? (
+                <SetTracker
+                  currentSet={currentSetNumber}
+                  durationDraft={durationDraft}
+                  isTimed={isTimed}
+                  logged={current.sets}
+                  target={target}
+                  weightDraft={weightDraft}
+                  onDurationChange={setDurationDraft}
+                  onWeightChange={setWeightDraft}
+                />
+              ) : null}
+
+              <CoachTipCard instructions={exercise.data?.instructions} notes={target?.notes ?? current?.notes} />
+
+              {formError ? (
+                <AppText accessibilityRole="alert" tone="danger">
+                  {formError}
+                </AppText>
+              ) : null}
+              {addSet.isError ? (
+                <AppText accessibilityRole="alert" tone="danger">
+                  {errorText(addSet.error, t('common.offline'))}
+                </AppText>
+              ) : null}
+              {complete.isError ? (
+                <AppText accessibilityRole="alert" tone="danger">
+                  {errorText(complete.error, t('common.offline'))}
+                </AppText>
+              ) : null}
+            </ScrollView>
+
+            <ActiveWorkoutFooter
+              allSetsDone={allSetsDone}
+              canGoNext={index < exerciseCount - 1}
+              canGoPrevious={index > 0}
+              finishLoading={complete.isPending}
+              isLastExercise={index >= exerciseCount - 1}
+              loading={addSet.isPending}
+              resting={rest.active}
+              setNumber={currentSetNumber}
+              onCompleteSet={completeSet}
+              onFinish={() => {
+                complete.mutate(route.params.sessionId, {
+                  onSuccess: () => navigation.replace('WorkoutSummary', { sessionId: route.params.sessionId }),
+                });
+              }}
+              onNext={() => {
+                rest.skip();
+                setIndex((value) => Math.min(value + 1, exerciseCount - 1));
+              }}
+              onPrevious={() => {
+                rest.skip();
+                setIndex((value) => Math.max(value - 1, 0));
+              }}
+            />
           </View>
-          <View>
-            <AppButton label={t('journey.finish')} loading={complete.isPending} onPress={() => {
-              complete.mutate(route.params.sessionId, { onSuccess: () => navigation.replace('WorkoutSummary', { sessionId: route.params.sessionId }) });
-            }} variant="secondary" />
-            {complete.isError ? <AppText accessibilityRole="alert" tone="danger">{errorText(complete.error, t('common.offline'))}</AppText> : null}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </ScreenState>
+        </KeyboardAvoidingView>
+      </ScreenState>
     </FeatureGate>
   );
-}
-
-function formatClock(seconds: number): string {
-  const minutes = Math.floor(seconds / 60);
-  const remain = seconds % 60;
-  return `${String(minutes).padStart(2, '0')}:${String(remain).padStart(2, '0')}`;
-}
-
-function optionalInt(value: string): number | null | 'invalid' {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  if (!/^\d+$/.test(trimmed)) return 'invalid';
-  return Number(trimmed);
-}
-
-function optionalDecimal(value: string): number | null | 'invalid' {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const parsed = Number(trimmed);
-  if (!Number.isFinite(parsed) || parsed < 0) return 'invalid';
-  return parsed;
 }

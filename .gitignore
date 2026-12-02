@@ -21,6 +21,8 @@ web/tsconfig.tsbuildinfo
 *.pfx
 liquibase.properties
 databasechangelog.csv
+**/dataprotection-keys/
+**/.dataprotection-keys/
 
 # OS and editors
 Thumbs.db

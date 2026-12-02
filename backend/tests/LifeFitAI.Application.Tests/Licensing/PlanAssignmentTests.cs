@@ -82,7 +82,7 @@ public sealed class PlanAssignmentTests
         new(Actor(), Roles(superAdmin), Permissions(superAdmin), tenants ?? Substitute.For<ITenantRepository>(), store, Substitute.For<IAuditLogRepository>(), Substitute.For<IPermissionCacheInvalidator>(), Substitute.For<IUnitOfWork>(), Clock(), Substitute.For<IClientContext>());
 
     private AssignUserPlanCommandHandler UserHandler(ILicenseAdminStore store, IUserAccountRepository users) =>
-        new(Actor(), Roles(true), Permissions(true), users, store, Substitute.For<IAuditLogRepository>(), Substitute.For<IUnitOfWork>(), Clock(), Substitute.For<IClientContext>());
+        new(Actor(), Roles(true), Permissions(true), users, store, Substitute.For<IAuditLogRepository>(), Substitute.For<IPermissionCacheInvalidator>(), Substitute.For<IUnitOfWork>(), Clock(), Substitute.For<IClientContext>());
 
     private ICurrentActor Actor()
     {

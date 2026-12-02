@@ -11,9 +11,8 @@ public sealed class FileStorageService : IFileStorageService
 {
     private readonly IFeatureFlagService _features;
     private readonly ITenantStorageConnectionRepository _storage;
-    private readonly IGoogleDriveOAuthService _oauth;
+    private readonly IPlatformGoogleDriveAccess _driveAccess;
     private readonly IGoogleDriveApiClient _drive;
-    private readonly IStorageSecretProtector _secrets;
     private readonly IAuditLogRepository _audit;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _clock;
@@ -21,18 +20,16 @@ public sealed class FileStorageService : IFileStorageService
     public FileStorageService(
         IFeatureFlagService features,
         ITenantStorageConnectionRepository storage,
-        IGoogleDriveOAuthService oauth,
+        IPlatformGoogleDriveAccess driveAccess,
         IGoogleDriveApiClient drive,
-        IStorageSecretProtector secrets,
         IAuditLogRepository audit,
         IUnitOfWork unitOfWork,
         IDateTimeProvider clock)
     {
         _features = features;
         _storage = storage;
-        _oauth = oauth;
+        _driveAccess = driveAccess;
         _drive = drive;
-        _secrets = secrets;
         _audit = audit;
         _unitOfWork = unitOfWork;
         _clock = clock;
@@ -57,7 +54,7 @@ public sealed class FileStorageService : IFileStorageService
             return Result.Failure<StoredFileResponse>(StorageErrors.Conflict);
         }
 
-        var access = await AccessTokenAsync(cancellationToken).ConfigureAwait(false);
+        var access = await _driveAccess.OpenAsync(cancellationToken).ConfigureAwait(false);
         if (access.IsFailure)
         {
             return Result.Failure<StoredFileResponse>(access.Error);
@@ -109,7 +106,7 @@ public sealed class FileStorageService : IFileStorageService
             return Result.Failure<FileContentResult>(StorageErrors.NotFound);
         }
 
-        var access = await AccessTokenAsync(cancellationToken).ConfigureAwait(false);
+        var access = await _driveAccess.OpenAsync(cancellationToken).ConfigureAwait(false);
         if (access.IsFailure)
         {
             return Result.Failure<FileContentResult>(access.Error);
@@ -134,7 +131,7 @@ public sealed class FileStorageService : IFileStorageService
             return Result.Failure(StorageErrors.NotFound);
         }
 
-        var access = await AccessTokenAsync(cancellationToken).ConfigureAwait(false);
+        var access = await _driveAccess.OpenAsync(cancellationToken).ConfigureAwait(false);
         if (access.IsFailure)
         {
             return Result.Failure(access.Error);
@@ -177,30 +174,5 @@ public sealed class FileStorageService : IFileStorageService
         return Result.Success(file is not null && file.Status == StoredFileStatus.Active);
     }
 
-    private async Task<Result<(PlatformStorageConnection Connection, string AccessToken)>> AccessTokenAsync(CancellationToken cancellationToken)
-    {
-        var connection = await _storage.GetPlatformAsync(StorageProviderKind.GoogleDrive, cancellationToken).ConfigureAwait(false);
-        if (connection is null || connection.Status != StorageConnectionStatus.Connected || string.IsNullOrWhiteSpace(connection.ProtectedRefreshToken))
-        {
-            return Result.Failure<(PlatformStorageConnection, string)>(StorageErrors.NotConnected);
-        }
-
-        var refreshToken = _secrets.Unprotect(connection.ProtectedRefreshToken);
-        if (refreshToken is null)
-        {
-            connection.MarkRevoked();
-            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return Result.Failure<(PlatformStorageConnection, string)>(StorageErrors.OAuthRevoked);
-        }
-
-        var tokens = await _oauth.RefreshAsync(refreshToken, cancellationToken).ConfigureAwait(false);
-        if (tokens.IsFailure)
-        {
-            connection.MarkRevoked(tokens.Error.Description);
-            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return Result.Failure<(PlatformStorageConnection, string)>(StorageErrors.OAuthRevoked);
-        }
-
-        return Result.Success((connection, tokens.Value.AccessToken));
-    }
 }
+

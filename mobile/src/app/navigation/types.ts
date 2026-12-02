@@ -25,7 +25,7 @@ export type TrainerTabParamList = {
 
 export type AppStackParamList = {
   Tabs: NavigatorScreenParams<MemberTabParamList> | undefined;
-  Fitness: undefined;
+  Fitness: { section?: 'profile' | 'goal' } | undefined;
   WorkoutPlan: { programId: string };
   WorkoutDay: { programId: string; dayId: string };
   ExerciseDetail: { exerciseId: string };
@@ -68,6 +68,9 @@ export type AppStackParamList = {
   TrainerPerformance: undefined;
   FitnessAssessment: undefined;
   FitnessAssessmentIntro: undefined;
+  WorkoutAssessment: undefined;
+  NutritionAssessment: undefined;
+  AssessmentProfile: undefined;
   PlanGenerate: undefined;
   PlanCalendar: { programId: string };
   TrainerSession: { sessionId: string };

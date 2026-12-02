@@ -159,6 +159,7 @@ export default function GoogleDriveAdminPage() {
         </div>
         {data && !data.canConnect ? <p className="mt-3 text-sm text-muted">Save the OAuth client ID, secret, and redirect URI before connecting.</p> : null}
         {data?.status === "Revoked" ? <p className="mt-3 text-sm">Authorization expired or was revoked. Reconnect before uploading progress photos.</p> : null}
+        {data?.status === "Failed" ? <p className="mt-3 text-sm">The saved Google credentials could not be used. Click Reconnect Google Drive, then retry media uploads.</p> : null}
         {actionError instanceof ApiError ? <p className="mt-3 text-sm" role="alert">{actionError.message}</p> : null}
         {notice ? <p className="mt-3 text-sm" role="status">{notice}</p> : null}
         {foldersOpen ? (

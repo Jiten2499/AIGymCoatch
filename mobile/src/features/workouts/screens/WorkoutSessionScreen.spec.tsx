@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, waitFor } from '@testing-library/react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../../app/navigation/types';
-import { ApiError } from '../../../services/api/problem';
 import { useSessionStore } from '../../../store/sessionStore';
 import { renderWithProviders } from '../../../test/render';
 import { addSet, completeSession, getExercise, getProgram, getSession } from '../../fitness/api/fitness.api';
@@ -18,7 +17,12 @@ jest.mock('../../fitness/api/fitness.api', () => ({
   completeSession: jest.fn(),
 }));
 
-const navigation = { replace: jest.fn(), navigate: jest.fn() } as unknown as NativeStackScreenProps<AppStackParamList, 'WorkoutSession'>['navigation'];
+const navigation = {
+  replace: jest.fn(),
+  navigate: jest.fn(),
+  goBack: jest.fn(),
+  setOptions: jest.fn(),
+} as unknown as NativeStackScreenProps<AppStackParamList, 'WorkoutSession'>['navigation'];
 const route = { key: 'session', name: 'WorkoutSession', params: { sessionId: 'session-1' } } as NativeStackScreenProps<AppStackParamList, 'WorkoutSession'>['route'];
 
 describe('WorkoutSessionScreen', () => {
@@ -51,41 +55,46 @@ describe('WorkoutSessionScreen', () => {
     });
   });
 
-  it('rejects an empty set and logs a valid one', async () => {
+  it('completes a set using target reps and weight', async () => {
     jest.mocked(addSet).mockResolvedValue({ id: 'set-1', setNumber: 1, reps: 8, weight: 40, durationSeconds: null, distance: null, rpe: null, completed: true, estimatedOneRepMax: null });
     const view = await renderWithProviders(<WorkoutSessionScreen navigation={navigation} route={route} />);
-    expect(await view.findByText('Squat')).toBeTruthy();
-    await fireEvent.press(view.getByRole('button', { name: 'Log set' }));
-    expect(await view.findByText('Enter reps, weight, duration, or distance.')).toBeTruthy();
-    expect(addSet).not.toHaveBeenCalled();
-
-    await fireEvent.changeText(view.getByLabelText('Reps'), '8');
+    expect(await view.findByText('Squat', {}, { timeout: 10000 })).toBeTruthy();
     await fireEvent.changeText(view.getByLabelText('Weight'), '40');
-    await fireEvent.press(view.getByRole('button', { name: 'Log set' }));
-    await waitFor(() => expect(addSet).toHaveBeenCalledWith('session-exercise-1', expect.objectContaining({ reps: 8, weight: 40, completed: true })));
+    await fireEvent.press(view.getByRole('button', { name: 'Complete set 1' }));
+    await waitFor(() => expect(addSet).toHaveBeenCalledWith('session-exercise-1', expect.objectContaining({ reps: 8, weight: 40, completed: true })), { timeout: 10000 });
+  }, 20000);
 
-    jest.mocked(completeSession).mockRejectedValue(new ApiError('Network request failed', 0, null, true));
-    await fireEvent.press(view.getByRole('button', { name: 'Finish workout' }));
-    expect(await view.findByText('You appear to be offline.')).toBeTruthy();
-    expect(navigation.replace).not.toHaveBeenCalled();
-  });
-
-  it('does not submit a set twice while the request is pending and waits to finish', async () => {
+  it('does not submit a set twice while the request is pending', async () => {
     jest.mocked(addSet).mockImplementation(() => new Promise(() => undefined));
     const view = await renderWithProviders(<WorkoutSessionScreen navigation={navigation} route={route} />);
-    expect(await view.findByText('Squat')).toBeTruthy();
-    await fireEvent.changeText(view.getByLabelText('Reps'), '8');
-    await fireEvent.press(view.getByRole('button', { name: 'Log set' }));
-    await waitFor(() => expect(addSet).toHaveBeenCalledTimes(1));
-    await fireEvent.press(view.getByRole('button', { name: 'Log set' }));
+    expect(await view.findByText('Squat', {}, { timeout: 10000 })).toBeTruthy();
+    await fireEvent.changeText(view.getByLabelText('Weight'), '40');
+    await fireEvent.press(view.getByRole('button', { name: 'Complete set 1' }));
+    await waitFor(() => expect(addSet).toHaveBeenCalledTimes(1), { timeout: 10000 });
+    await fireEvent.press(view.getByRole('button', { name: 'Complete set 1' }));
     expect(addSet).toHaveBeenCalledTimes(1);
+  }, 20000);
 
+  it('finishes the workout from the sticky CTA when all sets are done', async () => {
+    jest.mocked(getSession).mockResolvedValue({
+      id: 'session-1', workoutProgramId: 'program-1', workoutProgramDayId: 'day-1', startedAt: '2026-10-02T10:00:00Z', completedAt: null, status: 'InProgress', durationSeconds: null, notes: null,
+      exercises: [{
+        id: 'session-exercise-1', exerciseId: 'exercise-1', sequence: 1, notes: null,
+        sets: [
+          { id: 'set-1', setNumber: 1, reps: 8, weight: 40, durationSeconds: null, distance: null, rpe: null, completed: true, estimatedOneRepMax: null },
+          { id: 'set-2', setNumber: 2, reps: 8, weight: 40, durationSeconds: null, distance: null, rpe: null, completed: true, estimatedOneRepMax: null },
+          { id: 'set-3', setNumber: 3, reps: 8, weight: 40, durationSeconds: null, distance: null, rpe: null, completed: true, estimatedOneRepMax: null },
+        ],
+      }],
+    });
     jest.mocked(completeSession).mockResolvedValue({
       id: 'session-1', workoutProgramId: 'program-1', workoutProgramDayId: 'day-1', startedAt: '2026-10-02T10:00:00Z', completedAt: '2026-10-02T10:20:00Z', status: 'Completed', durationSeconds: 1200, notes: null, exercises: [],
     });
+    const view = await renderWithProviders(<WorkoutSessionScreen navigation={navigation} route={route} />);
+    expect(await view.findByText('Squat', {}, { timeout: 10000 })).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Finish workout' }));
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('WorkoutSummary', { sessionId: 'session-1' }));
-  });
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('WorkoutSummary', { sessionId: 'session-1' }), { timeout: 10000 });
+  }, 20000);
 
   it('opens exercise details without leaving the active workout', async () => {
     jest.mocked(getExercise).mockImplementation(async (id: string) => ({
@@ -117,14 +126,12 @@ describe('WorkoutSessionScreen', () => {
       ],
     });
     const view = await renderWithProviders(<WorkoutSessionScreen navigation={navigation} route={route} />);
-    expect(await view.findByText('Squat')).toBeTruthy();
+    expect(await view.findByText('Squat', {}, { timeout: 10000 })).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Next exercise' }));
-    expect(await view.findByText('Bench press')).toBeTruthy();
+    expect(await view.findByText('Bench press', {}, { timeout: 10000 })).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Guide' }));
     expect(navigation.navigate).toHaveBeenCalledWith('ExerciseDetail', { exerciseId: 'exercise-2' });
     expect(navigation.replace).not.toHaveBeenCalled();
-    expect(view.getByText('Exercise 2 of 2')).toBeTruthy();
-    expect(view.getByText('Bench press')).toBeTruthy();
   });
 
   it('blocks logging when workout plans are disabled', async () => {

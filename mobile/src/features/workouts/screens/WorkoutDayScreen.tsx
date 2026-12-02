@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -5,19 +6,20 @@ import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { FeatureGate } from '../../../components/access/FeatureGate';
 import { ScreenState } from '../../../components/feedback/ScreenState';
-import { AppButton } from '../../../components/ui/AppButton';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
 import { featureCodes } from '../../../constants/access';
 import { errorText } from '../../../services/api/problem';
 import { useExercise, useProgram, useStartProgram } from '../../fitness/api/queries';
 import type { ProgramDay, ProgramExercise } from '../../fitness/types';
-import { ExerciseMuscleTargets } from '../../muscles/ExerciseMuscleTargets';
-import { ScenePhoto } from '../../plan/heroes';
-import { splitDay } from '../../plan/planModel';
-import { SectionTitle } from '../../plan/PlanParts';
+import { DayExerciseCard } from '../components/DayExerciseCard';
+import { StickyWorkoutCta } from '../components/StickyWorkoutCta';
+import { WorkoutDayHeader } from '../components/WorkoutDayHeader';
+import { estimateDayMinutes } from '../workoutDayFormat';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'WorkoutDay'>;
+
+const PREVIEW_COUNT = 4;
 
 export function WorkoutDayScreen({ navigation, route }: Props) {
   const theme = useTheme();
@@ -25,72 +27,125 @@ export function WorkoutDayScreen({ navigation, route }: Props) {
   const program = useProgram(route.params.programId);
   const start = useStartProgram();
   const day = program.data?.days.find((item) => item.id === route.params.dayId) ?? null;
+  const [showAll, setShowAll] = useState(false);
+
+  const startWorkout = () => {
+    if (!day || day.restDay) {
+      return;
+    }
+    start.mutate(
+      { programId: route.params.programId, dayId: day.id },
+      { onSuccess: (session) => navigation.navigate('WorkoutSession', { sessionId: session.id }) },
+    );
+  };
+
+  const minutes = day ? estimateDayMinutes(day.exercises) : 0;
 
   return (
     <FeatureGate code={featureCodes.workoutPlans}>
-      <ScreenState empty={program.isSuccess && !day} emptyBody={t('journey.dayMissing')} emptyTitle={t('journey.dayTitle')} error={program.isError ? errorText(program.error, t('common.offline')) : null} loading={program.isLoading} onRetry={() => void program.refetch()}>
-        <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl }}>
-          {day && !day.restDay ? <ScenePhoto label={day.name} onPress={() => {
-            start.mutate({ programId: route.params.programId, dayId: day.id }, { onSuccess: (session) => navigation.navigate('WorkoutSession', { sessionId: session.id }) });
-          }} /> : null}
-          <AppText variant="title">{day ? t('journey.planDay', { current: day.dayNumber, total: program.data?.days.length ?? day.dayNumber }) : ''}</AppText>
-          <AppText variant="title">{day?.name}</AppText>
-          {day?.description ? <AppText>{day.description}</AppText> : null}
-          <AppText tone="muted">{day?.restDay ? t('journey.restDay') : t('journey.exercisesDone', { count: day?.exercises.length ?? 0 })}</AppText>
-          {start.isError ? <AppText accessibilityRole="alert" tone="danger">{errorText(start.error, t('common.offline'))}</AppText> : null}
-          {day ? <DaySections day={day} onOpen={(exerciseId) => navigation.navigate('ExerciseDetail', { exerciseId })} /> : null}
+      <ScreenState
+        empty={program.isSuccess && !day}
+        emptyBody={t('journey.dayMissing')}
+        emptyTitle={t('journey.dayTitle')}
+        error={program.isError ? errorText(program.error, t('common.offline')) : null}
+        loading={program.isLoading}
+        onRetry={() => void program.refetch()}
+      >
+        <View style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={{ gap: theme.spacing.md, padding: theme.spacing.xl, paddingBottom: theme.spacing.xxxl + theme.spacing.lg }}>
+            {day && program.data ? <WorkoutDayHeader day={day} program={program.data} /> : null}
+            {start.isError ? (
+              <AppText accessibilityRole="alert" tone="danger">
+                {errorText(start.error, t('common.offline'))}
+              </AppText>
+            ) : null}
+            {day && !day.restDay ? (
+              <ExerciseList
+                day={day}
+                showAll={showAll}
+                onShowAll={() => setShowAll(true)}
+                onOpen={(exerciseId) => navigation.navigate('ExerciseDetail', { exerciseId })}
+              />
+            ) : null}
+          </ScrollView>
           {day && !day.restDay ? (
-            <AppButton label={t('journey.startWorkout')} loading={start.isPending} onPress={() => {
-              start.mutate({ programId: route.params.programId, dayId: day.id }, { onSuccess: (session) => navigation.navigate('WorkoutSession', { sessionId: session.id }) });
-            }} />
+            <StickyWorkoutCta
+              exerciseCount={day.exercises.length}
+              loading={start.isPending}
+              minutes={minutes}
+              onPress={startWorkout}
+            />
           ) : null}
-        </ScrollView>
+        </View>
       </ScreenState>
     </FeatureGate>
   );
 }
 
-function DaySections({ day, onOpen }: { day: ProgramDay; onOpen: (exerciseId: string) => void }) {
+function ExerciseList({
+  day,
+  showAll,
+  onShowAll,
+  onOpen,
+}: {
+  day: ProgramDay;
+  showAll: boolean;
+  onShowAll: () => void;
+  onOpen: (exerciseId: string) => void;
+}) {
+  const theme = useTheme();
   const { t } = useTranslation();
-  const groups = splitDay(day);
-  const sections = [
-    { title: t('journey.warmup'), items: groups.warmup },
-    { title: t('journey.mainWork'), items: groups.main },
-    { title: t('journey.cooldown'), items: groups.cooldown },
-  ];
+  const ordered = useMemo(
+    () => [...day.exercises].sort((left, right) => left.sequence - right.sequence),
+    [day.exercises],
+  );
+  const visible = showAll ? ordered : ordered.slice(0, PREVIEW_COUNT);
+  const hidden = showAll ? [] : ordered.slice(PREVIEW_COUNT);
+
   return (
-    <>
-      {sections.filter((section) => section.items.length > 0).map((section) => (
-        <View key={section.title} style={{ gap: 8 }}>
-          <SectionTitle title={section.title} />
-          {section.items.map((exercise) => <DayExercise exercise={exercise} key={exercise.id} onOpen={() => onOpen(exercise.exerciseId)} />)}
-        </View>
+    <View style={{ gap: theme.spacing.md }}>
+      <AppText variant="title">{t('journey.todaysExercises')}</AppText>
+      {visible.map((exercise, index) => (
+        <DayExerciseCard
+          exercise={exercise}
+          index={index + 1}
+          key={exercise.id}
+          onOpen={() => onOpen(exercise.exerciseId)}
+        />
       ))}
-    </>
+      {hidden.length > 0 ? <MoreExercisesCard exercises={hidden} onView={onShowAll} /> : null}
+    </View>
   );
 }
 
-function DayExercise({ exercise, onOpen }: { exercise: ProgramExercise; onOpen: () => void }) {
+function MoreExercisesCard({ exercises, onView }: { exercises: ProgramExercise[]; onView: () => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const detail = useExercise(exercise.exerciseId);
-  const targets = [
-    exercise.sets ? t('journey.sets', { count: exercise.sets }) : null,
-    exercise.targetReps ? t('journey.reps', { count: exercise.targetReps }) : null,
-    exercise.targetWeight !== null ? `${t('journey.weightLabel')}: ${exercise.targetWeight}` : null,
-    exercise.targetDurationSeconds ? t('journey.minutes', { count: Math.round(exercise.targetDurationSeconds / 60) }) : null,
-    exercise.restSeconds ? t('journey.rest', { count: exercise.restSeconds }) : null,
-  ].filter(Boolean).join(' · ');
+
   return (
-    <Pressable accessibilityRole="button" onPress={onOpen}>
-      <AppCard>
-        <View style={{ gap: theme.spacing.xs, minHeight: theme.control.minTouch, justifyContent: 'center' }}>
-          <AppText variant="label">{detail.data?.name ?? t('common.loading')}</AppText>
-          {detail.data ? <ExerciseMuscleTargets exercise={detail.data} variant="compact" /> : null}
-          {targets ? <AppText tone="muted">{targets}</AppText> : null}
-          {exercise.notes ? <AppText tone="muted">{exercise.notes}</AppText> : null}
+    <AppCard style={{ backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.border, padding: theme.spacing.md }}>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.md }}>
+        <View style={{ flex: 1, gap: theme.spacing.xs }}>
+          <AppText variant="label">{t('journey.moreExercises', { count: exercises.length })}</AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {exercises.map((exercise, index) => (
+              <View key={exercise.id} style={{ flexDirection: 'row' }}>
+                {index > 0 ? <AppText tone="muted" variant="caption"> · </AppText> : null}
+                <HiddenExerciseName exerciseId={exercise.exerciseId} />
+              </View>
+            ))}
+          </View>
         </View>
-      </AppCard>
-    </Pressable>
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={onView}>
+          <AppText tone="accent" variant="label">{t('journey.viewMore')}</AppText>
+        </Pressable>
+      </View>
+    </AppCard>
   );
+}
+
+function HiddenExerciseName({ exerciseId }: { exerciseId: string }) {
+  const { t } = useTranslation();
+  const detail = useExercise(exerciseId);
+  return <AppText tone="muted" variant="caption">{detail.data?.name ?? t('common.loading')}</AppText>;
 }

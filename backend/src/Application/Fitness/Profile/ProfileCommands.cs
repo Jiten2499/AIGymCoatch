@@ -143,6 +143,12 @@ public sealed class CreateGoalCommandHandler : IRequestHandler<CreateGoalCommand
             return Result.Failure<GoalResponse>(scope.Error);
         }
 
+        var activeGoals = await _fitness.ListActiveGoalsAsync(scope.Value.TenantId, scope.Value.UserId, cancellationToken).ConfigureAwait(false);
+        foreach (var activeGoal in activeGoals)
+        {
+            activeGoal.Cancel();
+        }
+
         var goal = FitnessGoal.Create(Guid.NewGuid(), scope.Value.UserId, scope.Value.TenantId, request.GoalType, request.TargetValue, request.CurrentValue, request.StartDate, request.TargetDate);
         await _fitness.AddGoalAsync(goal, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

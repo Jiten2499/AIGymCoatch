@@ -21,7 +21,12 @@ public static class TenantCache
 {
     public static string Features(Guid tenantId) => $"tenant:{tenantId:N}:features";
 
+    public static string FeatureEpoch(Guid tenantId) => $"{Features(tenantId)}:epoch";
+
     public static string Feature(Guid tenantId, string featureCode) => $"{Features(tenantId)}:{featureCode}";
+
+    public static string Feature(Guid tenantId, Guid userId, string featureCode, long epoch) =>
+        $"{Features(tenantId)}:{epoch}:{userId:N}:{featureCode}";
 
     public static string Permissions(Guid tenantId, Guid userId) => $"tenant:{tenantId:N}:permissions:{userId:N}";
 

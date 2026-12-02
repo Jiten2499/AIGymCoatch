@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="072-assessment-section-completion-columns" author="lifefit-architecture">
+        <comment>
+            Ticket: LF-0085. Split fitness assessment completion into workout and nutrition sections so each plan flow can finish independently.
+            Index review: no new indexes; flags are read with the existing unique (UserId, TenantId) row. Performance note: two BIT columns on the existing assessment row.
+        </comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            ALTER TABLE app.FitnessAssessments ADD WorkoutCompleted BIT NOT NULL CONSTRAINT DF_FitnessAssessments_WorkoutCompleted DEFAULT (0);
+            ALTER TABLE app.FitnessAssessments ADD NutritionCompleted BIT NOT NULL CONSTRAINT DF_FitnessAssessments_NutritionCompleted DEFAULT (0);
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                ALTER TABLE app.FitnessAssessments DROP CONSTRAINT DF_FitnessAssessments_WorkoutCompleted;
+                ALTER TABLE app.FitnessAssessments DROP CONSTRAINT DF_FitnessAssessments_NutritionCompleted;
+                ALTER TABLE app.FitnessAssessments DROP COLUMN WorkoutCompleted;
+                ALTER TABLE app.FitnessAssessments DROP COLUMN NutritionCompleted;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="072-assessment-section-completion-backfill" author="lifefit-architecture">
+        <comment>
+            Ticket: LF-0085. Backfill section completion from the previous combined IsCompleted flag.
+            Index review: no index changes. Performance note: one update of already-completed assessment rows.
+        </comment>
+        <sql><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            UPDATE app.FitnessAssessments
+            SET WorkoutCompleted = 1, NutritionCompleted = 1
+            WHERE IsCompleted = 1 AND DeletedAt IS NULL;
+        ]]></sql>
+        <rollback>
+            <sql><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                UPDATE app.FitnessAssessments
+                SET WorkoutCompleted = 0, NutritionCompleted = 0
+                WHERE IsCompleted = 1 AND DeletedAt IS NULL;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

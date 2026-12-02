@@ -122,12 +122,14 @@ public static class DependencyInjection
         services.AddScoped<ILedgerPostingService, LedgerPostingService>();
         services.Configure<LifeFitAI.Infrastructure.Storage.GoogleDriveOptions>(configuration.GetSection(LifeFitAI.Infrastructure.Storage.GoogleDriveOptions.SectionName));
         services.AddHttpClient("google-oauth", client => client.Timeout = TimeSpan.FromSeconds(30));
-        services.AddHttpClient("google-drive", client => client.Timeout = TimeSpan.FromSeconds(60));
+        services.AddHttpClient("google-drive", client => client.Timeout = TimeSpan.FromMinutes(10));
         services.AddSingleton<LifeFitAI.Application.Storage.IStorageSecretProtector, LifeFitAI.Infrastructure.Storage.DataProtectionStorageSecretProtector>();
         services.AddScoped<LifeFitAI.Application.Storage.IGoogleDriveOAuthService, LifeFitAI.Infrastructure.Storage.GoogleDriveOAuthService>();
         services.AddScoped<LifeFitAI.Application.Storage.IGoogleDriveApiClient, LifeFitAI.Infrastructure.Storage.GoogleDriveApiClient>();
+        services.AddScoped<LifeFitAI.Application.Storage.IPlatformGoogleDriveAccess, LifeFitAI.Application.Storage.PlatformGoogleDriveAccess>();
         services.AddScoped<LifeFitAI.Application.Storage.ITenantStorageConnectionRepository, StorageRepository>();
         services.AddScoped<LifeFitAI.Application.Storage.IFileStorageService, LifeFitAI.Application.Storage.FileStorageService>();
+        services.AddScoped<LifeFitAI.Application.Fitness.ExerciseMedia.IExerciseMediaRepository, ExerciseMediaRepository>();
         services.AddScoped<LifeFitAI.Application.Storage.IProgressPhotoArchive, LifeFitAI.Application.Storage.ProgressPhotoArchive>();
         services.AddScoped<IBusinessConfigRepository, BusinessConfigRepository>();
         services.AddScoped<IAttendanceRepository, AttendanceRepository>();

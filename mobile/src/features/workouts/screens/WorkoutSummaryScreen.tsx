@@ -30,15 +30,18 @@ export function WorkoutSummaryScreen({ navigation, route }: Props) {
   return (
     <ScreenState empty={session.isSuccess && !data} emptyBody={t('journey.noSummary')} emptyTitle={t('journey.summaryTitle')} error={session.isError ? errorText(session.error, t('common.offline')) : null} loading={session.isLoading} onRetry={() => void session.refetch()}>
       <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl }}>
-        <AppText variant="title">{t('journey.summaryTitle')}</AppText>
-        <AppCard>
+        <View style={{ gap: theme.spacing.xs }}>
+          <AppText tone="accent" variant="caption">{t('journey.summaryCelebrate').toUpperCase()}</AppText>
+          <AppText variant="display">{t('journey.summaryTitle')}</AppText>
+          <AppText tone="muted">{t('journey.summaryMotivate')}</AppText>
+        </View>
+        <AppCard style={{ backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.accent, gap: theme.spacing.sm }}>
           <AppText>{t('journey.exercisesDone', { count: data?.exercises.length ?? 0 })}</AppText>
           <AppText>{t('journey.setsDone', { count: sets })}</AppText>
           {minutes !== null ? <AppText>{t('journey.durationDone', { count: minutes })}</AppText> : null}
         </AppCard>
         {data?.exercises.map((exercise) => <SummaryExercise exerciseId={exercise.exerciseId} key={exercise.id} sets={exercise.sets.length} />)}
-        <AppText variant="label">{t('journey.measured')}</AppText>
-        <AppText tone="muted">{t('journey.safety')}</AppText>
+        <AppText tone="muted" variant="caption">{t('journey.safety')}</AppText>
         {insight.data ? (
           <AppCard>
             <AppText variant="label">{t('journey.aiLabel')}</AppText>
@@ -53,7 +56,7 @@ export function WorkoutSummaryScreen({ navigation, route }: Props) {
           {data?.workoutProgramId ? <AppButton label={t('journey.openCalendar')} onPress={() => navigation.navigate('PlanCalendar', { programId: data.workoutProgramId ?? '' })} variant="secondary" /> : null}
           <AppButton label={t('nav.progress')} onPress={() => navigation.navigate('Tabs', { screen: 'Progress' })} variant="secondary" />
           <AppButton label={t('journey.historyTitle')} onPress={() => navigation.navigate('WorkoutHistory')} variant="secondary" />
-          <AppButton label={t('journey.backHome')} onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' })} variant="secondary" />
+          <AppButton label={t('journey.backHome')} onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' })} />
         </View>
       </ScrollView>
     </ScreenState>

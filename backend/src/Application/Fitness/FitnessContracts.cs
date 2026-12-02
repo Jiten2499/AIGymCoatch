@@ -1,3 +1,4 @@
+using LifeFitAI.Application.Fitness.ExerciseMedia;
 using LifeFitAI.Application.Gym;
 using LifeFitAI.Domain.Fitness;
 
@@ -7,13 +8,13 @@ public sealed record FitnessProfileResponse(Guid Id, UnitSystem UnitSystem, deci
 
 public sealed record GoalResponse(Guid Id, FitnessGoalType GoalType, decimal? TargetValue, decimal? CurrentValue, DateOnly StartDate, DateOnly? TargetDate, GoalStatus Status);
 
-public sealed record ExerciseResponse(Guid Id, string Name, string? Description, string? Instructions, MuscleGroup MuscleGroup, string? Equipment, ExerciseType ExerciseType, WorkoutDifficulty Difficulty, bool IsSystem);
+public sealed record ExerciseResponse(Guid Id, string Name, string? Description, string? Instructions, MuscleGroup MuscleGroup, string? Equipment, ExerciseType ExerciseType, WorkoutDifficulty Difficulty, bool IsSystem, ExerciseMediaSummary? Media = null);
 
 public sealed record ExerciseOption(Guid Id, string Name, string ExerciseType);
 
 public sealed record GenerationExercise(Guid Id, string Name, string ExerciseType, string MuscleGroup, string? Equipment, string Difficulty);
 
-public sealed record ProgramExerciseResponse(Guid Id, Guid ExerciseId, int Sequence, int? Sets, int? TargetReps, int? TargetDurationSeconds, decimal? TargetDistance, decimal? TargetWeight, int? RestSeconds, string? Notes);
+public sealed record ProgramExerciseResponse(Guid Id, Guid ExerciseId, int Sequence, int? Sets, int? TargetReps, int? TargetDurationSeconds, decimal? TargetDistance, decimal? TargetWeight, int? RestSeconds, string? Notes, ExerciseMediaSummary? Media = null);
 
 public sealed record ProgramDayResponse(Guid Id, int DayNumber, string Name, string? Description, bool RestDay, IReadOnlyList<ProgramExerciseResponse> Exercises);
 
@@ -61,8 +62,8 @@ public static class FitnessMaps
     public static GoalResponse ToResponse(FitnessGoal goal) =>
         new(goal.Id, goal.GoalType, goal.TargetValue, goal.CurrentValue, goal.StartDate, goal.TargetDate, goal.Status);
 
-    public static ExerciseResponse ToResponse(Exercise exercise) =>
-        new(exercise.Id, exercise.Name, exercise.Description, exercise.Instructions, exercise.MuscleGroup, exercise.Equipment, exercise.ExerciseType, exercise.Difficulty, exercise.IsSystem);
+    public static ExerciseResponse ToResponse(Exercise exercise, ExerciseMediaSummary? media = null) =>
+        new(exercise.Id, exercise.Name, exercise.Description, exercise.Instructions, exercise.MuscleGroup, exercise.Equipment, exercise.ExerciseType, exercise.Difficulty, exercise.IsSystem, media);
 
     public static MeasurementResponse ToResponse(BodyMeasurement row) =>
         new(row.Id, row.UnitSystem, row.MeasurementDate, row.Weight, row.BodyFatPercentage, row.Chest, row.Waist, row.Hip, row.Arm, row.Thigh, row.Notes);

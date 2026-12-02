@@ -53,12 +53,42 @@ public sealed class FitnessAssessmentTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.IsCompleted.Should().BeTrue();
+        result.Value.WorkoutCompleted.Should().BeTrue();
+        result.Value.NutritionCompleted.Should().BeTrue();
         result.Value.CompletionPercentage.Should().Be(100);
         profile.Should().NotBeNull();
         profile!.Height.Should().Be(175);
         profile.Weight.Should().Be(72);
         profile.PrimaryGoal.Should().Be(FitnessGoalType.FatLoss);
         profile.FitnessLevel.Should().Be(FitnessLevel.Intermediate);
+    }
+
+    [Fact]
+    public async Task SubmitWorkout_CompletesWorkoutWithoutNutrition()
+    {
+        var fitness = Substitute.For<IFitnessRepository>();
+        fitness.GetAssessmentAsync(_tenantId, _userId, Arg.Any<CancellationToken>()).Returns((FitnessAssessment?)null);
+        fitness.GetProfileAsync(_tenantId, _userId, Arg.Any<CancellationToken>()).Returns((FitnessProfile?)null);
+        var handler = new FitnessAssessmentHandlers(Allow(), Actor(), fitness, Substitute.For<IUnitOfWork>(), Clock());
+
+        var result = await handler.Handle(DraftCommand(submit: false) with { SubmitWorkout = true, Diet = new AssessmentDietSection(null, null, null, null, null, null, null, null, null, null, null, null, null, null) }, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.WorkoutCompleted.Should().BeTrue();
+        result.Value.NutritionCompleted.Should().BeFalse();
+        result.Value.IsCompleted.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Validator_AllowsWorkoutSubmitWithoutDiet()
+    {
+        var validator = new SaveFitnessAssessmentCommandValidator();
+        var result = validator.TestValidate(DraftCommand(submit: false) with
+        {
+            SubmitWorkout = true,
+            Diet = new AssessmentDietSection(null, null, null, null, null, null, null, null, null, null, null, null, null, null),
+        });
+        result.ShouldNotHaveValidationErrorFor(command => command.Diet!.DietType);
     }
 
     [Fact]

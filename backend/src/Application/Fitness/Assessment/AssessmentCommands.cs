@@ -38,7 +38,9 @@ public sealed record SaveFitnessAssessmentCommand(
     AssessmentLifestyleSection? Lifestyle,
     AssessmentMeasurementsSection? Measurements,
     int CurrentStep,
-    bool Submit) : IRequest<Result<FitnessAssessmentResponse>>;
+    bool Submit,
+    bool SubmitWorkout = false,
+    bool SubmitNutrition = false) : IRequest<Result<FitnessAssessmentResponse>>;
 
 public sealed class SaveFitnessAssessmentCommandValidator : AbstractValidator<SaveFitnessAssessmentCommand>
 {
@@ -85,16 +87,28 @@ public sealed class SaveFitnessAssessmentCommandValidator : AbstractValidator<Sa
             }
         });
         RuleFor(command => command.Workout!.DaysPerWeek).InclusiveBetween(1, 7).When(command => command.Workout?.DaysPerWeek is not null);
-        When(command => command.Submit, () =>
+        When(command => CompletingWorkout(command), () =>
         {
             RuleFor(command => command.DateOfBirth).NotNull();
             RuleFor(command => command.HeightCm).NotNull();
             RuleFor(command => command.CurrentWeightKg).NotNull();
             RuleFor(command => command.PrimaryGoal).NotEmpty();
             RuleFor(command => command.FitnessLevel).NotNull();
-            RuleFor(command => command.Diet!.DietType).NotEmpty().When(command => command.Diet is not null);
+        });
+        When(command => CompletingNutrition(command), () =>
+        {
+            RuleFor(command => command.DateOfBirth).NotNull();
+            RuleFor(command => command.HeightCm).NotNull();
+            RuleFor(command => command.CurrentWeightKg).NotNull();
+            RuleFor(command => command.Diet!.DietType).NotEmpty();
         });
     }
+
+    private static bool CompletingWorkout(SaveFitnessAssessmentCommand command) =>
+        command.Submit || command.SubmitWorkout;
+
+    private static bool CompletingNutrition(SaveFitnessAssessmentCommand command) =>
+        command.Submit || command.SubmitNutrition;
 }
 
 public sealed class FitnessAssessmentHandlers :
@@ -142,8 +156,14 @@ public sealed class FitnessAssessmentHandlers :
 
         var assessment = await _fitness.GetAssessmentAsync(scope.Value.TenantId, scope.Value.UserId, cancellationToken).ConfigureAwait(false);
         return assessment is null
-            ? Result.Success(new FitnessAssessmentCompletionResponse(false, false, 1, 0))
-            : Result.Success(new FitnessAssessmentCompletionResponse(true, assessment.IsCompleted, assessment.CurrentStep, assessment.CompletionPercentage));
+            ? Result.Success(new FitnessAssessmentCompletionResponse(false, false, false, false, 1, 0))
+            : Result.Success(new FitnessAssessmentCompletionResponse(
+                true,
+                assessment.IsCompleted,
+                assessment.WorkoutCompleted,
+                assessment.NutritionCompleted,
+                assessment.CurrentStep,
+                assessment.CompletionPercentage));
     }
 
     public async Task<Result<FitnessAssessmentResponse>> Handle(SaveFitnessAssessmentCommand request, CancellationToken cancellationToken)
@@ -173,6 +193,8 @@ public sealed class FitnessAssessmentHandlers :
             request.Lifestyle,
             request.Measurements);
 
+        var submitWorkout = request.Submit || request.SubmitWorkout;
+        var submitNutrition = request.Submit || request.SubmitNutrition;
         assessment.ApplyDraft(
             request.DateOfBirth,
             request.Gender,
@@ -196,10 +218,11 @@ public sealed class FitnessAssessmentHandlers :
             AssessmentJson.Serialize(request.Lifestyle),
             AssessmentJson.Serialize(request.Measurements),
             request.CurrentStep,
-            request.Submit ? 100 : completion,
-            request.Submit);
+            submitWorkout && submitNutrition ? 100 : completion,
+            submitWorkout,
+            submitNutrition);
 
-        if (request.Submit)
+        if (submitWorkout)
         {
             await MirrorProfile(scope.Value.TenantId, scope.Value.UserId, assessment, request, cancellationToken).ConfigureAwait(false);
         }

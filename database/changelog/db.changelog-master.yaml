@@ -215,5 +215,11 @@ databaseChangeLog:
   - include:
       file: changes/071-circular-push.xml
       relativeToChangelogFile: true
+  - include:
+      file: changes/072-assessment-section-completion.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/073-exercise-media.xml
+      relativeToChangelogFile: true
 
 

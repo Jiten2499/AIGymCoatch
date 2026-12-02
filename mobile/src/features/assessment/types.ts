@@ -96,12 +96,16 @@ export type FitnessAssessment = {
   currentStep: number;
   completionPercentage: number;
   isCompleted: boolean;
+  workoutCompleted?: boolean;
+  nutritionCompleted?: boolean;
   updatedAt?: string;
 };
 
 export type FitnessAssessmentCompletion = {
   exists: boolean;
   isCompleted: boolean;
+  workoutCompleted?: boolean;
+  nutritionCompleted?: boolean;
   currentStep: number;
   completionPercentage: number;
 };

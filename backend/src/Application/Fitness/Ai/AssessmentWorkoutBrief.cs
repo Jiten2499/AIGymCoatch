@@ -75,7 +75,7 @@ public static class AssessmentWorkoutBrief
 
     public static Result<WorkoutBrief> Create(FitnessAssessment? assessment, DateOnly today)
     {
-        if (assessment is null || !assessment.IsCompleted)
+        if (assessment is null || !assessment.WorkoutCompleted)
         {
             return Result.Failure<WorkoutBrief>(AiErrors.AssessmentRequired);
         }

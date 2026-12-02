@@ -130,6 +130,7 @@ function iconFor(href: string) {
   if (href.includes("plan") || href.includes("licen") || href.includes("feature") || href.includes("expir")) return "badge";
   if (href.includes("tenant")) return "building";
   if (href.includes("audit") || href.includes("job")) return "list";
+  if (href.includes("exercise")) return "play";
   return "dot";
 }
 
@@ -149,5 +150,6 @@ function Glyph({ name }: { name: string }) {
   if (name === "badge") return <svg {...common}><circle cx="12" cy="12" r="8" /><path d="m9 12 2 2 4-4" /></svg>;
   if (name === "building") return <svg {...common}><path d="M4 20h16M6 20V5h8v15M14 9h4v11" /><path d="M8 8h2M8 12h2M8 16h2" /></svg>;
   if (name === "list") return <svg {...common}><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01" /></svg>;
+  if (name === "play") return <svg {...common}><rect height="14" rx="2" width="18" x="3" y="5" /><path d="m10 9 5 3-5 3Z" /></svg>;
   return <svg {...common}><circle cx="12" cy="12" r="3" /></svg>;
 }

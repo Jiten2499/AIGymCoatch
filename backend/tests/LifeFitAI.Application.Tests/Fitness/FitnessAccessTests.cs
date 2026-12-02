@@ -37,10 +37,33 @@ public sealed class FitnessAccessTests
     }
 
     [Fact]
+    public async Task CreatingAGoal_CancelsThePreviousActiveGoal()
+    {
+        var previous = FitnessGoal.Create(Guid.NewGuid(), _userId, _tenantId, FitnessGoalType.FatLoss, 70, null, new DateOnly(2026, 10, 1), null);
+        var fitness = Substitute.For<IFitnessRepository>();
+        fitness.ListActiveGoalsAsync(_tenantId, _userId, Arg.Any<CancellationToken>()).Returns([previous]);
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        var handler = new CreateGoalCommandHandler(Allow(), Actor(), fitness, unitOfWork);
+
+        var result = await handler.Handle(
+            new CreateGoalCommand(FitnessGoalType.Strength, null, null, new DateOnly(2026, 10, 1), null),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.GoalType.Should().Be(FitnessGoalType.Strength);
+        previous.Status.Should().Be(GoalStatus.Cancelled);
+        await fitness.Received(1).AddGoalAsync(Arg.Is<FitnessGoal>(goal => goal.GoalType == FitnessGoalType.Strength), Arg.Any<CancellationToken>());
+        await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Exercise_IsLoadedForTheCurrentTenant()
     {
         var fitness = Substitute.For<IFitnessRepository>();
-        var handler = new GetExerciseQueryHandler(Allow(), Actor(), fitness);
+        var media = Substitute.For<LifeFitAI.Application.Fitness.ExerciseMedia.IExerciseMediaRepository>();
+        media.ListPublishedForExercisesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<ExerciseMedia>());
+        var handler = new GetExerciseQueryHandler(Allow(), Actor(), fitness, media);
         await handler.Handle(new GetExerciseQuery(Guid.NewGuid()), CancellationToken.None);
         await fitness.Received(1).GetExerciseAsync(_tenantId, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
@@ -274,7 +297,7 @@ public sealed class FitnessAccessTests
     private FitnessAssessment CompletedAssessment()
     {
         var assessment = FitnessAssessment.Create(Guid.NewGuid(), _userId, _tenantId);
-        assessment.ApplyDraft(new DateOnly(1996, 1, 1), "Male", 180, 80, 75, null, 18, "Nepal", UnitSystem.Metric, "Strength", null, "OneMonth", null, FitnessLevel.Intermediate, "Strength", null, """{"injuryDetails":"old ankle sprain","doctorRestrictions":"avoid jumping"}""", """{"location":"Gym","daysPerWeek":4,"durationMinutes":45,"equipment":["FullGym"]}""", null, """{"activityLevel":3}""", null, 8, 100, true);
+        assessment.ApplyDraft(new DateOnly(1996, 1, 1), "Male", 180, 80, 75, null, 18, "Nepal", UnitSystem.Metric, "Strength", null, "OneMonth", null, FitnessLevel.Intermediate, "Strength", null, """{"injuryDetails":"old ankle sprain","doctorRestrictions":"avoid jumping"}""", """{"location":"Gym","daysPerWeek":4,"durationMinutes":45,"equipment":["FullGym"]}""", null, """{"activityLevel":3}""", null, 8, 100, true, true);
         return assessment;
     }
 

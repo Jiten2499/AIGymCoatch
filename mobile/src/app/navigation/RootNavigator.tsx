@@ -38,8 +38,11 @@ import { MembersScreen } from '../../features/members/screens/MembersScreen';
 import { ChallengeDetailScreen } from '../../features/challenges/screens/ChallengeDetailScreen';
 import { ChallengesScreen } from '../../features/challenges/screens/ChallengesScreen';
 import { DashboardScreen } from '../../features/dashboard/screens/DashboardScreen';
+import { AssessmentHubScreen } from '../../features/assessment/screens/AssessmentHubScreen';
+import { AssessmentProfileScreen } from '../../features/assessment/screens/AssessmentProfileScreen';
 import { FitnessAssessmentScreen } from '../../features/assessment/screens/FitnessAssessmentScreen';
-import { AssessmentIntroScreen } from '../../features/plan/screens/AssessmentIntroScreen';
+import { NutritionAssessmentScreen } from '../../features/assessment/screens/NutritionAssessmentScreen';
+import { WorkoutAssessmentScreen } from '../../features/assessment/screens/WorkoutAssessmentScreen';
 import { PlanCalendarScreen } from '../../features/plan/screens/PlanCalendarScreen';
 import { PlanGenerateScreen } from '../../features/plan/screens/PlanGenerateScreen';
 import { FitnessScreen } from '../../features/fitness/screens/FitnessScreen';
@@ -154,14 +157,17 @@ function AuthenticatedStack() {
     <AppStack.Navigator screenOptions={{ headerShadowVisible: false }}>
       <AppStack.Screen name="Tabs" component={AppTabs} options={{ headerShown: false }} />
       <AppStack.Screen name="Fitness" component={FitnessScreen} options={{ title: t('nav.fitness') }} />
-      <AppStack.Screen name="FitnessAssessmentIntro" component={AssessmentIntroScreen} options={{ title: t('journey.quickAssessment') }} />
-      <AppStack.Screen name="FitnessAssessment" component={FitnessAssessmentScreen} options={{ title: t('assessment.title') }} />
+      <AppStack.Screen name="FitnessAssessmentIntro" component={AssessmentHubScreen} options={{ title: t('assessment.hubTitle') }} />
+      <AppStack.Screen name="FitnessAssessment" component={FitnessAssessmentScreen} options={{ title: t('assessment.hubTitle') }} />
+      <AppStack.Screen name="WorkoutAssessment" component={WorkoutAssessmentScreen} options={{ title: t('assessment.workoutCardTitle') }} />
+      <AppStack.Screen name="NutritionAssessment" component={NutritionAssessmentScreen} options={{ title: t('assessment.nutritionCardTitle') }} />
+      <AppStack.Screen name="AssessmentProfile" component={AssessmentProfileScreen} options={{ title: t('assessment.sharedProfile') }} />
       <AppStack.Screen name="PlanGenerate" component={PlanGenerateScreen} options={{ title: t('journey.generate') }} />
       <AppStack.Screen name="PlanCalendar" component={PlanCalendarScreen} options={{ title: t('journey.calendarTitle') }} />
       <AppStack.Screen name="WorkoutPlan" component={WorkoutPlanScreen} options={{ title: t('nav.workouts') }} />
-      <AppStack.Screen name="WorkoutDay" component={WorkoutDayScreen} options={{ title: t('journey.dayTitle') }} />
+      <AppStack.Screen name="WorkoutDay" component={WorkoutDayScreen} options={{ headerRight: () => null, title: t('journey.dayTitle') }} />
       <AppStack.Screen name="ExerciseDetail" component={ExerciseDetailScreen} options={{ title: t('journey.exerciseDetail') }} />
-      <AppStack.Screen name="WorkoutSession" component={WorkoutSessionScreen} options={{ title: t('journey.sessionTitle') }} />
+      <AppStack.Screen name="WorkoutSession" component={WorkoutSessionScreen} options={{ headerRight: () => null, title: t('journey.sessionTitle') }} />
       <AppStack.Screen name="WorkoutSummary" component={WorkoutSummaryScreen} options={{ title: t('journey.summaryTitle') }} />
       <AppStack.Screen name="WorkoutHistory" component={WorkoutHistoryScreen} options={{ title: t('journey.historyTitle') }} />
       <AppStack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: t('journey.sessionDetail') }} />

@@ -232,6 +232,13 @@ internal sealed class FakeSubscriptions : ISubscriptionRepository
             && subscription.TenantId == tenantId
             && subscription.Status == SubscriptionStatus.Active
             && subscription.DeletedAt == null));
+
+    public Task<Subscription?> GetActiveForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult(_store.VisibleSubscriptions.FirstOrDefault(subscription =>
+            subscription.SubscriberType == SubscriberType.User
+            && subscription.UserId == userId
+            && subscription.Status == SubscriptionStatus.Active
+            && subscription.DeletedAt == null));
 }
 
 internal sealed class FakeRefreshTokens : IRefreshTokenRepository

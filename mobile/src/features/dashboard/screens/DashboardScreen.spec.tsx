@@ -3,16 +3,21 @@ import { waitFor } from '@testing-library/react-native';
 import { ApiError } from '../../../services/api/problem';
 import { useSessionStore } from '../../../store/sessionStore';
 import { renderWithProviders } from '../../../test/render';
-import { getDashboard, getProfile, listPrograms } from '../../fitness/api/fitness.api';
-import { listFeatureFlags } from '../../licensing/api/licenses.api';
-import type { MemberDashboard } from '../../fitness/types';
+import { getFitnessAssessmentCompletion } from '../../assessment/api/assessment.api';
+import { getDashboard, getProfile, getProgram, listPrograms } from '../../fitness/api/fitness.api';
+import type { MemberDashboard, WorkoutProgram } from '../../fitness/types';
 import { DashboardScreen } from './DashboardScreen';
 
-jest.mock('../../licensing/api/licenses.api', () => ({ listFeatureFlags: jest.fn() }));
+jest.mock('../../assessment/api/assessment.api', () => {
+  const actual = jest.requireActual<typeof import('../../assessment/api/assessment.api')>('../../assessment/api/assessment.api');
+  return { ...actual, getFitnessAssessmentCompletion: jest.fn() };
+});
 jest.mock('../../profile/photo', () => ({ useMyProfilePhoto: () => ({ data: null }) }));
+jest.mock('../../members/myPhoto', () => ({ useMyMemberPhoto: () => null }));
 jest.mock('../../fitness/api/fitness.api', () => ({
   getDashboard: jest.fn(),
   getProfile: jest.fn(),
+  getProgram: jest.fn(),
   listPrograms: jest.fn(),
   listSessions: jest.fn(async () => ({ items: [], page: 1, pageSize: 20, totalCount: 0 })),
 }));
@@ -37,8 +42,78 @@ describe('DashboardScreen', () => {
   beforeEach(() => {
     signIn('tenant-a');
     jest.mocked(getProfile).mockRejectedValue(new ApiError('missing', 404, null));
+    jest.mocked(getFitnessAssessmentCompletion).mockResolvedValue({
+      exists: false,
+      isCompleted: false,
+      currentStep: 0,
+      completionPercentage: 0,
+    });
     jest.mocked(listPrograms).mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0 });
-    jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'NUTRITION', enabled: false }]);
+    jest.mocked(getProgram).mockReset();
+  });
+
+  it('loads full program days for the current program progress', async () => {
+    const summary: WorkoutProgram = {
+      id: 'program-1',
+      name: '10-Day Weight Loss & Muscle Gain',
+      description: null,
+      goalType: 'FatLoss',
+      difficulty: 'Beginner',
+      durationWeeks: 2,
+      frequencyPerWeek: 5,
+      status: 'Active',
+      isOwnedByUser: true,
+      days: [],
+    };
+    const detail: WorkoutProgram = {
+      ...summary,
+      days: Array.from({ length: 10 }, (_, index) => ({
+        id: `day-${index + 1}`,
+        dayNumber: index + 1,
+        name: `Day ${index + 1}`,
+        description: null,
+        restDay: index % 3 === 2,
+        exercises: [],
+      })),
+    };
+    jest.mocked(getProfile).mockResolvedValue({
+      id: 'profile-1',
+      unitSystem: 'Metric',
+      height: 170,
+      weight: 70,
+      fitnessLevel: 'Beginner',
+      primaryGoal: 'FatLoss',
+      activityLevel: 'Moderate',
+      trainingExperience: null,
+      preferredWorkoutDays: 5,
+      preferredWorkoutDuration: 45,
+      preferredTrainingLocation: null,
+    });
+    jest.mocked(getFitnessAssessmentCompletion).mockResolvedValue({
+      exists: true,
+      isCompleted: true,
+      currentStep: 8,
+      completionPercentage: 100,
+    });
+    jest.mocked(listPrograms).mockResolvedValue({ items: [summary], page: 1, pageSize: 20, totalCount: 1 });
+    jest.mocked(getProgram).mockResolvedValue(detail);
+    jest.mocked(getDashboard).mockResolvedValue({
+      currentGoal: null,
+      latestMeasurement: null,
+      weeklyWorkouts: 0,
+      monthlyWorkouts: 0,
+      streakDays: 0,
+      recentWorkouts: [],
+      nutritionToday: { date: '2026-10-02', calories: 0, protein: 0, carbohydrates: 0, fat: 0, calorieTarget: 0, proteinTarget: 0, carbTarget: 0, fatTarget: 0 },
+      activeChallenge: null,
+      membershipStatus: null,
+    });
+
+    const view = await renderWithProviders(<DashboardScreen />);
+    expect(await view.findByText('10-Day Weight Loss & Muscle Gain', {}, { timeout: 10000 })).toBeTruthy();
+    expect(await view.findByText('Day 0 of 10', {}, { timeout: 10000 })).toBeTruthy();
+    expect(view.getByText('0%')).toBeTruthy();
+    expect(view.getByText('Quick access')).toBeTruthy();
   });
 
   it('shows the personal greeting, an empty profile prompt, and no invented workout', async () => {
@@ -83,18 +158,6 @@ describe('DashboardScreen', () => {
 
     await waitFor(() => expect(view.getByText('Strength')).toBeTruthy());
     expect(view.queryByText('Fat loss')).toBeNull();
-  });
-
-  it('shows today nutrition when the workspace feature is enabled', async () => {
-    jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'NUTRITION', enabled: true }]);
-    jest.mocked(getDashboard).mockResolvedValue({
-      currentGoal: null, latestMeasurement: null, weeklyWorkouts: 0, monthlyWorkouts: 0, streakDays: 0, recentWorkouts: [],
-      nutritionToday: { date: '2026-10-03', calories: 400, protein: 20, carbohydrates: 30, fat: 10, calorieTarget: 2000, proteinTarget: 100, carbTarget: 150, fatTarget: 50 },
-      activeChallenge: null, membershipStatus: null,
-    });
-    const view = await renderWithProviders(<DashboardScreen />);
-    expect(await view.findByText('400 of 2,000')).toBeTruthy();
-    expect(view.getByText('Protein: 20')).toBeTruthy();
   });
 
   it('shows the active challenge returned by the dashboard', async () => {

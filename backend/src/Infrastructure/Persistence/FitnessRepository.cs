@@ -20,6 +20,9 @@ public sealed class FitnessRepository : IFitnessRepository
     public async Task<IReadOnlyList<FitnessGoal>> ListGoalsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken) =>
         await _db.FitnessGoals.AsNoTracking().Where(goal => goal.TenantId == tenantId && goal.UserId == userId).OrderByDescending(goal => goal.StartDate).ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<FitnessGoal>> ListActiveGoalsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken) =>
+        await _db.FitnessGoals.Where(goal => goal.TenantId == tenantId && goal.UserId == userId && goal.Status == GoalStatus.Active).ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task<FitnessGoal?> GetGoalAsync(Guid tenantId, Guid userId, Guid id, CancellationToken cancellationToken) =>
         _db.FitnessGoals.FirstOrDefaultAsync(goal => goal.TenantId == tenantId && goal.UserId == userId && goal.Id == id, cancellationToken);
 

@@ -14,6 +14,11 @@ describe("admin navigation", () => {
     ]);
   });
 
+  it("exposes the exercise media library under Exercise Library", () => {
+    const library = adminGroups(false).find((group) => group.title === "Exercise Library");
+    expect(library?.links).toEqual([["Exercise Media", "/admin/exercises/media"]]);
+  });
+
   it("places background jobs under System for an authorized operator", () => {
     const system = adminGroups(true).find((group) => group.title === "System");
     expect(system?.links).toEqual([["Background Jobs", "/admin/jobs"]]);

@@ -51,19 +51,21 @@ public sealed class PermissionCacheInvalidator : IPermissionCacheInvalidator
         _pendingFeatures.Clear();
         foreach (var tenantId in features)
         {
-            foreach (var code in LifeFitAI.Domain.Identity.FeatureCodes.All)
+            try
             {
-                try
+                var epoch = await _cache.GetAsync<long?>(TenantCache.FeatureEpoch(tenantId), cancellationToken).ConfigureAwait(false) ?? 0;
+                await _cache.SetAsync(TenantCache.FeatureEpoch(tenantId), epoch + 1, TimeSpan.FromDays(30), cancellationToken).ConfigureAwait(false);
+                foreach (var code in LifeFitAI.Domain.Identity.FeatureCodes.All)
                 {
                     await _cache.RemoveAsync(TenantCache.Feature(tenantId, code), cancellationToken).ConfigureAwait(false);
                 }
-                catch (Exception exception)
-                {
-                    _logger.LogWarning(exception, "FeatureCacheInvalidationFailed {TenantId} {ExceptionType}", tenantId, exception.GetType().Name);
-                }
-            }
 
-            _logger.LogInformation("FeatureCacheInvalidated {TenantId}", tenantId);
+                _logger.LogInformation("FeatureCacheInvalidated {TenantId}", tenantId);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "FeatureCacheInvalidationFailed {TenantId} {ExceptionType}", tenantId, exception.GetType().Name);
+            }
         }
 
         var statuses = _pendingStatus.ToArray();

@@ -83,13 +83,13 @@ export function AiCoachScreen() {
                 <AppText>{t('journey.assessmentMissing')}</AppText>
               )}
               {assessmentGaps.length > 0 ? <AppText tone="muted">{t('journey.assessmentGaps', { items: assessmentGaps.join(', ') })}</AppText> : null}
-              <AppButton label={t('journey.assessmentUpdate')} onPress={() => navigation.navigate('FitnessAssessment')} variant="secondary" />
+              <AppButton label={t('journey.assessmentUpdate')} onPress={() => navigation.navigate('FitnessAssessmentIntro')} variant="secondary" />
             </AppCard>
           ) : null}
           {missing ? (
             <AppCard>
               <AppText>{t('journey.profileEmpty')}</AppText>
-              <AppButton label={t('journey.completeProfile')} onPress={() => navigation.navigate('FitnessAssessment')} />
+              <AppButton label={t('journey.completeProfile')} onPress={() => navigation.navigate('FitnessAssessmentIntro')} />
             </AppCard>
           ) : profile.data ? (
             <AppCard>

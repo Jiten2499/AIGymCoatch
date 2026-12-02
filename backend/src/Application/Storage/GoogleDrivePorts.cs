@@ -1,3 +1,4 @@
+using System.Net.Http;
 using LifeFitAI.Domain.Storage;
 using LifeFitAI.SharedKernel.Results;
 
@@ -15,6 +16,31 @@ public sealed record GoogleDriveFolderIds(
 public sealed record GoogleDriveFolder(string Id, string Name);
 
 public sealed record GoogleDriveUploadedFile(string ExternalFileId, string ParentFolderId, string FileName, long FileSize);
+
+public sealed class GoogleDriveDownloadStream : IAsyncDisposable
+{
+    public required HttpResponseMessage Response { get; init; }
+
+    public Stream Content => Response.Content.ReadAsStream();
+
+    public System.Net.HttpStatusCode StatusCode => Response.StatusCode;
+
+    public string? ContentType => Response.Content.Headers.ContentType?.ToString();
+
+    public long? ContentLength => Response.Content.Headers.ContentLength;
+
+    public string? ContentRange => Response.Content.Headers.ContentRange?.ToString();
+
+    public bool AcceptsRanges =>
+        Response.Headers.AcceptRanges.Count > 0
+        || Response.StatusCode == System.Net.HttpStatusCode.PartialContent;
+
+    public ValueTask DisposeAsync()
+    {
+        Response.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}
 
 public interface IGoogleDriveOAuthService
 {
@@ -55,7 +81,28 @@ public interface IGoogleDriveApiClient
         ReadOnlyMemory<byte> content,
         CancellationToken cancellationToken);
 
+    Task<Result<GoogleDriveUploadedFile>> UploadFromStreamAsync(
+        string accessToken,
+        string parentFolderId,
+        string fileName,
+        string contentType,
+        Stream content,
+        long contentLength,
+        CancellationToken cancellationToken);
+
+    Task<Result<string>> EnsureNestedFolderAsync(
+        string accessToken,
+        string parentFolderId,
+        IReadOnlyList<string> pathSegments,
+        CancellationToken cancellationToken);
+
     Task<Result<byte[]>> DownloadAsync(string accessToken, string externalFileId, CancellationToken cancellationToken);
+
+    Task<Result<GoogleDriveDownloadStream>> OpenDownloadAsync(
+        string accessToken,
+        string externalFileId,
+        string? rangeHeader,
+        CancellationToken cancellationToken);
 
     Task<Result> DeleteAsync(string accessToken, string externalFileId, CancellationToken cancellationToken);
 

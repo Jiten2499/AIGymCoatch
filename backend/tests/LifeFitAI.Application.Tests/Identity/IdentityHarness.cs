@@ -44,7 +44,7 @@ internal sealed class IdentityHarness
         Sessions = new SessionIssuer(AccessTokens, Secrets, RefreshTokens, Store.Clock, Store.Client, UnitOfWork, Settings);
         Permissions = new PermissionService(Members, Roles);
         SubscriptionsService = new SubscriptionService(Tenants, Subscriptions, Store.Clock);
-        Features = new FeatureFlagService(SubscriptionsService, Store.Actor, Store.Clock, new FakeEntitlementStore(Plans, Store));
+        Features = new FeatureFlagService(SubscriptionsService, Tenants, Store.Actor, Store.Clock, new FakeEntitlementStore(Plans, Store));
         Seed();
     }
 

@@ -12,6 +12,15 @@ export function formatDate(value: Date, locale: string): string {
   return new Intl.DateTimeFormat(intlTag(locale), { dateStyle: 'medium' }).format(value);
 }
 
+/** Example: MONDAY, 24 NOV */
+export function formatWeekdayDate(value: Date, locale: string): string {
+  const tag = intlTag(locale);
+  const weekday = new Intl.DateTimeFormat(tag, { weekday: 'long' }).format(value);
+  const day = new Intl.DateTimeFormat(tag, { day: 'numeric' }).format(value);
+  const month = new Intl.DateTimeFormat(tag, { month: 'short' }).format(value);
+  return `${weekday}, ${day} ${month}`.toUpperCase();
+}
+
 export function formatDateTime(value: Date, locale: string): string {
   return new Intl.DateTimeFormat(intlTag(locale), { dateStyle: 'medium', timeStyle: 'short' }).format(value);
 }

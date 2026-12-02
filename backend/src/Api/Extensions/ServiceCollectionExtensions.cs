@@ -32,11 +32,15 @@ public static class ServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(environment);
 
         var dataProtection = services.AddDataProtection().SetApplicationName("LifeFitAI");
-        var keyRing = new DirectoryInfo(configuration["DataProtection:KeysPath"] ?? "/var/lifefit/dataprotection");
-        if (keyRing.Exists)
-        {
-            dataProtection.PersistKeysToFileSystem(keyRing);
-        }
+        var configuredKeys = configuration["DataProtection:KeysPath"];
+        var keysPath = !string.IsNullOrWhiteSpace(configuredKeys)
+            ? configuredKeys
+            : environment.IsDevelopment()
+                ? Path.Combine(environment.ContentRootPath, ".dataprotection-keys")
+                : "/var/lifefit/dataprotection";
+        var keyRing = new DirectoryInfo(keysPath);
+        keyRing.Create();
+        dataProtection.PersistKeysToFileSystem(keyRing);
         services.AddApplication();
         services.AddInfrastructure(configuration, environment);
         services.AddHttpContextAccessor();

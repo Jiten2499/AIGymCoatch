@@ -93,6 +93,14 @@ public sealed record FitnessAssessmentResponse(
     int CurrentStep,
     int CompletionPercentage,
     bool IsCompleted,
+    bool WorkoutCompleted,
+    bool NutritionCompleted,
     DateTime UpdatedAt);
 
-public sealed record FitnessAssessmentCompletionResponse(bool Exists, bool IsCompleted, int CurrentStep, int CompletionPercentage);
+public sealed record FitnessAssessmentCompletionResponse(
+    bool Exists,
+    bool IsCompleted,
+    bool WorkoutCompleted,
+    bool NutritionCompleted,
+    int CurrentStep,
+    int CompletionPercentage);

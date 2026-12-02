@@ -62,6 +62,8 @@ public interface ISubscriptionRepository
     Task AddAsync(Subscription subscription, CancellationToken cancellationToken);
 
     Task<Subscription?> GetActiveForTenantAsync(Guid tenantId, CancellationToken cancellationToken);
+
+    Task<Subscription?> GetActiveForUserAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 public interface IRefreshTokenRepository

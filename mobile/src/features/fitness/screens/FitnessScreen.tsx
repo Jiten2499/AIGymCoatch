@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { z } from 'zod';
+import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { ChoiceGroup } from '../../../components/forms/ChoiceGroup';
 import { FormField } from '../../../components/forms/FormField';
@@ -13,7 +15,10 @@ import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
 import { AppTextInput } from '../../../components/ui/AppTextInput';
 import { isNotFound, namedFieldErrors, unmappedValidation } from '../../../services/api/problem';
+import { CardGrid } from '../../assessment/AssessmentFields';
+import { SelectionCard } from '../../assessment/SelectionCard';
 import { useCreateGoal, useFitnessProfile, useGoals, useSaveProfile } from '../api/queries';
+import { fitnessGoalIcons } from '../goalPresentation';
 import { activityLevels, fitnessLevels, goalTypes, type ActivityLevel, type FitnessGoalType, type FitnessLevel, type UnitSystem } from '../types';
 
 const schema = z.object({
@@ -44,7 +49,9 @@ const emptyValues: ProfileValues = {
   preferredTrainingLocation: '',
 };
 
-export function FitnessScreen() {
+type Props = NativeStackScreenProps<AppStackParamList, 'Fitness'>;
+
+export function FitnessScreen({ route }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const profile = useFitnessProfile();
@@ -58,6 +65,10 @@ export function FitnessScreen() {
   const [targetError, setTargetError] = useState<string | null>(null);
   const missing = profile.isError && isNotFound(profile.error);
   const form = useForm<ProfileValues>({ resolver: zodResolver(schema), defaultValues: emptyValues });
+  const active = goals.data?.find((goal) => goal.status === 'Active') ?? null;
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const goalY = useRef(0);
+  const goalScrolled = useRef(false);
 
   useEffect(() => {
     if (!profile.data) return;
@@ -73,8 +84,30 @@ export function FitnessScreen() {
       preferredWorkoutDuration: String(profile.data.preferredWorkoutDuration),
       preferredTrainingLocation: profile.data.preferredTrainingLocation ?? '',
     });
-    setGoalType(profile.data.primaryGoal);
   }, [profile.data, form]);
+
+  useEffect(() => {
+    const next = active?.goalType ?? profile.data?.primaryGoal;
+    if (!next) return;
+    setGoalType(next);
+    const nextTarget = active?.targetValue?.toString() ?? '';
+    targetRef.current = nextTarget;
+    setTarget(nextTarget);
+  }, [active?.goalType, active?.targetValue, profile.data?.primaryGoal]);
+
+  useEffect(() => {
+    if (route?.params?.section !== 'goal' || goalScrolled.current || goalY.current === 0) return;
+    goalScrolled.current = true;
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: goalY.current, animated: true }));
+  }, [route?.params?.section]);
+
+  const captureGoalPosition = (event: LayoutChangeEvent) => {
+    goalY.current = event.nativeEvent.layout.y;
+    if (route?.params?.section === 'goal' && !goalScrolled.current) {
+      goalScrolled.current = true;
+      requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: goalY.current, animated: true }));
+    }
+  };
 
   const submit = form.handleSubmit((values) => {
     form.clearErrors();
@@ -123,7 +156,6 @@ export function FitnessScreen() {
     }, { onSuccess: () => setSaved(true) });
   });
 
-  const active = goals.data?.find((goal) => goal.status === 'Active') ?? null;
   const profileError = profile.isError && !missing ? unmappedValidation(profile.error, [], t('common.offline')) : null;
   const profileFields = save.isError ? namedFieldErrors(save.error) : {};
   const goalFields = createGoal.isError ? namedFieldErrors(createGoal.error) : {};
@@ -135,7 +167,7 @@ export function FitnessScreen() {
   return (
     <ScreenState error={profileError} loading={profile.isLoading} onRetry={() => void profile.refetch()}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl }} keyboardShouldPersistTaps="handled" ref={scrollRef}>
           <AppText variant="title">{t('journey.profileTitle')}</AppText>
           <AppText tone="muted">{t('journey.notMedical')}</AppText>
           {missing ? <AppText tone="muted">{t('journey.profileEmpty')}</AppText> : null}
@@ -176,34 +208,69 @@ export function FitnessScreen() {
           {profileBanner ? <AppText accessibilityRole="alert" tone="danger">{profileBanner}</AppText> : null}
           {saved ? <AppText tone="accent">{t('journey.saved')}</AppText> : null}
           <AppButton label={t('common.save')} loading={save.isPending} onPress={() => { void submit(); }} />
-          <AppText variant="title">{t('journey.goalTitle')}</AppText>
-          {active ? <AppCard><AppText variant="label">{t('journey.activeGoal')}</AppText><AppText>{t(`journey.goalType.${active.goalType}`)}</AppText>{active.targetValue !== null ? <AppText tone="muted">{t('journey.target')}: {active.targetValue}</AppText> : null}</AppCard> : <AppText tone="muted">{t('journey.noGoal')}</AppText>}
-          <AppText accessibilityLabel={`${t('journey.goalChoice')}, required`} variant="label">
-            {t('journey.goalChoice')}
-            <AppText tone="danger" variant="label"> *</AppText>
-          </AppText>
-          <View accessibilityRole="radiogroup" style={{ gap: theme.spacing.sm }}>
-            {goalTypes.map((type) => (
-              <Pressable accessibilityRole="radio" accessibilityState={{ selected: goalType === type }} key={type} onPress={() => setGoalType(type)} style={{ minHeight: theme.control.minTouch, justifyContent: 'center' }} testID={`goal-${type}`}>
-                <AppText tone={goalType === type ? 'accent' : 'default'}>{t(`journey.goalType.${type}`)}</AppText>
-              </Pressable>
-            ))}
+          <View onLayout={captureGoalPosition} style={{ gap: theme.spacing.lg }}>
+            <AppCard style={{ backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.accent }}>
+              <AppText tone="accent" variant="label">{t('journey.goalEyebrow')}</AppText>
+              <AppText variant="title">{active ? t('journey.updateGoal') : t('journey.goalTitle')}</AppText>
+              <AppText tone="muted">{t('journey.goalEditorBody')}</AppText>
+              {active ? (
+                <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.md }}>
+                  <AppText variant="display">{fitnessGoalIcons[active.goalType]}</AppText>
+                  <View style={{ flex: 1, gap: theme.spacing.xs }}>
+                    <AppText tone="muted" variant="caption">{t('journey.activeGoal')}</AppText>
+                    <AppText variant="title">{t(`journey.goalType.${active.goalType}`)}</AppText>
+                    {active.targetValue !== null ? <AppText tone="muted">{t('journey.target')}: {active.targetValue}</AppText> : null}
+                  </View>
+                </View>
+              ) : null}
+            </AppCard>
+
+            <AppCard>
+              <AppText accessibilityLabel={`${t('journey.goalChoice')}, required`} variant="label">
+                {t('journey.goalChoice')} <AppText tone="danger" variant="label">*</AppText>
+              </AppText>
+              <AppText tone="muted" variant="caption">{t('journey.goalChoiceHint')}</AppText>
+              <CardGrid>
+                {goalTypes.map((type) => (
+                  <SelectionCard
+                    description={t(`journey.goalHints.${type}`)}
+                    icon={fitnessGoalIcons[type]}
+                    key={type}
+                    onPress={() => setGoalType(type)}
+                    selected={goalType === type}
+                    testID={`goal-${type}`}
+                    title={t(`journey.goalType.${type}`)}
+                  />
+                ))}
+              </CardGrid>
+              {goalFields.goalType ? <AppText accessibilityRole="alert" tone="danger" variant="caption">{goalFields.goalType}</AppText> : null}
+            </AppCard>
+
+            <AppCard>
+              <FormField error={targetError ?? goalFields.targetValue} hint={t('journey.targetHint')} label={t('journey.targetOptional')}>
+                <AppTextInput
+                  accessibilityLabel={t('journey.targetOptional')}
+                  invalid={Boolean(targetError ?? goalFields.targetValue)}
+                  keyboardType="decimal-pad"
+                  onChangeText={(value) => { targetRef.current = value; setTarget(value); setTargetError(null); }}
+                  placeholder={t('journey.targetPlaceholder')}
+                  testID="goal-target"
+                  value={target}
+                />
+              </FormField>
+              {goalBanner ? <AppText accessibilityRole="alert" tone="danger">{goalBanner}</AppText> : null}
+              <AppButton label={active ? t('journey.saveGoal') : t('journey.setGoal')} loading={createGoal.isPending} onPress={() => {
+                const parsed = readNumber(targetRef.current, 0, 100000);
+                if (parsed === 'invalid') {
+                  setTargetError(t('journey.invalidNumber'));
+                  return;
+                }
+                setTargetError(null);
+                createGoal.mutate({ goalType, targetValue: parsed, currentValue: null, startDate: new Date().toISOString().slice(0, 10), targetDate: null });
+              }} />
+              {goals.isError ? <AppButton label={t('common.retry')} onPress={() => void goals.refetch()} variant="secondary" /> : null}
+            </AppCard>
           </View>
-          {goalFields.goalType ? <AppText accessibilityRole="alert" tone="danger" variant="caption">{goalFields.goalType}</AppText> : null}
-          <FormField error={targetError ?? goalFields.targetValue} label={t('journey.target')}>
-            <AppTextInput accessibilityLabel={t('journey.target')} invalid={Boolean(targetError ?? goalFields.targetValue)} keyboardType="decimal-pad" onChangeText={(value) => { targetRef.current = value; setTarget(value); setTargetError(null); }} testID="goal-target" value={target} />
-          </FormField>
-          {goalBanner ? <AppText accessibilityRole="alert" tone="danger">{goalBanner}</AppText> : null}
-          <AppButton label={t('journey.setGoal')} loading={createGoal.isPending} onPress={() => {
-            const parsed = readNumber(targetRef.current, 0, 100000);
-            if (parsed === 'invalid') {
-              setTargetError(t('journey.invalidNumber'));
-              return;
-            }
-            setTargetError(null);
-            createGoal.mutate({ goalType, targetValue: parsed, currentValue: null, startDate: new Date().toISOString().slice(0, 10), targetDate: null });
-          }} variant="secondary" />
-          {goals.isError ? <AppButton label={t('common.retry')} onPress={() => void goals.refetch()} variant="secondary" /> : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </ScreenState>

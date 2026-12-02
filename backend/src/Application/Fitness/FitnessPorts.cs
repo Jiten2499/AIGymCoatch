@@ -10,6 +10,9 @@ public static class FitnessErrors
     public static readonly Error NotFound = new("fitness.not_found", "The requested fitness record was not found.");
     public static readonly Error InvalidState = new("fitness.invalid_state", "The fitness record cannot change to that state.");
     public static readonly Error InvalidReference = new("fitness.invalid_state", "Store an object-storage key, not a web address.");
+    public static readonly Error MediaInvalid = new("fitness.media_invalid", "The exercise media file is not valid.");
+    public static readonly Error MediaNotPublished = new("fitness.media_not_published", "The exercise media is not published.");
+    public static readonly Error MediaTooLarge = new("fitness.media_too_large", "The exercise media file exceeds the allowed size.");
 }
 
 public static class AiErrors
@@ -20,7 +23,7 @@ public static class AiErrors
     public static readonly Error Safety = new("ai.safety", AiSafetyPolicy.Refusal);
     public static readonly Error InvalidOutput = new("ai.invalid_output", "The AI response could not be applied.");
     public static readonly Error PlanLength = new("ai.plan_length", "Choose a workout plan of 7, 10, 15, or 30 days.");
-    public static readonly Error AssessmentRequired = new("ai.assessment_required", "Complete your fitness and nutrition assessment before generating a workout plan.");
+    public static readonly Error AssessmentRequired = new("ai.assessment_required", "Complete your workout assessment before generating a workout plan.");
     public static readonly Error MedicalClearance = new("ai.medical_clearance", "A clinician should clear exercise before a plan is generated from these restrictions.");
     public static readonly Error NoMatchingExercises = new("ai.no_matching_exercises", "No catalog exercises match the equipment in the assessment.");
     public static readonly Error FrequencyMismatch = new("ai.invalid_output", "The workout plan did not match the weekly training frequency from the assessment.");
@@ -84,6 +87,8 @@ public interface IFitnessRepository
     Task AddProfileAsync(FitnessProfile profile, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<FitnessGoal>> ListGoalsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<FitnessGoal>> ListActiveGoalsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
 
     Task<FitnessGoal?> GetGoalAsync(Guid tenantId, Guid userId, Guid id, CancellationToken cancellationToken);
 

@@ -114,11 +114,12 @@ public sealed class AssignUserPlanCommandHandler : IRequestHandler<AssignUserPla
     private readonly IUserAccountRepository _users;
     private readonly ILicenseAdminStore _store;
     private readonly IAuditLogRepository _audit;
+    private readonly IPermissionCacheInvalidator _cache;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _clock;
     private readonly IClientContext _client;
 
-    public AssignUserPlanCommandHandler(ICurrentActor actor, IRoleRepository roles, IPermissionService permissions, IUserAccountRepository users, ILicenseAdminStore store, IAuditLogRepository audit, IUnitOfWork unitOfWork, IDateTimeProvider clock, IClientContext client)
+    public AssignUserPlanCommandHandler(ICurrentActor actor, IRoleRepository roles, IPermissionService permissions, IUserAccountRepository users, ILicenseAdminStore store, IAuditLogRepository audit, IPermissionCacheInvalidator cache, IUnitOfWork unitOfWork, IDateTimeProvider clock, IClientContext client)
     {
         _actor = actor;
         _roles = roles;
@@ -126,6 +127,7 @@ public sealed class AssignUserPlanCommandHandler : IRequestHandler<AssignUserPla
         _users = users;
         _store = store;
         _audit = audit;
+        _cache = cache;
         _unitOfWork = unitOfWork;
         _clock = clock;
         _client = client;
@@ -162,6 +164,7 @@ public sealed class AssignUserPlanCommandHandler : IRequestHandler<AssignUserPla
             subscription.SetSeats(plan.BaseCapacity);
         }
 
+        _cache.ScheduleFeatures(PlatformConstants.PlatformTenantId);
         await _audit.AddAsync(AuditLog.Create(Guid.NewGuid(), null, _actor.UserId, "UserPlanAssigned", "Subscription", subscription.Id, null, plan.Code, _client.IpAddress, _client.UserAgent, _clock.UtcNow), cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();

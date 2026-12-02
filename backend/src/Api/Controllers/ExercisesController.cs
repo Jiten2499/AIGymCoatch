@@ -28,4 +28,9 @@ public sealed class ExercisesController : ApiControllerBase
     [RequiresPermission(PermissionCodes.ExerciseManage)]
     public async Task<IActionResult> Create(CreateExerciseRequest request, CancellationToken cancellationToken) =>
         (await Sender.Send(new CreateExerciseCommand(request.Name, request.Description, request.Instructions, request.MuscleGroup, request.Equipment, request.ExerciseType, request.Difficulty), cancellationToken)).ToActionResult();
+
+    [HttpPut("exercises/{id:guid}")]
+    [RequiresPermission(PermissionCodes.ExerciseManage)]
+    public async Task<IActionResult> Update(Guid id, UpdateExerciseRequest request, CancellationToken cancellationToken) =>
+        (await Sender.Send(new UpdateExerciseCommand(id, request.Name, request.Description, request.Instructions, request.MuscleGroup, request.Equipment, request.ExerciseType, request.Difficulty), cancellationToken)).ToActionResult();
 }

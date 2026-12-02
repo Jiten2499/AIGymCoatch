@@ -29,6 +29,15 @@ export type FitnessGoal = {
   status: GoalStatus;
 };
 
+export type ExerciseMediaSummary = {
+  id: string;
+  videoAvailable: boolean;
+  streamUrl: string | null;
+  thumbnailUrl: string | null;
+  durationSeconds: number | null;
+  contentType: string | null;
+};
+
 export type ExerciseDetail = {
   id: string;
   name: string;
@@ -39,6 +48,7 @@ export type ExerciseDetail = {
   exerciseType: string;
   difficulty: string;
   isSystem: boolean;
+  media?: ExerciseMediaSummary | null;
 };
 
 export type ProgramExercise = {
@@ -52,6 +62,7 @@ export type ProgramExercise = {
   targetWeight: number | null;
   restSeconds: number | null;
   notes: string | null;
+  media?: ExerciseMediaSummary | null;
 };
 
 export type ProgramDay = {

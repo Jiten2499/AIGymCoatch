@@ -21,15 +21,17 @@ export function CoachPhoto({ uri }: { uri?: string | null }) {
   );
 }
 
-export function ScenePhoto({ label, height = 190, onPress }: { label: string; height?: number; onPress?: () => void }) {
+export function ScenePhoto({ label, height = 190, onPress, showPlay = true }: { label: string; height?: number; onPress?: () => void; showPlay?: boolean }) {
   const frame = (
     <View>
       <Image accessibilityIgnoresInvertColors resizeMode="cover" source={photoFor(label)} style={{ borderRadius: 20, height, width: '100%' }} />
-      <View pointerEvents="none" style={{ alignItems: 'center', bottom: 0, justifyContent: 'center', left: 0, position: 'absolute', right: 0, top: 0 }}>
-        <View style={{ alignItems: 'center', backgroundColor: '#c8f54e', borderRadius: 28, height: 56, justifyContent: 'center', width: 56 }}>
-          <AppText style={{ color: '#10211a', marginLeft: 4 }}>▶</AppText>
+      {showPlay ? (
+        <View pointerEvents="none" style={{ alignItems: 'center', bottom: 0, justifyContent: 'center', left: 0, position: 'absolute', right: 0, top: 0 }}>
+          <View style={{ alignItems: 'center', backgroundColor: '#c8f54e', borderRadius: 28, height: 56, justifyContent: 'center', width: 56 }}>
+            <AppText style={{ color: '#10211a', marginLeft: 4 }}>▶</AppText>
+          </View>
         </View>
-      </View>
+      ) : null}
     </View>
   );
   if (!onPress) {

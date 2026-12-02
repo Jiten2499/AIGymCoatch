@@ -52,7 +52,7 @@ public sealed class GoogleDriveStorageTests
 
         var features = Substitute.For<IFeatureFlagService>();
         features.IsEnabledAsync(_tenantA, FeatureCodes.GoogleDriveStorage, Arg.Any<CancellationToken>()).Returns(false);
-        var files = new FileStorageService(features, Substitute.For<ITenantStorageConnectionRepository>(), OAuth(true), Substitute.For<IGoogleDriveApiClient>(), Protector(), Audit(), Unit(), Clock());
+        var files = Files(features, Substitute.For<ITenantStorageConnectionRepository>(), OAuth(true), Substitute.For<IGoogleDriveApiClient>(), Protector());
         var upload = await files.UploadAsync(new FileUploadRequest(_tenantA, _userId, StorageKeys.GymKey(_tenantA, Guid.NewGuid()), "logo.png", "image/png", new byte[] { 1, 2, 3 }, "Gym", null), CancellationToken.None);
         upload.Error.Should().Be(StorageErrors.FeatureDisabled);
     }
@@ -78,7 +78,7 @@ public sealed class GoogleDriveStorageTests
         repo.GetFileAsync(_tenantB, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((StoredFile?)null);
         var features = Substitute.For<IFeatureFlagService>();
         features.IsEnabledAsync(_tenantB, FeatureCodes.GoogleDriveStorage, Arg.Any<CancellationToken>()).Returns(true);
-        var files = new FileStorageService(features, repo, OAuth(true), Substitute.For<IGoogleDriveApiClient>(), Protector(), Audit(), Unit(), Clock());
+        var files = Files(features, repo, OAuth(true), Substitute.For<IGoogleDriveApiClient>(), Protector());
         (await files.GetMetadataAsync(_tenantB, Guid.NewGuid(), CancellationToken.None)).Error.Should().Be(StorageErrors.NotFound);
         await repo.DidNotReceive().GetFileAsync(_tenantA, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
@@ -100,7 +100,7 @@ public sealed class GoogleDriveStorageTests
         features.IsEnabledAsync(_tenantA, FeatureCodes.GoogleDriveStorage, Arg.Any<CancellationToken>()).Returns(true);
         var secrets = Substitute.For<IStorageSecretProtector>();
         secrets.Unprotect("protected").Returns("refresh");
-        var files = new FileStorageService(features, repo, oauth, drive, secrets, Audit(), Unit(), Clock());
+        var files = Files(features, repo, oauth, drive, secrets);
         var key = StorageKeys.GymKey(_tenantA, Guid.NewGuid());
         var result = await files.UploadAsync(new FileUploadRequest(_tenantA, _userId, key, "logo.png", "image/png", new byte[] { 1, 2, 3 }, "Gym", null), CancellationToken.None);
         result.IsSuccess.Should().BeTrue();
@@ -162,7 +162,7 @@ public sealed class GoogleDriveStorageTests
             .Returns(Result.Success(new GoogleDriveUploadedFile("ext-photo", "folder-9", "photo.jpg", 4)));
         var secrets = Substitute.For<IStorageSecretProtector>();
         secrets.Unprotect("protected").Returns("refresh");
-        var service = new FileStorageService(features, repo, oauth, drive, secrets, Audit(), Unit(), Clock());
+        var service = Files(features, repo, oauth, drive, secrets);
         var persisted = await service.UploadAsync(new FileUploadRequest(tenant, _userId, key, "photo.jpg", "image/jpeg", new byte[] { 1, 2, 3, 4 }, "MemberProgressAssessment", assessment), CancellationToken.None);
         persisted.IsSuccess.Should().BeTrue();
         await repo.Received().AddFileAsync(Arg.Is<StoredFile>(file => file.TenantId == tenant && file.ExternalFileId == "ext-photo" && file.EntityId == assessment), Arg.Any<CancellationToken>());
@@ -280,4 +280,16 @@ public sealed class GoogleDriveStorageTests
     }
 
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+
+    private FileStorageService Files(
+        IFeatureFlagService features,
+        ITenantStorageConnectionRepository repo,
+        IGoogleDriveOAuthService oauth,
+        IGoogleDriveApiClient drive,
+        IStorageSecretProtector secrets)
+    {
+        var unit = Unit();
+        var access = new PlatformGoogleDriveAccess(repo, oauth, secrets, unit);
+        return new FileStorageService(features, repo, access, drive, Audit(), unit, Clock());
+    }
 }

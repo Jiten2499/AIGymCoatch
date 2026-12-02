@@ -60,6 +60,10 @@ public sealed class FitnessAssessment : BaseEntity
 
     public bool IsCompleted { get; private set; }
 
+    public bool WorkoutCompleted { get; private set; }
+
+    public bool NutritionCompleted { get; private set; }
+
     public static FitnessAssessment Create(Guid id, Guid userId, Guid tenantId) =>
         new()
         {
@@ -70,6 +74,8 @@ public sealed class FitnessAssessment : BaseEntity
             CurrentStep = 1,
             CompletionPercentage = 0,
             IsCompleted = false,
+            WorkoutCompleted = false,
+            NutritionCompleted = false,
         };
 
     public void ApplyDraft(
@@ -96,7 +102,8 @@ public sealed class FitnessAssessment : BaseEntity
         string? measurementsJson,
         int currentStep,
         int completionPercentage,
-        bool submit)
+        bool submitWorkout,
+        bool submitNutrition)
     {
         DateOfBirth = dateOfBirth;
         Gender = Trim(gender, 32);
@@ -121,15 +128,24 @@ public sealed class FitnessAssessment : BaseEntity
         MeasurementsJson = measurementsJson;
         CurrentStep = Math.Clamp(currentStep, 1, 8);
         CompletionPercentage = Math.Clamp(completionPercentage, 0, 100);
-        if (submit)
+        if (submitWorkout)
         {
-            IsCompleted = true;
-            CurrentStep = 8;
-            CompletionPercentage = 100;
+            WorkoutCompleted = true;
         }
-        else
+
+        if (submitNutrition)
         {
-            IsCompleted = false;
+            NutritionCompleted = true;
+        }
+
+        IsCompleted = WorkoutCompleted && NutritionCompleted;
+        if (submitWorkout || submitNutrition)
+        {
+            CurrentStep = 8;
+            if (IsCompleted)
+            {
+                CompletionPercentage = 100;
+            }
         }
     }
 

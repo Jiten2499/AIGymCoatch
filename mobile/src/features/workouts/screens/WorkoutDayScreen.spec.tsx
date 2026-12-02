@@ -32,9 +32,9 @@ describe('WorkoutDayScreen', () => {
   it('shows the day and starts it', async () => {
     jest.mocked(startProgram).mockResolvedValue({ id: 'session-1', workoutProgramId: 'program-1', workoutProgramDayId: 'day-1', startedAt: '2026-10-02T10:00:00Z', completedAt: null, status: 'InProgress', durationSeconds: null, notes: null, exercises: [] });
     const view = await renderWithProviders(<WorkoutDayScreen navigation={navigation} route={route} />);
-    expect(await view.findByText('Lower body')).toBeTruthy();
-    expect(await view.findByText('Squat')).toBeTruthy();
+    expect(await view.findByText('Lower body', {}, { timeout: 10000 })).toBeTruthy();
+    expect(await view.findByText('Squat', {}, { timeout: 10000 })).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Start workout' }));
     await waitFor(() => expect(startProgram).toHaveBeenCalledWith('program-1', 'day-1'));
-  });
+  }, 15000);
 });

@@ -163,7 +163,7 @@ public sealed class WorkoutGenerationTests
     private FitnessAssessment Assessment(string goal, FitnessLevel level, string workout, string? lifestyle, string? health = null)
     {
         var assessment = FitnessAssessment.Create(Guid.NewGuid(), _userId, _tenantId);
-        assessment.ApplyDraft(new DateOnly(1996, 1, 1), "Male", 180, 80, 75, null, 18, "Nepal", UnitSystem.Metric, goal, "Mobility", "OneMonth", null, level, "Strength", "Stay strong", health ?? """{"injuryDetails":"old ankle sprain"}""", workout, """{"dietType":"Vegetarian","supplements":"creatine"}""", lifestyle, null, 8, 100, true);
+        assessment.ApplyDraft(new DateOnly(1996, 1, 1), "Male", 180, 80, 75, null, 18, "Nepal", UnitSystem.Metric, goal, "Mobility", "OneMonth", null, level, "Strength", "Stay strong", health ?? """{"injuryDetails":"old ankle sprain"}""", workout, """{"dietType":"Vegetarian","supplements":"creatine"}""", lifestyle, null, 8, 100, true, true);
         return assessment;
     }
 

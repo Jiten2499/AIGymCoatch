@@ -112,6 +112,13 @@ public sealed class SubscriptionRepository : ISubscriptionRepository
                 && subscription.TenantId == tenantId
                 && subscription.Status == SubscriptionStatus.Active,
             cancellationToken);
+
+    public Task<Subscription?> GetActiveForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        _db.Subscriptions.FirstOrDefaultAsync(
+            subscription => subscription.SubscriberType == SubscriberType.User
+                && subscription.UserId == userId
+                && subscription.Status == SubscriptionStatus.Active,
+            cancellationToken);
 }
 
 public sealed class RefreshTokenRepository : IRefreshTokenRepository

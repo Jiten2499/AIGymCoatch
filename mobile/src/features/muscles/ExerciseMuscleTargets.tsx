@@ -17,8 +17,8 @@ export function ExerciseMuscleTargets({ exercise, variant = 'full' }: ExerciseMu
 
   if (!targets) {
     return (
-      <View accessibilityLabel={t('journey.muscleUnavailable')}>
-        <AppText tone="muted">{t('journey.muscleUnavailable')}</AppText>
+      <View style={{ alignItems: 'flex-start' }}>
+        <MuscleGroupIllustration mode="primary" muscleGroupId="__missing__" size={variant === 'compact' ? 'compact' : 'full'} />
       </View>
     );
   }

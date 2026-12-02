@@ -148,31 +148,53 @@ public sealed class GoogleDriveApiClient : IGoogleDriveApiClient
         ReadOnlyMemory<byte> content,
         CancellationToken cancellationToken)
     {
+        await using var stream = new MemoryStream(content.ToArray(), writable: false);
+        return await UploadFromStreamAsync(accessToken, parentFolderId, fileName, contentType, stream, content.Length, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<Result<GoogleDriveUploadedFile>> UploadFromStreamAsync(
+        string accessToken,
+        string parentFolderId,
+        string fileName,
+        string contentType,
+        Stream content,
+        long contentLength,
+        CancellationToken cancellationToken)
+    {
         var metadata = JsonSerializer.Serialize(new Dictionary<string, object>
         {
             ["name"] = fileName,
             ["parents"] = new[] { parentFolderId },
         });
-        var boundary = "lifefit_" + Guid.NewGuid().ToString("N");
-        var preamble = Encoding.UTF8.GetBytes(
-            $"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{metadata}\r\n" +
-            $"--{boundary}\r\nContent-Type: {contentType}\r\n\r\n");
-        var epilogue = Encoding.UTF8.GetBytes($"\r\n--{boundary}--");
-        var body = new byte[preamble.Length + content.Length + epilogue.Length];
-        Buffer.BlockCopy(preamble, 0, body, 0, preamble.Length);
-        content.CopyTo(body.AsMemory(preamble.Length));
-        Buffer.BlockCopy(epilogue, 0, body, preamble.Length + content.Length, epilogue.Length);
 
-        using var request = Authenticated(HttpMethod.Post, "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size,parents", accessToken);
-        request.Content = new ByteArrayContent(body);
-        request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse($"multipart/related; boundary={boundary}");
-        using var response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
+        using var initiate = Authenticated(HttpMethod.Post, "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,parents", accessToken);
+        initiate.Content = new StringContent(metadata, Encoding.UTF8, "application/json");
+        initiate.Headers.TryAddWithoutValidation("X-Upload-Content-Type", contentType);
+        initiate.Headers.TryAddWithoutValidation("X-Upload-Content-Length", contentLength.ToString());
+        using var initiated = await SendAsync(initiate, cancellationToken).ConfigureAwait(false);
+        if (!initiated.IsSuccessStatusCode)
         {
-            return Result.Failure<GoogleDriveUploadedFile>(MapDriveError(response.StatusCode, StorageErrors.UploadFailed));
+            return Result.Failure<GoogleDriveUploadedFile>(await MapDriveErrorAsync(initiated, StorageErrors.UploadFailed, cancellationToken).ConfigureAwait(false));
         }
 
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+        var uploadUrl = initiated.Headers.Location?.ToString();
+        if (string.IsNullOrWhiteSpace(uploadUrl))
+        {
+            return Result.Failure<GoogleDriveUploadedFile>(StorageErrors.UploadFailed);
+        }
+
+        using var upload = Authenticated(HttpMethod.Put, uploadUrl, accessToken);
+        upload.Content = new StreamContent(content);
+        upload.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+        upload.Content.Headers.ContentLength = contentLength;
+        using var uploaded = await SendAsync(upload, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
+        if (!uploaded.IsSuccessStatusCode)
+        {
+            return Result.Failure<GoogleDriveUploadedFile>(await MapDriveErrorAsync(uploaded, StorageErrors.UploadFailed, cancellationToken).ConfigureAwait(false));
+        }
+
+        using var document = JsonDocument.Parse(await uploaded.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
         var id = document.RootElement.GetProperty("id").GetString();
         if (string.IsNullOrWhiteSpace(id))
         {
@@ -181,20 +203,72 @@ public sealed class GoogleDriveApiClient : IGoogleDriveApiClient
 
         var size = document.RootElement.TryGetProperty("size", out var sizeNode) && long.TryParse(sizeNode.GetString(), out var parsed)
             ? parsed
-            : content.Length;
+            : contentLength;
         return Result.Success(new GoogleDriveUploadedFile(id, parentFolderId, fileName, size));
+    }
+
+    public async Task<Result<string>> EnsureNestedFolderAsync(
+        string accessToken,
+        string parentFolderId,
+        IReadOnlyList<string> pathSegments,
+        CancellationToken cancellationToken)
+    {
+        var current = parentFolderId;
+        foreach (var segment in pathSegments)
+        {
+            var name = segment.Trim();
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                continue;
+            }
+
+            var folder = await EnsureFolderAsync(accessToken, name, current, cancellationToken).ConfigureAwait(false);
+            if (folder.IsFailure)
+            {
+                return folder;
+            }
+
+            current = folder.Value;
+        }
+
+        return Result.Success(current);
     }
 
     public async Task<Result<byte[]>> DownloadAsync(string accessToken, string externalFileId, CancellationToken cancellationToken)
     {
-        using var request = Authenticated(HttpMethod.Get, $"https://www.googleapis.com/drive/v3/files/{Uri.EscapeDataString(externalFileId)}?alt=media", accessToken);
-        using var response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
+        var opened = await OpenDownloadAsync(accessToken, externalFileId, rangeHeader: null, cancellationToken).ConfigureAwait(false);
+        if (opened.IsFailure)
         {
-            return Result.Failure<byte[]>(MapDriveError(response.StatusCode, StorageErrors.DownloadFailed));
+            return Result.Failure<byte[]>(opened.Error);
         }
 
-        return Result.Success(await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false));
+        await using var stream = opened.Value;
+        await using var buffer = new MemoryStream();
+        await stream.Content.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        return Result.Success(buffer.ToArray());
+    }
+
+    public async Task<Result<GoogleDriveDownloadStream>> OpenDownloadAsync(
+        string accessToken,
+        string externalFileId,
+        string? rangeHeader,
+        CancellationToken cancellationToken)
+    {
+        using var request = Authenticated(HttpMethod.Get, $"https://www.googleapis.com/drive/v3/files/{Uri.EscapeDataString(externalFileId)}?alt=media", accessToken);
+        if (!string.IsNullOrWhiteSpace(rangeHeader))
+        {
+            request.Headers.TryAddWithoutValidation("Range", rangeHeader);
+        }
+
+        var response = await SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.PartialContent or HttpStatusCode.RequestedRangeNotSatisfiable)
+        {
+            return Result.Success(new GoogleDriveDownloadStream { Response = response });
+        }
+
+        var mapped = await MapDriveErrorAsync(response, StorageErrors.DownloadFailed, cancellationToken).ConfigureAwait(false);
+        response.Dispose();
+        return Result.Failure<GoogleDriveDownloadStream>(mapped);
     }
 
     public async Task<Result> DeleteAsync(string accessToken, string externalFileId, CancellationToken cancellationToken)
@@ -237,7 +311,7 @@ public sealed class GoogleDriveApiClient : IGoogleDriveApiClient
         using var listResponse = await SendAsync(listRequest, cancellationToken).ConfigureAwait(false);
         if (!listResponse.IsSuccessStatusCode)
         {
-            return Result.Failure<string>(MapDriveError(listResponse.StatusCode));
+            return Result.Failure<string>(await MapDriveErrorAsync(listResponse, null, cancellationToken).ConfigureAwait(false));
         }
 
         using var listDocument = JsonDocument.Parse(await listResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
@@ -265,7 +339,7 @@ public sealed class GoogleDriveApiClient : IGoogleDriveApiClient
         using var createResponse = await SendAsync(createRequest, cancellationToken).ConfigureAwait(false);
         if (!createResponse.IsSuccessStatusCode)
         {
-            return Result.Failure<string>(MapDriveError(createResponse.StatusCode));
+            return Result.Failure<string>(await MapDriveErrorAsync(createResponse, null, cancellationToken).ConfigureAwait(false));
         }
 
         using var created = JsonDocument.Parse(await createResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
@@ -275,10 +349,16 @@ public sealed class GoogleDriveApiClient : IGoogleDriveApiClient
             : Result.Success(id);
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    private Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken);
+
+    private async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        HttpCompletionOption completionOption,
+        CancellationToken cancellationToken)
     {
         var client = _httpClientFactory.CreateClient("google-drive");
-        return await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        return await client.SendAsync(request, completionOption, cancellationToken).ConfigureAwait(false);
     }
 
     private static HttpRequestMessage Authenticated(HttpMethod method, string url, string accessToken)
@@ -288,12 +368,93 @@ public sealed class GoogleDriveApiClient : IGoogleDriveApiClient
         return request;
     }
 
+    private static async Task<Error> MapDriveErrorAsync(HttpResponseMessage response, Error? fallback, CancellationToken cancellationToken)
+    {
+        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        var reason = ReadGoogleError(body);
+        return response.StatusCode switch
+        {
+            HttpStatusCode.Unauthorized => StorageErrors.OAuthRevoked,
+            HttpStatusCode.Forbidden => MapForbidden(reason),
+            HttpStatusCode.TooManyRequests => StorageErrors.ProviderUnavailable,
+            HttpStatusCode.NotFound => StorageErrors.NotFound,
+            _ => fallback ?? (string.IsNullOrWhiteSpace(reason)
+                ? StorageErrors.ProviderUnavailable
+                : new Error(StorageErrors.ProviderUnavailable.Code, $"Google Drive request failed ({reason}).")),
+        };
+    }
+
     private static Error MapDriveError(HttpStatusCode status, Error? fallback = null) =>
         status switch
         {
-            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => StorageErrors.OAuthRevoked,
+            HttpStatusCode.Unauthorized => StorageErrors.OAuthRevoked,
+            HttpStatusCode.Forbidden => StorageErrors.AccessDenied,
             HttpStatusCode.TooManyRequests => StorageErrors.ProviderUnavailable,
             HttpStatusCode.NotFound => StorageErrors.NotFound,
             _ => fallback ?? StorageErrors.ProviderUnavailable,
         };
+
+    private static Error MapForbidden(string? reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return StorageErrors.AccessDenied;
+        }
+
+        if (reason.Contains("quota", StringComparison.OrdinalIgnoreCase)
+            || reason.Contains("storageQuotaExceeded", StringComparison.OrdinalIgnoreCase))
+        {
+            return new Error(
+                StorageErrors.AccessDenied.Code,
+                "The connected Google account is out of Drive storage. Free space in that Google account (or connect a different account), then retry the upload.");
+        }
+
+        return new Error(
+            StorageErrors.AccessDenied.Code,
+            $"Google Drive denied this operation ({reason}).");
+    }
+
+    private static string? ReadGoogleError(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            if (document.RootElement.TryGetProperty("error", out var error))
+            {
+                if (error.ValueKind == JsonValueKind.Object)
+                {
+                    if (error.TryGetProperty("errors", out var errors)
+                        && errors.ValueKind == JsonValueKind.Array
+                        && errors.GetArrayLength() > 0
+                        && errors[0].TryGetProperty("reason", out var reasonCode)
+                        && reasonCode.GetString() is { Length: > 0 } code)
+                    {
+                        if (error.TryGetProperty("message", out var message) && message.GetString() is { Length: > 0 } text)
+                        {
+                            return $"{code}: {text}";
+                        }
+
+                        return code;
+                    }
+
+                    if (error.TryGetProperty("message", out var onlyMessage) && onlyMessage.GetString() is { Length: > 0 } onlyText)
+                    {
+                        return onlyText;
+                    }
+                }
+
+                return error.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return null;
+    }
 }

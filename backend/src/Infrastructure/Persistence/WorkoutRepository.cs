@@ -32,6 +32,13 @@ public sealed class WorkoutRepository : IWorkoutRepository
         var days = await _db.WorkoutProgramDays.AsNoTracking().Where(day => day.WorkoutProgramId == program.Id).OrderBy(day => day.DayNumber).ToListAsync(cancellationToken).ConfigureAwait(false);
         var dayIds = days.Select(day => day.Id).ToArray();
         var exercises = await _db.WorkoutProgramExercises.AsNoTracking().Where(item => dayIds.Contains(item.WorkoutProgramDayId)).OrderBy(item => item.Sequence).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var exerciseIds = exercises.Select(item => item.ExerciseId).Distinct().ToArray();
+        var mediaRows = await _db.ExerciseMedia.AsNoTracking()
+            .Where(item => exerciseIds.Contains(item.ExerciseId) && item.Status == ExerciseMediaStatus.Published)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var mediaByExercise = mediaRows.GroupBy(item => item.ExerciseId)
+            .ToDictionary(group => group.Key, group => LifeFitAI.Application.Fitness.ExerciseMedia.ExerciseMediaLimits.ToSummary(group.ToArray()));
         return new ProgramResponse(
             program.Id,
             program.Name,
@@ -48,7 +55,18 @@ public sealed class WorkoutRepository : IWorkoutRepository
                 day.Name,
                 day.Description,
                 day.RestDay,
-                exercises.Where(item => item.WorkoutProgramDayId == day.Id).Select(item => new ProgramExerciseResponse(item.Id, item.ExerciseId, item.Sequence, item.Sets, item.TargetReps, item.TargetDurationSeconds, item.TargetDistance, item.TargetWeight, item.RestSeconds, item.Notes)).ToArray())).ToArray());
+                exercises.Where(item => item.WorkoutProgramDayId == day.Id).Select(item => new ProgramExerciseResponse(
+                    item.Id,
+                    item.ExerciseId,
+                    item.Sequence,
+                    item.Sets,
+                    item.TargetReps,
+                    item.TargetDurationSeconds,
+                    item.TargetDistance,
+                    item.TargetWeight,
+                    item.RestSeconds,
+                    item.Notes,
+                    mediaByExercise.GetValueOrDefault(item.ExerciseId))).ToArray())).ToArray());
     }
 
     public Task<bool> ProgramVisibleAsync(Guid tenantId, Guid userId, Guid id, CancellationToken cancellationToken) =>

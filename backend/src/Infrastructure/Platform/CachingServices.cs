@@ -45,17 +45,21 @@ public sealed class CachingPermissionService : IPermissionService
 public sealed class CachingFeatureFlagService : IFeatureFlagService
 {
     private readonly FeatureFlagService _inner;
+    private readonly ICurrentActor _actor;
     private readonly ICacheService _cache;
 
-    public CachingFeatureFlagService(FeatureFlagService inner, ICacheService cache)
+    public CachingFeatureFlagService(FeatureFlagService inner, ICurrentActor actor, ICacheService cache)
     {
         _inner = inner;
+        _actor = actor;
         _cache = cache;
     }
 
     public async Task<bool> IsEnabledAsync(Guid tenantId, string featureCode, CancellationToken cancellationToken)
     {
-        var key = TenantCache.Feature(tenantId, featureCode);
+        var userId = _actor.UserId ?? Guid.Empty;
+        var epoch = await _cache.GetAsync<long?>(TenantCache.FeatureEpoch(tenantId), cancellationToken).ConfigureAwait(false) ?? 0;
+        var key = TenantCache.Feature(tenantId, userId, featureCode, epoch);
         var cached = await _cache.GetAsync<bool?>(key, cancellationToken).ConfigureAwait(false);
         if (cached is bool enabled)
         {

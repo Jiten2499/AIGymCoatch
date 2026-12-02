@@ -13,15 +13,15 @@ describe('MuscleGroupIllustration', () => {
     expect(view.getByText('Chest')).toBeTruthy();
   });
 
-  it('shows a neutral fallback for an unknown id', async () => {
+  it('shows a graceful fallback for an unknown id', async () => {
     const view = await renderWithProviders(<MuscleGroupIllustration mode="secondary" muscleGroupId="not_a_muscle" />);
-    expect(view.getByText('Muscle illustration not available for this exercise.')).toBeTruthy();
-    expect(view.queryByText('Chest')).toBeNull();
+    expect(view.getByLabelText('Target muscle')).toBeTruthy();
+    expect(view.queryByText('Muscle illustration not available for this exercise.')).toBeNull();
   });
 
-  it('shows a neutral fallback when the catalog image is missing', async () => {
+  it('shows a graceful fallback when the catalog image is missing', async () => {
     const view = await renderWithProviders(<MuscleGroupIllustration mode="primary" muscleGroupId="calves" size="full" />);
-    expect(view.getByLabelText('Muscle illustration not available for this exercise.')).toBeTruthy();
-    expect(view.queryByText('Calves')).toBeNull();
+    expect(view.getByLabelText('Calves')).toBeTruthy();
+    expect(view.queryByText('Muscle illustration not available for this exercise.')).toBeNull();
   });
 });

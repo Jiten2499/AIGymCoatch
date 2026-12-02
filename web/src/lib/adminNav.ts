@@ -5,6 +5,7 @@ export type AdminGroup = { title: string; links: readonly AdminLink[] };
 const baseGroups: AdminGroup[] = [
   { title: "Overview", links: [["Overview", "/admin"]] },
   { title: "AI", links: [["Connections", "/admin/llm"], ["Models", "/admin/models"]] },
+  { title: "Exercise Library", links: [["Exercise Media", "/admin/exercises/media"]] },
   { title: "Directory", links: [["Tenants", "/admin/tenants"], ["Users", "/admin/users"]] },
   { title: "Licensing", links: [["Plans", "/admin/plans"], ["Features", "/admin/features"], ["Subscriptions", "/admin/licenses"], ["Seats", "/admin/assignments"], ["Expiring", "/admin/expiring"]] },
   { title: "System Settings", links: [["Email & Delivery", "/admin/email"], ["Google Drive", "/admin/integrations"]] },

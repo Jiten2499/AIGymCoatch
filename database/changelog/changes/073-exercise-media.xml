@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0093" author="lifefit-architecture">
+        <comment>Ticket: LF-0093. Exercise demonstration media stored privately in Google Drive. Index review: PK_ExerciseMedia; FK_ExerciseMedia_Exercises; UX_ExerciseMedia_PrimaryVideo and UX_ExerciseMedia_PrimaryThumbnail enforce one live primary per type; IX_ExerciseMedia_ExerciseId_Status serves catalog lookups. Performance note: workout and exercise reads filter Status = Published and soft-delete, so the filtered unique indexes avoid scanning archived rows.</comment>
+        <sql splitStatements="false"><![CDATA[
+            IF OBJECT_ID(N'app.ExerciseMedia', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.ExerciseMedia
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    ExerciseId UNIQUEIDENTIFIER NOT NULL,
+                    MediaType NVARCHAR(32) NOT NULL,
+                    StorageProvider NVARCHAR(32) NOT NULL,
+                    ProviderFileId NVARCHAR(200) NOT NULL,
+                    ParentFolderId NVARCHAR(200) NULL,
+                    FileName NVARCHAR(260) NOT NULL,
+                    ContentType NVARCHAR(100) NOT NULL,
+                    FileSizeBytes BIGINT NOT NULL,
+                    DurationSeconds INT NULL,
+                    IsPrimary BIT NOT NULL,
+                    DisplayOrder INT NOT NULL,
+                    Status NVARCHAR(32) NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_ExerciseMedia PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_ExerciseMedia_Exercises FOREIGN KEY (ExerciseId) REFERENCES app.Exercises (Id),
+                    CONSTRAINT CK_ExerciseMedia_MediaType CHECK (MediaType IN (N'Video', N'Thumbnail')),
+                    CONSTRAINT CK_ExerciseMedia_StorageProvider CHECK (StorageProvider IN (N'GoogleDrive')),
+                    CONSTRAINT CK_ExerciseMedia_Status CHECK (Status IN (N'Pending', N'Approved', N'Published', N'Archived')),
+                    CONSTRAINT CK_ExerciseMedia_FileSizeBytes CHECK (FileSizeBytes >= 0),
+                    CONSTRAINT CK_ExerciseMedia_DurationSeconds CHECK (DurationSeconds IS NULL OR DurationSeconds >= 0)
+                );
+            END;
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ExerciseMedia_ExerciseId_Status' AND object_id = OBJECT_ID(N'app.ExerciseMedia'))
+                CREATE INDEX IX_ExerciseMedia_ExerciseId_Status ON app.ExerciseMedia (ExerciseId, Status) WHERE DeletedAt IS NULL;
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_ExerciseMedia_PrimaryVideo' AND object_id = OBJECT_ID(N'app.ExerciseMedia'))
+                CREATE UNIQUE INDEX UX_ExerciseMedia_PrimaryVideo ON app.ExerciseMedia (ExerciseId) WHERE MediaType = N'Video' AND IsPrimary = 1 AND Status = N'Published' AND DeletedAt IS NULL;
+
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_ExerciseMedia_PrimaryThumbnail' AND object_id = OBJECT_ID(N'app.ExerciseMedia'))
+                CREATE UNIQUE INDEX UX_ExerciseMedia_PrimaryThumbnail ON app.ExerciseMedia (ExerciseId) WHERE MediaType = N'Thumbnail' AND IsPrimary = 1 AND Status = N'Published' AND DeletedAt IS NULL;
+        ]]></sql>
+        <rollback>
+            <sql>
+                DROP INDEX IF EXISTS UX_ExerciseMedia_PrimaryThumbnail ON app.ExerciseMedia;
+                DROP INDEX IF EXISTS UX_ExerciseMedia_PrimaryVideo ON app.ExerciseMedia;
+                DROP INDEX IF EXISTS IX_ExerciseMedia_ExerciseId_Status ON app.ExerciseMedia;
+                DROP TABLE IF EXISTS app.ExerciseMedia;
+            </sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

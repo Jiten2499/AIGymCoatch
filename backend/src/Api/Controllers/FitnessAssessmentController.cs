@@ -63,7 +63,9 @@ public sealed class FitnessAssessmentController : ApiControllerBase
             request.Lifestyle,
             request.Measurements,
             request.CurrentStep,
-            request.Submit), cancellationToken)).ToActionResult();
+            request.Submit,
+            request.SubmitWorkout,
+            request.SubmitNutrition), cancellationToken)).ToActionResult();
 }
 
 public sealed record SaveFitnessAssessmentRequest(
@@ -89,4 +91,6 @@ public sealed record SaveFitnessAssessmentRequest(
     AssessmentLifestyleSection? Lifestyle,
     AssessmentMeasurementsSection? Measurements,
     int CurrentStep,
-    bool Submit);
+    bool Submit,
+    bool SubmitWorkout = false,
+    bool SubmitNutrition = false);

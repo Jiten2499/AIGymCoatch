@@ -172,6 +172,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<Exercise> Exercises => Set<Exercise>();
 
+    public DbSet<ExerciseMedia> ExerciseMedia => Set<ExerciseMedia>();
+
     public DbSet<FitnessProfile> FitnessProfiles => Set<FitnessProfile>();
 
     public DbSet<FitnessAssessment> FitnessAssessments => Set<FitnessAssessment>();

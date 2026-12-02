@@ -36,6 +36,8 @@ public static class AssessmentMaps
             assessment.CurrentStep,
             assessment.CompletionPercentage,
             assessment.IsCompleted,
+            assessment.WorkoutCompleted,
+            assessment.NutritionCompleted,
             assessment.UpdatedAt);
     }
 

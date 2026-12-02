@@ -19,11 +19,12 @@ describe('ExerciseMuscleTargets', () => {
     ]);
   });
 
-  it('shows a neutral fallback when the exercise has no catalog mapping', async () => {
+  it('shows a graceful fallback when the exercise has no catalog mapping', async () => {
     const view = await renderWithProviders(
       <ExerciseMuscleTargets exercise={{ id: 'exercise-1', name: 'Squat', muscleGroup: 'Legs' }} variant="compact" />,
     );
-    expect(view.getByText('Muscle illustration not available for this exercise.')).toBeTruthy();
+    expect(view.getByLabelText('Target muscle')).toBeTruthy();
+    expect(view.queryByText('Muscle illustration not available for this exercise.')).toBeNull();
     expect(view.queryByText('Quadriceps')).toBeNull();
     expect(view.queryByText('Glutes')).toBeNull();
   });

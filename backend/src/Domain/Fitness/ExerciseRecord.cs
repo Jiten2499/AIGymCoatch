@@ -46,4 +46,15 @@ public sealed class Exercise : BaseEntity
             Difficulty = difficulty,
             IsActive = true,
         };
+
+    public void Update(string name, string? description, string? instructions, MuscleGroup muscleGroup, string? equipment, ExerciseType exerciseType, WorkoutDifficulty difficulty)
+    {
+        Name = name.Trim();
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        Instructions = string.IsNullOrWhiteSpace(instructions) ? null : instructions.Trim();
+        MuscleGroup = muscleGroup;
+        Equipment = string.IsNullOrWhiteSpace(equipment) ? null : equipment.Trim();
+        ExerciseType = exerciseType;
+        Difficulty = difficulty;
+    }
 }

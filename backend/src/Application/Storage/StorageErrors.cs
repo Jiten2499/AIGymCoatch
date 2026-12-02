@@ -11,6 +11,7 @@ public static class StorageErrors
     public static readonly Error OAuthDenied = new("storage.oauth_denied", "Google authorization was denied.");
     public static readonly Error OAuthInvalid = new("storage.oauth_invalid", "The Google authorization response was invalid or expired.");
     public static readonly Error OAuthRevoked = new("storage.oauth_revoked", "Google Drive authorization was revoked. Reconnect the account.");
+    public static readonly Error AccessDenied = new("storage.access_denied", "Google Drive denied this operation. Confirm the Drive API is enabled and reconnect Google Drive with consent.");
     public static readonly Error ProviderUnavailable = new("storage.provider_unavailable", "Google Drive is temporarily unavailable.");
     public static readonly Error UploadFailed = new("storage.upload_failed", "The file could not be uploaded.");
     public static readonly Error DownloadFailed = new("storage.download_failed", "The file could not be downloaded.");

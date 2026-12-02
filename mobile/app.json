@@ -79,7 +79,9 @@
           "backgroundColor": "#06130D"
         }
       ],
-      "./plugins/withOptionalPortraitFeature"
+      "./plugins/withOptionalPortraitFeature",
+      "@react-native-community/datetimepicker",
+      "expo-video"
     ],
     "extra": {
       "eas": {

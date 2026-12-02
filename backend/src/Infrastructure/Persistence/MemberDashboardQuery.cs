@@ -16,6 +16,7 @@ public sealed class MemberDashboardQuery : IMemberDashboardQuery
         var goal = await _db.FitnessGoals.AsNoTracking()
             .Where(item => item.TenantId == tenantId && item.UserId == userId && item.Status == GoalStatus.Active)
             .OrderByDescending(item => item.StartDate)
+            .ThenByDescending(item => item.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
         var measurement = await _db.BodyMeasurements.AsNoTracking()

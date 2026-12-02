@@ -139,7 +139,7 @@ public sealed class GoogleDriveSettingsHandler :
         var refreshToken = _secrets.Unprotect(connection.ProtectedRefreshToken);
         if (refreshToken is null)
         {
-            connection.MarkRevoked();
+            connection.MarkFailed("Stored Google credentials could not be decrypted. Reconnect Google Drive.");
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return Result.Failure<(PlatformStorageConnection, string)>(StorageErrors.OAuthRevoked);
         }
@@ -147,9 +147,17 @@ public sealed class GoogleDriveSettingsHandler :
         var tokens = await _oauth.RefreshAsync(refreshToken, cancellationToken).ConfigureAwait(false);
         if (tokens.IsFailure)
         {
-            connection.MarkRevoked(tokens.Error.Description);
+            if (tokens.Error.Code == StorageErrors.OAuthRevoked.Code)
+            {
+                connection.MarkRevoked(tokens.Error.Description);
+            }
+            else
+            {
+                connection.MarkFailed(tokens.Error.Description);
+            }
+
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return Result.Failure<(PlatformStorageConnection, string)>(StorageErrors.OAuthRevoked);
+            return Result.Failure<(PlatformStorageConnection, string)>(tokens.Error);
         }
 
         return Result.Success((connection, tokens.Value.AccessToken));

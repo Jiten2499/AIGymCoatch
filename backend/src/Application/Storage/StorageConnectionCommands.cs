@@ -219,7 +219,7 @@ public sealed class StorageConnectionCommandHandler :
         var refreshToken = _secrets.Unprotect(connection.ProtectedRefreshToken);
         if (refreshToken is null)
         {
-            connection.MarkFailed("Stored credentials could not be read.");
+            connection.MarkFailed("Stored Google credentials could not be decrypted. Reconnect Google Drive.");
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return Result.Failure<StorageConnectionResponse>(StorageErrors.OAuthRevoked);
         }
@@ -227,10 +227,18 @@ public sealed class StorageConnectionCommandHandler :
         var tokens = await _oauth.RefreshAsync(refreshToken, cancellationToken).ConfigureAwait(false);
         if (tokens.IsFailure)
         {
-            connection.MarkRevoked(tokens.Error.Description);
-            await _audit.AddAsync(AuditLog.Create(Guid.NewGuid(), tenantId, _actor.UserId, "GoogleDriveRevoked", "PlatformStorageConnection", connection.Id, null, null, _client.IpAddress, _client.UserAgent, _clock.UtcNow), cancellationToken).ConfigureAwait(false);
+            if (tokens.Error.Code == StorageErrors.OAuthRevoked.Code)
+            {
+                connection.MarkRevoked(tokens.Error.Description);
+                await _audit.AddAsync(AuditLog.Create(Guid.NewGuid(), tenantId, _actor.UserId, "GoogleDriveRevoked", "PlatformStorageConnection", connection.Id, null, null, _client.IpAddress, _client.UserAgent, _clock.UtcNow), cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                connection.MarkFailed(tokens.Error.Description);
+            }
+
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return Result.Failure<StorageConnectionResponse>(StorageErrors.OAuthRevoked);
+            return Result.Failure<StorageConnectionResponse>(tokens.Error);
         }
 
         var validated = await _drive.ValidateFolderAsync(tokens.Value.AccessToken, connection.RootFolderId, cancellationToken).ConfigureAwait(false);

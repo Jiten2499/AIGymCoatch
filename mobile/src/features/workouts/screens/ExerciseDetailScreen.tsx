@@ -12,6 +12,7 @@ import { errorText } from '../../../services/api/problem';
 import { useExercise } from '../../fitness/api/queries';
 import { ExerciseMuscleTargets } from '../../muscles/ExerciseMuscleTargets';
 import { ScenePhoto } from '../../plan/heroes';
+import { ExerciseVideoPlayer } from '../components/ExerciseVideoPlayer';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'ExerciseDetail'>;
 
@@ -31,7 +32,11 @@ export function ExerciseDetailScreen({ route }: Props) {
     <ScreenState error={exercise.isError ? errorText(exercise.error, t('common.offline')) : null} loading={exercise.isLoading} onRetry={() => void exercise.refetch()}>
       <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl }}>
         <AppText variant="title">{data?.name}</AppText>
-        {data ? <ScenePhoto label={`${data.name} ${data.muscleGroup}`} /> : null}
+        {data?.media?.videoAvailable ? (
+          <ExerciseVideoPlayer height={260} media={data.media} />
+        ) : data ? (
+          <ScenePhoto label={`${data.name} ${data.muscleGroup}`} />
+        ) : null}
         {data ? <ExerciseMuscleTargets exercise={data} /> : null}
         <AppCard>
           <AppText tone="muted">{data?.muscleGroup}</AppText>
