@@ -1,0 +1,4169 @@
+{
+  "title": "GrowFit Common Exercise Starter Library",
+  "schemaVersion": "1.0",
+  "generatedFor": "GrowFit exercise catalogue seed/import",
+  "scopeNote": "A broad starter catalogue of common gym, bodyweight, cardio, HIIT, mobility and stretching movements. It is not an exhaustive list of every possible exercise. Existing database records must be checked and preserved.",
+  "fieldNotes": {
+    "muscleGroup": "Suggested broad category; map to existing database enum/options. If categories are missing, extend in a backward-compatible manner rather than silently assigning an inaccurate category.",
+    "type": "Suggested type: Strength, Cardio, HIIT, Plyometrics, Stretching or Mobility. Reuse existing type values where possible.",
+    "equipment": "Array of required or commonly used equipment; an empty array means no equipment is required.",
+    "muscles": "Primary, secondary and supporting muscle groups for catalogue display and anatomical highlighting. Supporting muscles should not be shown as primary targets.",
+    "defaultPrescription": "General starting suggestion only. Duration-based activities and stretches use durationSeconds; rep-based activities use reps. Individualize based on user ability, goals and program context."
+  },
+  "exerciseCount": 109,
+  "exercises": [
+    {
+      "name": "Barbell Bench Press",
+      "slug": "barbell-bench-press",
+      "muscleGroup": "Chest",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Barbell",
+        "Weight plates",
+        "Bench"
+      ],
+      "description": "A compound horizontal pressing exercise that develops the pectoralis major, with the triceps and anterior deltoids assisting.",
+      "instructions": [
+        "Lie on the bench with eyes under the bar, feet planted and a stable, natural arch in the upper back.",
+        "Grip the bar slightly wider than shoulder width and keep wrists stacked over forearms.",
+        "Unrack the bar and position it above the mid-chest with elbows extended but not aggressively locked.",
+        "Lower the bar under control toward the mid-to-lower chest while keeping shoulder blades stable and elbows at a comfortable angle.",
+        "Press the bar upward until arms are extended, keeping feet grounded and hips on the bench.",
+        "Re-rack only after the bar is stable over the rack hooks."
+      ],
+      "muscles": {
+        "primary": [
+          "Pectoralis major"
+        ],
+        "secondary": [
+          "Triceps brachii",
+          "Anterior deltoid"
+        ],
+        "supporting": [
+          "Rotator cuff",
+          "Serratus anterior"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "6–10",
+        "restSeconds": 120
+      },
+      "aliases": [
+        "Bench Press",
+        "Flat Barbell Bench Press"
+      ]
+    },
+    {
+      "name": "Incline Barbell Bench Press",
+      "slug": "incline-barbell-bench-press",
+      "muscleGroup": "Chest",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Barbell",
+        "Weight plates",
+        "Adjustable bench"
+      ],
+      "description": "A compound incline press that emphasizes the clavicular portion of the pectoralis major.",
+      "instructions": [
+        "Set the bench to a low-to-moderate incline, approximately 15–30 degrees.",
+        "Plant feet, brace the torso and grip the bar slightly wider than shoulder width.",
+        "Unrack the bar above the upper chest.",
+        "Lower toward the upper chest under control without letting elbows flare excessively.",
+        "Press upward while keeping wrists stacked and shoulders stable.",
+        "Return the bar to the rack safely."
+      ],
+      "muscles": {
+        "primary": [
+          "Pectoralis major – clavicular portion"
+        ],
+        "secondary": [
+          "Anterior deltoid",
+          "Triceps brachii"
+        ],
+        "supporting": [
+          "Rotator cuff",
+          "Serratus anterior"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 90
+      },
+      "aliases": [
+        "Incline Bench Press"
+      ]
+    },
+    {
+      "name": "Dumbbell Bench Press",
+      "slug": "dumbbell-bench-press",
+      "muscleGroup": "Chest",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbells",
+        "Flat bench"
+      ],
+      "description": "A bilateral horizontal press using dumbbells to train the chest while allowing each arm to move independently.",
+      "instructions": [
+        "Sit with dumbbells resting on the thighs, then lie back and position them beside the chest.",
+        "Plant feet and keep shoulder blades comfortably retracted against the bench.",
+        "Press the dumbbells upward over the chest without clanking them together.",
+        "Lower slowly until upper arms are near bench level and shoulders remain comfortable.",
+        "Press back to the starting position with wrists aligned over elbows.",
+        "Bring the dumbbells safely to the thighs before sitting up."
+      ],
+      "muscles": {
+        "primary": [
+          "Pectoralis major"
+        ],
+        "secondary": [
+          "Triceps brachii",
+          "Anterior deltoid"
+        ],
+        "supporting": [
+          "Rotator cuff",
+          "Serratus anterior"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 90
+      },
+      "aliases": [
+        "Flat Dumbbell Press",
+        "DB Bench Press"
+      ]
+    },
+    {
+      "name": "Incline Dumbbell Bench Press",
+      "slug": "incline-dumbbell-bench-press",
+      "muscleGroup": "Chest",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbells",
+        "Adjustable bench"
+      ],
+      "description": "An incline dumbbell press that emphasizes the upper chest while also recruiting the triceps and front shoulders.",
+      "instructions": [
+        "Set the bench to a low-to-moderate incline and sit with dumbbells on the thighs.",
+        "Lie back and bring the dumbbells to the sides of the upper chest.",
+        "Keep feet planted and shoulder blades stable.",
+        "Press upward over the upper chest without forcing the dumbbells together.",
+        "Lower under control to a comfortable depth, keeping forearms roughly vertical.",
+        "Return the dumbbells safely to the thighs when finished."
+      ],
+      "muscles": {
+        "primary": [
+          "Pectoralis major – clavicular portion"
+        ],
+        "secondary": [
+          "Anterior deltoid",
+          "Triceps brachii"
+        ],
+        "supporting": [
+          "Rotator cuff"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 90
+      },
+      "aliases": []
+    },
+    {
+      "name": "Decline Dumbbell Bench Press",
+      "slug": "decline-dumbbell-bench-press",
+      "muscleGroup": "Chest",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Dumbbells",
+        "Decline bench"
+      ],
+      "description": "A decline pressing variation that trains the pectoralis major with emphasis on its sternocostal region.",
+      "instructions": [
+        "Secure your legs in the decline bench and hold dumbbells above the lower chest.",
+        "Keep shoulder blades stable and wrists aligned over elbows.",
+        "Lower the dumbbells beside the lower chest with control.",
+        "Press upward without bouncing or excessively arching the back.",
+        "Finish with arms extended comfortably and return the weights safely."
+      ],
+      "muscles": {
+        "primary": [
+          "Pectoralis major – sternocostal portion"
+        ],
+        "secondary": [
+          "Triceps brachii",
+          "Anterior deltoid"
+        ],
+        "supporting": [
+          "Rotator cuff"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 90
+      },
+      "aliases": []
+    },
+    {
+      "name": "Machine Chest Press",
+      "slug": "machine-chest-press",
+      "muscleGroup": "Chest",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Chest press machine"
+      ],
+      "description": "A guided machine press that develops chest strength with a stable seated setup.",
+      "instructions": [
+        "Adjust the seat so handles align with the mid-chest.",
+        "Sit with back supported, feet flat and shoulder blades comfortably set.",
+        "Hold the handles and press forward smoothly without locking the elbows hard.",
+        "Pause briefly without shrugging the shoulders.",
+        "Return slowly until elbows move slightly behind the torso only as far as comfortable.",
+        "Keep the back against the pad throughout."
+      ],
+      "muscles": {
+        "primary": [
+          "Pectoralis major"
+        ],
+        "secondary": [
+          "Triceps brachii",
+          "Anterior deltoid"
+        ],
+        "supporting": [
+          "Serratus anterior"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–12",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Pec Fly (Machine Chest Fly)",
+      "slug": "pec-fly-machine-chest-fly",
+      "muscleGroup": "Chest",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Pec fly machine",
+        "Pec deck"
+      ],
+      "description": "A machine-based chest isolation exercise that primarily trains the pectoralis major through horizontal shoulder adduction.",
+      "instructions": [
+        "Adjust the seat so handles or forearm pads align approximately with chest height.",
+        "Sit with back supported, feet flat and elbows slightly bent.",
+        "Start with arms open to a comfortable range; do not force a deep shoulder stretch.",
+        "Bring arms together in a controlled arc until hands or pads approach the midline.",
+        "Squeeze the chest briefly without rounding the shoulders.",
+        "Slowly return to the open position while maintaining control."
+      ],
+      "muscles": {
+        "primary": [
+          "Pectoralis major"
+        ],
+        "secondary": [
+          "Anterior deltoid"
+        ],
+        "supporting": [
+          "Serratus anterior"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 60
+      },
+      "aliases": [
+        "Pec Fly",
+        "Machine Chest Fly",
+        "Pec Deck"
+      ]
+    },
+    {
+      "name": "Cable Chest Fly",
+      "slug": "cable-chest-fly",
+      "muscleGroup": "Chest",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Cable machine",
+        "D-handles"
+      ],
+      "description": "A cable isolation exercise that trains the chest through a controlled hugging motion.",
+      "instructions": [
+        "Set pulleys around chest height and stand centered with one handle in each hand.",
+        "Step forward into a stable split stance and lean slightly from the ankles while keeping the torso braced.",
+        "Start with arms open and elbows softly bent.",
+        "Bring hands together in front of the chest in a wide arc.",
+        "Pause briefly, then return slowly until a comfortable chest stretch is felt.",
+        "Keep the elbow angle consistent and avoid using momentum."
+      ],
+      "muscles": {
+        "primary": [
+          "Pectoralis major"
+        ],
+        "secondary": [
+          "Anterior deltoid"
+        ],
+        "supporting": [
+          "Core stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Push-Up",
+      "slug": "push-up",
+      "muscleGroup": "Chest",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A bodyweight horizontal push that trains the chest, triceps and shoulders while the trunk stabilizes the body.",
+      "instructions": [
+        "Start in a high plank with hands slightly wider than shoulders and body in a straight line.",
+        "Brace the abdomen and squeeze the glutes to prevent the hips from sagging.",
+        "Bend elbows and lower the chest toward the floor under control.",
+        "Keep elbows at a comfortable angle rather than flaring directly sideways.",
+        "Push the floor away until arms are extended.",
+        "Maintain a straight line from head to heels throughout."
+      ],
+      "muscles": {
+        "primary": [
+          "Pectoralis major"
+        ],
+        "secondary": [
+          "Triceps brachii",
+          "Anterior deltoid"
+        ],
+        "supporting": [
+          "Rectus abdominis",
+          "Gluteals"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–15",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Incline Push-Up",
+      "slug": "incline-push-up",
+      "muscleGroup": "Chest",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Elevated bench or sturdy platform"
+      ],
+      "description": "A scaled push-up variation with hands elevated to reduce the load while practicing pressing mechanics.",
+      "instructions": [
+        "Place hands on a stable bench or bar slightly wider than shoulder width.",
+        "Walk feet back until the body forms a straight line.",
+        "Brace the trunk and bend elbows to bring the chest toward the support.",
+        "Keep hips aligned and shoulders away from the ears.",
+        "Press back to the starting position without bouncing.",
+        "Use a stable surface that cannot slide or tip."
+      ],
+      "muscles": {
+        "primary": [
+          "Pectoralis major"
+        ],
+        "secondary": [
+          "Triceps brachii",
+          "Anterior deltoid"
+        ],
+        "supporting": [
+          "Core stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Lat Pulldown",
+      "slug": "lat-pulldown",
+      "muscleGroup": "Back",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Lat pulldown machine",
+        "Cable pulley",
+        "Wide-grip bar"
+      ],
+      "description": "A cable-based vertical pull that primarily targets the latissimus dorsi and trains upper-body pulling strength.",
+      "instructions": [
+        "Adjust the thigh pad to secure the legs and sit facing the machine.",
+        "Take an overhand grip slightly wider than shoulder width and keep torso upright.",
+        "Brace the core and draw the shoulder blades down before pulling.",
+        "Pull the bar toward the upper chest by driving elbows down and slightly back.",
+        "Pause briefly without leaning far backward or pulling behind the neck.",
+        "Return the bar overhead slowly until arms extend comfortably."
+      ],
+      "muscles": {
+        "primary": [
+          "Latissimus dorsi"
+        ],
+        "secondary": [
+          "Biceps brachii",
+          "Brachialis",
+          "Teres major"
+        ],
+        "supporting": [
+          "Rhomboids",
+          "Middle and lower trapezius"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 60
+      },
+      "aliases": [
+        "Lat Pull Down",
+        "Wide-Grip Lat Pulldown",
+        "Cable Lat Pulldown"
+      ]
+    },
+    {
+      "name": "Pull-Up",
+      "slug": "pull-up",
+      "muscleGroup": "Back",
+      "type": "Strength",
+      "difficulty": "Advanced",
+      "equipment": [
+        "Pull-up bar"
+      ],
+      "description": "A bodyweight vertical pull that develops the lats and upper back while requiring strong grip and trunk control.",
+      "instructions": [
+        "Hang from a secure bar with hands slightly wider than shoulders.",
+        "Brace the abdomen and begin by drawing shoulder blades down.",
+        "Pull the elbows toward the ribs until the chin clears the bar without craning the neck.",
+        "Avoid kipping or swinging unless specifically training that variation.",
+        "Lower under control to a comfortable full hang.",
+        "Use an assisted machine or band if needed to maintain strict form."
+      ],
+      "muscles": {
+        "primary": [
+          "Latissimus dorsi"
+        ],
+        "secondary": [
+          "Biceps brachii",
+          "Brachialis",
+          "Teres major"
+        ],
+        "supporting": [
+          "Lower trapezius",
+          "Rhomboids",
+          "Forearm flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "4–8",
+        "restSeconds": 120
+      },
+      "aliases": []
+    },
+    {
+      "name": "Chin-Up",
+      "slug": "chin-up",
+      "muscleGroup": "Back",
+      "type": "Strength",
+      "difficulty": "Advanced",
+      "equipment": [
+        "Pull-up bar"
+      ],
+      "description": "A supinated-grip vertical pull that trains the lats and places additional demand on the elbow flexors.",
+      "instructions": [
+        "Grip a secure bar with palms facing toward you, around shoulder width.",
+        "Start from a controlled hang and brace the trunk.",
+        "Pull upward by driving elbows down toward the sides.",
+        "Bring chin above the bar without jutting the head forward.",
+        "Lower slowly without dropping into the bottom position.",
+        "Use assistance when necessary to preserve control."
+      ],
+      "muscles": {
+        "primary": [
+          "Latissimus dorsi"
+        ],
+        "secondary": [
+          "Biceps brachii",
+          "Brachialis"
+        ],
+        "supporting": [
+          "Rhomboids",
+          "Forearm flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "4–8",
+        "restSeconds": 120
+      },
+      "aliases": []
+    },
+    {
+      "name": "Seated Cable Row",
+      "slug": "seated-cable-row",
+      "muscleGroup": "Back",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Cable row machine",
+        "Close-grip handle"
+      ],
+      "description": "A horizontal cable pull that strengthens the middle back and lats while training controlled scapular movement.",
+      "instructions": [
+        "Sit with knees slightly bent and feet firmly on the platform.",
+        "Hold the handle with arms extended and torso upright.",
+        "Brace the abdomen and pull the handle toward the lower ribs.",
+        "Move elbows back while keeping shoulders down; avoid excessive torso rocking.",
+        "Squeeze shoulder blades gently together at the finish.",
+        "Extend arms slowly until the shoulder blades glide forward naturally."
+      ],
+      "muscles": {
+        "primary": [
+          "Latissimus dorsi",
+          "Rhomboids",
+          "Middle trapezius"
+        ],
+        "secondary": [
+          "Biceps brachii",
+          "Posterior deltoid"
+        ],
+        "supporting": [
+          "Erector spinae",
+          "Forearm flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 60
+      },
+      "aliases": [
+        "Cable Row",
+        "Seated Row"
+      ]
+    },
+    {
+      "name": "Bent-Over Barbell Row",
+      "slug": "bent-over-barbell-row",
+      "muscleGroup": "Back",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Barbell",
+        "Weight plates"
+      ],
+      "description": "A compound horizontal row that targets the lats and mid-back while the posterior chain stabilizes the hip-hinged torso.",
+      "instructions": [
+        "Stand with feet hip-width apart and hold the bar just outside the legs.",
+        "Hinge at the hips, bend knees slightly and maintain a neutral spine.",
+        "Let the bar hang below the shoulders with arms straight.",
+        "Row the bar toward the lower ribs or upper abdomen, driving elbows back.",
+        "Pause briefly without jerking or lifting the torso.",
+        "Lower the bar under control while maintaining the hinge."
+      ],
+      "muscles": {
+        "primary": [
+          "Latissimus dorsi",
+          "Rhomboids",
+          "Middle trapezius"
+        ],
+        "secondary": [
+          "Posterior deltoid",
+          "Biceps brachii"
+        ],
+        "supporting": [
+          "Erector spinae",
+          "Hamstrings",
+          "Glutes"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "6–10",
+        "restSeconds": 90
+      },
+      "aliases": []
+    },
+    {
+      "name": "Single-Arm Dumbbell Row",
+      "slug": "single-arm-dumbbell-row",
+      "muscleGroup": "Back",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbell",
+        "Bench"
+      ],
+      "description": "A unilateral row that trains the lats and mid-back while challenging trunk stability.",
+      "instructions": [
+        "Place one hand and same-side knee on a bench, with the other foot on the floor.",
+        "Hold a dumbbell with the free arm and keep the back neutral.",
+        "Let the shoulder blade reach forward slightly without twisting the torso.",
+        "Row the dumbbell toward the hip, keeping elbow close to the body.",
+        "Pause briefly, then lower slowly to the starting position.",
+        "Complete all repetitions on one side before switching."
+      ],
+      "muscles": {
+        "primary": [
+          "Latissimus dorsi",
+          "Rhomboids"
+        ],
+        "secondary": [
+          "Biceps brachii",
+          "Posterior deltoid"
+        ],
+        "supporting": [
+          "Core stabilizers",
+          "Erector spinae"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12 each side",
+        "restSeconds": 60
+      },
+      "aliases": [
+        "One-Arm Dumbbell Row",
+        "Single Arm Row"
+      ]
+    },
+    {
+      "name": "Chest-Supported Dumbbell Row",
+      "slug": "chest-supported-dumbbell-row",
+      "muscleGroup": "Back",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbells",
+        "Incline bench"
+      ],
+      "description": "A supported row that emphasizes the lats and mid-back while reducing the need to stabilize the torso.",
+      "instructions": [
+        "Set an incline bench and lie chest-down with feet firmly planted.",
+        "Hold dumbbells beneath the shoulders with arms extended.",
+        "Pull elbows toward the hips or ribs while drawing shoulder blades back.",
+        "Keep chest in contact with the bench and avoid shrugging.",
+        "Lower the dumbbells slowly to full comfortable reach.",
+        "Maintain even control on both sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Rhomboids",
+          "Middle trapezius",
+          "Latissimus dorsi"
+        ],
+        "secondary": [
+          "Posterior deltoid",
+          "Biceps brachii"
+        ],
+        "supporting": [
+          "Forearm flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "T-Bar Row",
+      "slug": "t-bar-row",
+      "muscleGroup": "Back",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "T-bar row machine or landmine",
+        "Weight plates",
+        "Handle"
+      ],
+      "description": "A compound row that develops the lats and middle-back musculature.",
+      "instructions": [
+        "Position feet securely on the platform and grip the handles.",
+        "Hinge at the hips with a neutral spine and soft knees.",
+        "Allow arms to extend without rounding the lower back.",
+        "Pull the handle toward the torso by driving elbows back.",
+        "Pause with shoulder blades controlled, avoiding a shrug.",
+        "Lower the weight smoothly without bouncing."
+      ],
+      "muscles": {
+        "primary": [
+          "Latissimus dorsi",
+          "Rhomboids",
+          "Middle trapezius"
+        ],
+        "secondary": [
+          "Biceps brachii",
+          "Posterior deltoid"
+        ],
+        "supporting": [
+          "Erector spinae",
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 90
+      },
+      "aliases": []
+    },
+    {
+      "name": "Face Pull",
+      "slug": "face-pull",
+      "muscleGroup": "Shoulders",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Cable machine",
+        "Rope attachment"
+      ],
+      "description": "A cable pulling exercise that trains the posterior deltoids, scapular retractors and shoulder external rotators.",
+      "instructions": [
+        "Set the cable pulley around face height and attach a rope.",
+        "Stand facing the machine with a stable stance and hold both rope ends using a neutral grip.",
+        "Brace the trunk and begin with arms extended.",
+        "Pull the rope toward the forehead or upper face, driving elbows outward and backward.",
+        "Separate the rope ends as hands approach the ears and rotate shoulders outward comfortably.",
+        "Squeeze the rear shoulders and upper back briefly, then return slowly."
+      ],
+      "muscles": {
+        "primary": [
+          "Posterior deltoid"
+        ],
+        "secondary": [
+          "Middle trapezius",
+          "Rhomboids",
+          "Infraspinatus",
+          "Teres minor"
+        ],
+        "supporting": [
+          "Upper trapezius",
+          "Core stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "12–15",
+        "restSeconds": 45
+      },
+      "aliases": [
+        "Cable Face Pull",
+        "Cable Rope Face Pull"
+      ]
+    },
+    {
+      "name": "Straight-Arm Cable Pulldown",
+      "slug": "straight-arm-cable-pulldown",
+      "muscleGroup": "Back",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Cable machine",
+        "Straight bar or rope"
+      ],
+      "description": "A lat-focused isolation movement that trains shoulder extension while keeping elbows nearly straight.",
+      "instructions": [
+        "Set a high pulley and grasp the bar with arms extended in front of the body.",
+        "Step back slightly, hinge a little at the hips and brace the abdomen.",
+        "Keep a small fixed bend in the elbows.",
+        "Pull the bar down in an arc toward the thighs by moving from the shoulders.",
+        "Pause while keeping shoulders down and torso still.",
+        "Return slowly until arms reach the starting angle."
+      ],
+      "muscles": {
+        "primary": [
+          "Latissimus dorsi"
+        ],
+        "secondary": [
+          "Teres major",
+          "Long head of triceps"
+        ],
+        "supporting": [
+          "Core stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Conventional Barbell Deadlift",
+      "slug": "conventional-barbell-deadlift",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Advanced",
+      "equipment": [
+        "Barbell",
+        "Weight plates",
+        "Collars"
+      ],
+      "description": "A compound floor pull that trains the glutes, hamstrings, quadriceps and spinal erectors while requiring full-body bracing.",
+      "instructions": [
+        "Stand with feet about hip-width apart and bar over mid-foot.",
+        "Hinge at the hips and bend knees to grip the bar just outside the legs.",
+        "Brace the trunk, keep the spine neutral and bring shins near the bar.",
+        "Push the floor away and extend hips and knees together, keeping the bar close.",
+        "Stand tall with hips and knees extended without leaning backward.",
+        "Hinge hips back to lower the bar; bend knees after the bar passes them and reset on the floor."
+      ],
+      "muscles": {
+        "primary": [
+          "Gluteus maximus",
+          "Hamstrings",
+          "Quadriceps"
+        ],
+        "secondary": [
+          "Erector spinae",
+          "Adductor magnus"
+        ],
+        "supporting": [
+          "Latissimus dorsi",
+          "Trapezius",
+          "Core",
+          "Forearm flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "3–6",
+        "restSeconds": 150
+      },
+      "aliases": [
+        "Deadlift",
+        "Conventional Deadlift"
+      ]
+    },
+    {
+      "name": "Romanian Deadlift (RDL)",
+      "slug": "romanian-deadlift-rdl",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Barbell",
+        "Weight plates"
+      ],
+      "description": "A hip-hinge exercise that emphasizes the hamstrings and gluteus maximus while the spinal erectors stabilize the torso.",
+      "instructions": [
+        "Stand hip-width apart holding the bar at thigh level with an overhand grip.",
+        "Keep knees softly bent and brace the core with a neutral spine.",
+        "Push hips backward while allowing the bar to slide close to the thighs and shins.",
+        "Lower only as far as a strong, comfortable hamstring stretch allows without rounding the back.",
+        "Drive hips forward and contract glutes to return to standing.",
+        "Finish tall without leaning backward; keep the knee bend fairly constant."
+      ],
+      "muscles": {
+        "primary": [
+          "Hamstrings",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Adductor magnus"
+        ],
+        "supporting": [
+          "Erector spinae",
+          "Latissimus dorsi",
+          "Forearm flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 90
+      },
+      "aliases": [
+        "Romanian Deadlift",
+        "RDL"
+      ]
+    },
+    {
+      "name": "Back Extension",
+      "slug": "back-extension",
+      "muscleGroup": "Back",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Back extension bench"
+      ],
+      "description": "A posterior-chain exercise that trains hip extension and trunk endurance when performed through a controlled range.",
+      "instructions": [
+        "Adjust the back-extension bench so the pad sits just below the hip crease.",
+        "Cross arms over chest or place hands lightly beside the head.",
+        "Keep spine neutral and hinge at the hips to lower the torso.",
+        "Raise the torso until the body forms a straight line, using glutes and hamstrings.",
+        "Avoid hyperextending or leaning far above neutral.",
+        "Lower under control and repeat."
+      ],
+      "muscles": {
+        "primary": [
+          "Gluteus maximus",
+          "Hamstrings"
+        ],
+        "secondary": [
+          "Erector spinae"
+        ],
+        "supporting": [
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "reps": "10–15",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Standing Barbell Overhead Press",
+      "slug": "standing-barbell-overhead-press",
+      "muscleGroup": "Shoulders",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Barbell",
+        "Weight plates"
+      ],
+      "description": "A vertical compound press that develops the deltoids and triceps while the trunk stabilizes the body.",
+      "instructions": [
+        "Stand with feet hip-width apart and hold the bar at upper-chest height.",
+        "Brace the abdomen and glutes; keep ribs stacked over pelvis.",
+        "Press the bar upward close to the face, moving the head slightly back then through as the bar passes.",
+        "Finish with the bar overhead and arms extended comfortably.",
+        "Lower under control to the upper chest without excessive back arching."
+      ],
+      "muscles": {
+        "primary": [
+          "Anterior deltoid",
+          "Lateral deltoid"
+        ],
+        "secondary": [
+          "Triceps brachii",
+          "Upper pectoralis major"
+        ],
+        "supporting": [
+          "Core",
+          "Trapezius",
+          "Serratus anterior"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "6–10",
+        "restSeconds": 120
+      },
+      "aliases": [
+        "Overhead Press",
+        "Military Press"
+      ]
+    },
+    {
+      "name": "Seated Dumbbell Shoulder Press",
+      "slug": "seated-dumbbell-shoulder-press",
+      "muscleGroup": "Shoulders",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbells",
+        "Bench with back support"
+      ],
+      "description": "A seated vertical press that trains the deltoids and triceps with back support.",
+      "instructions": [
+        "Sit with back supported and feet flat.",
+        "Hold dumbbells at shoulder height with forearms near vertical.",
+        "Brace the abdomen and press the dumbbells overhead without shrugging excessively.",
+        "Keep wrists stacked over elbows and avoid arching the lower back.",
+        "Lower slowly to shoulder height and repeat."
+      ],
+      "muscles": {
+        "primary": [
+          "Anterior deltoid",
+          "Lateral deltoid"
+        ],
+        "secondary": [
+          "Triceps brachii"
+        ],
+        "supporting": [
+          "Upper trapezius",
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 90
+      },
+      "aliases": []
+    },
+    {
+      "name": "Dumbbell Lateral Raise",
+      "slug": "dumbbell-lateral-raise",
+      "muscleGroup": "Shoulders",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbells"
+      ],
+      "description": "A shoulder isolation exercise that emphasizes the lateral deltoid to develop shoulder width.",
+      "instructions": [
+        "Stand tall holding light dumbbells beside the thighs, elbows softly bent.",
+        "Brace the trunk and raise arms out to the sides in the scapular plane.",
+        "Lift to approximately shoulder height or a comfortable range without swinging.",
+        "Keep shoulders away from ears and wrists neutral.",
+        "Lower slowly to the sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Lateral deltoid"
+        ],
+        "secondary": [
+          "Supraspinatus"
+        ],
+        "supporting": [
+          "Trapezius",
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "12–15",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Cable Lateral Raise",
+      "slug": "cable-lateral-raise",
+      "muscleGroup": "Shoulders",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Cable machine",
+        "Single handle"
+      ],
+      "description": "A cable shoulder raise that maintains resistance through much of the lateral deltoid movement.",
+      "instructions": [
+        "Set a low pulley and stand sideways to the cable.",
+        "Hold the handle with the outside hand or cross it in front of the body as appropriate.",
+        "Keep a slight elbow bend and raise the arm out to the side.",
+        "Stop around shoulder height or before shoulder discomfort.",
+        "Lower slowly without leaning or shrugging."
+      ],
+      "muscles": {
+        "primary": [
+          "Lateral deltoid"
+        ],
+        "secondary": [
+          "Supraspinatus"
+        ],
+        "supporting": [
+          "Trapezius",
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15 each side",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Dumbbell Front Raise",
+      "slug": "dumbbell-front-raise",
+      "muscleGroup": "Shoulders",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbells"
+      ],
+      "description": "A shoulder isolation exercise that emphasizes the anterior deltoid.",
+      "instructions": [
+        "Stand with dumbbells in front of thighs and palms facing body.",
+        "Brace the trunk and keep elbows softly bent.",
+        "Raise one or both arms forward to about shoulder height.",
+        "Avoid swinging, shrugging or leaning backward.",
+        "Lower slowly to the starting position."
+      ],
+      "muscles": {
+        "primary": [
+          "Anterior deltoid"
+        ],
+        "secondary": [
+          "Clavicular pectoralis major"
+        ],
+        "supporting": [
+          "Core",
+          "Trapezius"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "reps": "10–15",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Reverse Pec Deck Fly",
+      "slug": "reverse-pec-deck-fly",
+      "muscleGroup": "Shoulders",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Reverse pec deck machine"
+      ],
+      "description": "A machine-based rear-shoulder exercise that trains posterior deltoids and scapular retractors.",
+      "instructions": [
+        "Adjust the seat so handles align around shoulder height.",
+        "Face the machine with chest supported and grasp the handles.",
+        "Keep elbows slightly bent and shoulders relaxed.",
+        "Move arms outward and backward until aligned with the torso.",
+        "Pause without shrugging, then return slowly."
+      ],
+      "muscles": {
+        "primary": [
+          "Posterior deltoid"
+        ],
+        "secondary": [
+          "Rhomboids",
+          "Middle trapezius"
+        ],
+        "supporting": [
+          "Rotator cuff"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "12–15",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Dumbbell Rear Delt Fly",
+      "slug": "dumbbell-rear-delt-fly",
+      "muscleGroup": "Shoulders",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbells"
+      ],
+      "description": "A bent-over shoulder isolation exercise that targets the posterior deltoids.",
+      "instructions": [
+        "Hold light dumbbells and hinge at the hips with a neutral spine.",
+        "Let arms hang beneath shoulders with elbows softly bent.",
+        "Raise arms out to the sides until upper arms approach torso level.",
+        "Keep neck relaxed and avoid shrugging or swinging.",
+        "Lower slowly and maintain the hip hinge."
+      ],
+      "muscles": {
+        "primary": [
+          "Posterior deltoid"
+        ],
+        "secondary": [
+          "Rhomboids",
+          "Middle trapezius"
+        ],
+        "supporting": [
+          "Erector spinae",
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "12–15",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Dumbbell Shrug",
+      "slug": "dumbbell-shrug",
+      "muscleGroup": "Shoulders",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbells"
+      ],
+      "description": "A loaded shrug that emphasizes the upper trapezius.",
+      "instructions": [
+        "Stand tall with dumbbells beside the thighs.",
+        "Keep arms straight and shoulders relaxed at the start.",
+        "Raise shoulders upward toward ears without rolling them.",
+        "Pause briefly at the top.",
+        "Lower slowly to the starting position."
+      ],
+      "muscles": {
+        "primary": [
+          "Upper trapezius"
+        ],
+        "secondary": [
+          "Levator scapulae"
+        ],
+        "supporting": [
+          "Forearm flexors",
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Arnold Press",
+      "slug": "arnold-press",
+      "muscleGroup": "Shoulders",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Dumbbells"
+      ],
+      "description": "A rotating dumbbell press that trains the deltoids through a combined rotation and overhead press.",
+      "instructions": [
+        "Sit or stand with dumbbells in front of shoulders, palms facing body.",
+        "Brace the trunk and begin pressing upward while rotating palms forward.",
+        "Finish overhead with arms extended comfortably.",
+        "Reverse the rotation as you lower the dumbbells to the starting position.",
+        "Use a controlled range and avoid arching the back."
+      ],
+      "muscles": {
+        "primary": [
+          "Anterior deltoid",
+          "Lateral deltoid"
+        ],
+        "secondary": [
+          "Triceps brachii"
+        ],
+        "supporting": [
+          "Rotator cuff",
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 75
+      },
+      "aliases": []
+    },
+    {
+      "name": "Barbell Biceps Curl",
+      "slug": "barbell-biceps-curl",
+      "muscleGroup": "Arms",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Barbell"
+      ],
+      "description": "An elbow-flexion exercise that targets the biceps brachii with assistance from the brachialis and brachioradialis.",
+      "instructions": [
+        "Stand tall holding a barbell with an underhand grip around shoulder width.",
+        "Keep elbows close to the sides and wrists neutral.",
+        "Curl the bar toward the shoulders without swinging the torso.",
+        "Pause briefly while keeping upper arms mostly still.",
+        "Lower slowly until elbows are nearly extended."
+      ],
+      "muscles": {
+        "primary": [
+          "Biceps brachii"
+        ],
+        "secondary": [
+          "Brachialis",
+          "Brachioradialis"
+        ],
+        "supporting": [
+          "Forearm flexors",
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Dumbbell Biceps Curl",
+      "slug": "dumbbell-biceps-curl",
+      "muscleGroup": "Arms",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbells"
+      ],
+      "description": "A basic elbow-flexion exercise that develops the biceps and allows each arm to work independently.",
+      "instructions": [
+        "Stand with a dumbbell in each hand, palms facing forward or rotating upward.",
+        "Keep elbows close to the torso and shoulders relaxed.",
+        "Curl the weights toward the shoulders without swinging.",
+        "Pause briefly at the top.",
+        "Lower slowly and fully control the weights."
+      ],
+      "muscles": {
+        "primary": [
+          "Biceps brachii"
+        ],
+        "secondary": [
+          "Brachialis",
+          "Brachioradialis"
+        ],
+        "supporting": [
+          "Forearm flexors",
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–12",
+        "restSeconds": 45
+      },
+      "aliases": [
+        "Dumbbell Curl",
+        "DB Curl"
+      ]
+    },
+    {
+      "name": "Hammer Curl",
+      "slug": "hammer-curl",
+      "muscleGroup": "Arms",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbells"
+      ],
+      "description": "A neutral-grip curl that emphasizes the brachialis and brachioradialis while also training the biceps.",
+      "instructions": [
+        "Stand tall holding dumbbells with palms facing each other.",
+        "Keep elbows beside the torso and wrists neutral.",
+        "Curl both dumbbells toward the shoulders without rotating the wrists.",
+        "Pause briefly and lower under control."
+      ],
+      "muscles": {
+        "primary": [
+          "Brachialis",
+          "Brachioradialis"
+        ],
+        "secondary": [
+          "Biceps brachii"
+        ],
+        "supporting": [
+          "Forearm flexors",
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–12",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Incline Dumbbell Curl",
+      "slug": "incline-dumbbell-curl",
+      "muscleGroup": "Arms",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Dumbbells",
+        "Incline bench"
+      ],
+      "description": "An incline curl that places the shoulder in extension and challenges the biceps through a lengthened position.",
+      "instructions": [
+        "Set an incline bench and sit back with dumbbells hanging beside the body.",
+        "Keep upper arms slightly behind the torso and shoulders relaxed.",
+        "Curl without moving the elbows forward.",
+        "Pause near the top, then lower slowly to a comfortable stretch.",
+        "Avoid using momentum or forcing elbow extension."
+      ],
+      "muscles": {
+        "primary": [
+          "Biceps brachii"
+        ],
+        "secondary": [
+          "Brachialis",
+          "Brachioradialis"
+        ],
+        "supporting": [
+          "Forearm flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Preacher Curl",
+      "slug": "preacher-curl",
+      "muscleGroup": "Arms",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Preacher curl bench",
+        "EZ bar or dumbbells"
+      ],
+      "description": "A supported curl that isolates elbow flexion and limits torso momentum.",
+      "instructions": [
+        "Adjust the preacher pad so upper arms rest comfortably on it.",
+        "Grip the bar or dumbbells with wrists aligned.",
+        "Curl the weight upward without lifting elbows from the pad.",
+        "Lower slowly, stopping before elbows are forced into hyperextension.",
+        "Use a load that allows smooth control."
+      ],
+      "muscles": {
+        "primary": [
+          "Biceps brachii"
+        ],
+        "secondary": [
+          "Brachialis"
+        ],
+        "supporting": [
+          "Forearm flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–12",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Cable Biceps Curl",
+      "slug": "cable-biceps-curl",
+      "muscleGroup": "Arms",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Cable machine",
+        "Straight bar or handle"
+      ],
+      "description": "A cable curl that provides continuous resistance to the elbow flexors.",
+      "instructions": [
+        "Attach a low pulley handle and stand facing the machine.",
+        "Hold the handle with an underhand grip and elbows near the sides.",
+        "Curl toward the shoulders while keeping upper arms still.",
+        "Pause briefly without leaning back.",
+        "Extend elbows slowly to the start."
+      ],
+      "muscles": {
+        "primary": [
+          "Biceps brachii"
+        ],
+        "secondary": [
+          "Brachialis",
+          "Brachioradialis"
+        ],
+        "supporting": [
+          "Forearm flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Cable Triceps Pushdown",
+      "slug": "cable-triceps-pushdown",
+      "muscleGroup": "Arms",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Cable machine",
+        "Rope or straight bar"
+      ],
+      "description": "A cable elbow-extension exercise that primarily targets the triceps brachii.",
+      "instructions": [
+        "Set a high pulley and hold the attachment with elbows tucked near the sides.",
+        "Stand tall with knees soft and core braced.",
+        "Extend elbows to push the handle down until arms are straight comfortably.",
+        "Keep upper arms still and avoid leaning bodyweight onto the handle.",
+        "Return slowly until forearms rise while elbows remain near the sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Triceps brachii"
+        ],
+        "secondary": [
+          "Anconeus"
+        ],
+        "supporting": [
+          "Core stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 45
+      },
+      "aliases": [
+        "Triceps Pushdown",
+        "Cable Pushdown"
+      ]
+    },
+    {
+      "name": "Overhead Dumbbell Triceps Extension",
+      "slug": "overhead-dumbbell-triceps-extension",
+      "muscleGroup": "Arms",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbell"
+      ],
+      "description": "An overhead elbow-extension movement that emphasizes the long head of the triceps.",
+      "instructions": [
+        "Hold one dumbbell overhead with both hands and keep ribs stacked over pelvis.",
+        "Bend elbows to lower the dumbbell behind the head while upper arms remain near the ears.",
+        "Use a comfortable range without forcing shoulder mobility.",
+        "Extend elbows to raise the dumbbell overhead.",
+        "Avoid flaring ribs or arching the lower back."
+      ],
+      "muscles": {
+        "primary": [
+          "Triceps brachii – long head"
+        ],
+        "secondary": [
+          "Other triceps heads"
+        ],
+        "supporting": [
+          "Core",
+          "Shoulder stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–12",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Lying EZ-Bar Triceps Extension",
+      "slug": "lying-ez-bar-triceps-extension",
+      "muscleGroup": "Arms",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "EZ curl bar",
+        "Bench",
+        "Weight plates"
+      ],
+      "description": "A lying elbow-extension exercise that trains the triceps through controlled elbow movement.",
+      "instructions": [
+        "Lie on a bench holding an EZ bar above the chest with elbows pointing upward.",
+        "Bend elbows to lower the bar toward the forehead or just behind the head, as comfortable.",
+        "Keep upper arms relatively still.",
+        "Extend elbows to return the bar above the chest.",
+        "Use a controlled load and avoid flaring elbows excessively."
+      ],
+      "muscles": {
+        "primary": [
+          "Triceps brachii"
+        ],
+        "secondary": [
+          "Anconeus"
+        ],
+        "supporting": [
+          "Shoulder stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 75
+      },
+      "aliases": []
+    },
+    {
+      "name": "Bench Dip",
+      "slug": "bench-dip",
+      "muscleGroup": "Arms",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Bench or stable parallel bars"
+      ],
+      "description": "A bodyweight pressing exercise that trains the triceps but can place substantial stress on the front of the shoulder.",
+      "instructions": [
+        "Use a stable bench and place hands beside hips; position feet where balance is secure.",
+        "Move hips just in front of the bench and keep shoulders from rolling forward.",
+        "Bend elbows only to a comfortable depth, avoiding excessive shoulder extension.",
+        "Press through the hands to straighten elbows.",
+        "Stop if shoulder discomfort occurs; use an easier variation if needed."
+      ],
+      "muscles": {
+        "primary": [
+          "Triceps brachii"
+        ],
+        "secondary": [
+          "Anterior deltoid",
+          "Pectoralis major"
+        ],
+        "supporting": [
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "reps": "8–12",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Barbell Back Squat",
+      "slug": "barbell-back-squat",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Barbell",
+        "Weight plates",
+        "Squat rack"
+      ],
+      "description": "A compound squat that primarily trains the quadriceps and gluteus maximus while the trunk and posterior chain stabilize the movement.",
+      "instructions": [
+        "Set the bar in a rack around upper-chest height and position it across the upper back, not the neck.",
+        "Grip firmly, brace the core and step back into a stance around shoulder width with toes slightly outward.",
+        "Inhale and descend by bending hips, knees and ankles together while knees track over toes.",
+        "Keep feet grounded and spine controlled; descend to a depth you can maintain comfortably, often around parallel or slightly below.",
+        "Drive through the mid-foot and heel to stand, extending hips and knees together.",
+        "Re-rack only when balanced and close to the hooks."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Adductor magnus",
+          "Hamstrings"
+        ],
+        "supporting": [
+          "Erector spinae",
+          "Core",
+          "Calves"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "5–10",
+        "restSeconds": 120
+      },
+      "aliases": [
+        "Back Squat",
+        "Barbell Squat"
+      ]
+    },
+    {
+      "name": "Front Squat",
+      "slug": "front-squat",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Advanced",
+      "equipment": [
+        "Barbell",
+        "Weight plates",
+        "Squat rack"
+      ],
+      "description": "A squat variation with the bar held across the front shoulders that places high demand on the quadriceps and trunk.",
+      "instructions": [
+        "Set the bar at upper-chest height and position it across the front shoulders with elbows lifted.",
+        "Use a comfortable front-rack grip and keep wrists relaxed.",
+        "Brace the trunk and stand with feet around shoulder width.",
+        "Squat down with knees tracking over toes and torso as upright as practical.",
+        "Descend to a controlled depth while keeping elbows lifted.",
+        "Drive through the mid-foot to stand and re-rack safely."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps"
+        ],
+        "secondary": [
+          "Gluteus maximus",
+          "Adductor magnus"
+        ],
+        "supporting": [
+          "Core",
+          "Erector spinae",
+          "Upper back"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "5–8",
+        "restSeconds": 120
+      },
+      "aliases": [
+        "Barbell Front Squat"
+      ]
+    },
+    {
+      "name": "Goblet Squat",
+      "slug": "goblet-squat",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Dumbbell or kettlebell"
+      ],
+      "description": "A front-loaded squat that teaches upright posture, leg strength and controlled squat mechanics.",
+      "instructions": [
+        "Hold a dumbbell or kettlebell close to the chest.",
+        "Stand with feet around shoulder width and toes slightly turned out.",
+        "Brace the abdomen and squat between the hips, allowing knees to track over toes.",
+        "Keep heels grounded and chest comfortably lifted.",
+        "Descend to a pain-free depth, then push through the feet to stand.",
+        "Keep the weight close to the body throughout."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Adductors"
+        ],
+        "supporting": [
+          "Core",
+          "Erector spinae"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 60
+      },
+      "aliases": [
+        "Kettlebell Goblet Squat"
+      ]
+    },
+    {
+      "name": "Leg Press",
+      "slug": "leg-press",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Leg press machine"
+      ],
+      "description": "A machine-based compound lower-body press that trains the quadriceps and glutes.",
+      "instructions": [
+        "Adjust the seat so hips and lower back remain supported.",
+        "Place feet about shoulder-width on the platform.",
+        "Release the safety handles and lower the platform by bending knees under control.",
+        "Stop before the pelvis rolls off the pad or the lower back rounds.",
+        "Press through the whole foot to extend legs without forcefully locking knees.",
+        "Re-engage the safety handles after the set."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Adductors",
+          "Hamstrings"
+        ],
+        "supporting": [
+          "Calves"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–12",
+        "restSeconds": 90
+      },
+      "aliases": []
+    },
+    {
+      "name": "Leg Extension",
+      "slug": "leg-extension",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Leg extension machine"
+      ],
+      "description": "A knee-extension isolation exercise that targets the quadriceps.",
+      "instructions": [
+        "Adjust the seat and shin pad so the pad rests just above the ankles.",
+        "Sit with back supported and knees aligned with the machine pivot.",
+        "Extend knees smoothly until legs are nearly straight.",
+        "Pause briefly without locking aggressively.",
+        "Lower slowly to the starting angle."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps"
+        ],
+        "secondary": [
+          "Rectus femoris"
+        ],
+        "supporting": [
+          "Core stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Seated Leg Curl",
+      "slug": "seated-leg-curl",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Seated leg curl machine"
+      ],
+      "description": "A knee-flexion machine exercise that trains the hamstrings.",
+      "instructions": [
+        "Adjust seat and pads so knees align with machine pivot and lower-leg pad sits above the heels.",
+        "Secure the thigh pad and sit with hips against the backrest.",
+        "Curl heels down and back by bending the knees.",
+        "Pause briefly while keeping hips seated.",
+        "Return slowly until knees extend comfortably."
+      ],
+      "muscles": {
+        "primary": [
+          "Hamstrings"
+        ],
+        "secondary": [
+          "Gastrocnemius"
+        ],
+        "supporting": [
+          "Core stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Lying Leg Curl",
+      "slug": "lying-leg-curl",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Lying leg curl machine"
+      ],
+      "description": "A prone knee-flexion exercise that isolates the hamstrings.",
+      "instructions": [
+        "Lie face down and align knees with the machine pivot.",
+        "Place the roller just above the heels and hold the handles.",
+        "Curl heels toward the glutes without lifting hips from the pad.",
+        "Pause briefly, then lower slowly.",
+        "Use a controlled load and avoid swinging."
+      ],
+      "muscles": {
+        "primary": [
+          "Hamstrings"
+        ],
+        "secondary": [
+          "Gastrocnemius"
+        ],
+        "supporting": [
+          "Core stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Walking Lunge",
+      "slug": "walking-lunge",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight or dumbbells"
+      ],
+      "description": "A unilateral stepping exercise that trains quadriceps and glutes while challenging balance.",
+      "instructions": [
+        "Stand tall with feet hip-width apart and brace the trunk.",
+        "Step forward far enough to lower under control.",
+        "Bend both knees while keeping the front knee tracking over the foot.",
+        "Lower until both knees are comfortably bent, keeping torso stable.",
+        "Push through the front foot to step forward into the next lunge.",
+        "Alternate legs while maintaining balance."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Hamstrings",
+          "Adductors"
+        ],
+        "supporting": [
+          "Core",
+          "Calves"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12 each leg",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Reverse Lunge",
+      "slug": "reverse-lunge",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight or dumbbells"
+      ],
+      "description": "A single-leg squat pattern that trains glutes and quadriceps with a backward step.",
+      "instructions": [
+        "Stand tall with feet hip-width apart.",
+        "Step one leg backward and lower both knees under control.",
+        "Keep the front foot planted and front knee aligned with toes.",
+        "Lower to a comfortable depth while keeping torso stable.",
+        "Push through the front foot to return to standing.",
+        "Alternate sides or complete one side at a time."
+      ],
+      "muscles": {
+        "primary": [
+          "Gluteus maximus",
+          "Quadriceps"
+        ],
+        "secondary": [
+          "Hamstrings",
+          "Adductors"
+        ],
+        "supporting": [
+          "Core",
+          "Calves"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12 each leg",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Bulgarian Split Squat",
+      "slug": "bulgarian-split-squat",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Dumbbells optional",
+        "Bench"
+      ],
+      "description": "A split squat with the rear foot elevated that emphasizes unilateral quadriceps and glute strength.",
+      "instructions": [
+        "Stand a comfortable stride in front of a stable bench and place the rear foot on it.",
+        "Keep hips square and front foot flat.",
+        "Lower straight down by bending the front knee and hip, allowing the knee to track over toes.",
+        "Keep torso slightly inclined as comfortable and maintain balance.",
+        "Drive through the front foot to stand.",
+        "Complete repetitions and switch legs."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Adductors",
+          "Hamstrings"
+        ],
+        "supporting": [
+          "Core",
+          "Calves"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–10 each leg",
+        "restSeconds": 75
+      },
+      "aliases": []
+    },
+    {
+      "name": "Step-Up",
+      "slug": "step-up",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Stable box or bench",
+        "Dumbbells optional"
+      ],
+      "description": "A single-leg stepping exercise that develops quadriceps, glute strength and balance.",
+      "instructions": [
+        "Stand facing a stable step at a height you can control.",
+        "Place the whole lead foot on the step.",
+        "Lean slightly forward and drive through the lead foot to stand on the step.",
+        "Bring the trailing foot up without pushing excessively from it.",
+        "Step down slowly with control.",
+        "Complete the set on one side or alternate legs."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Hamstrings"
+        ],
+        "supporting": [
+          "Core",
+          "Calves"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12 each leg",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Barbell Hip Thrust",
+      "slug": "barbell-hip-thrust",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Barbell",
+        "Weight plates",
+        "Bench",
+        "Pad"
+      ],
+      "description": "A hip-extension exercise that primarily targets the gluteus maximus.",
+      "instructions": [
+        "Sit with upper back against a stable bench and bar padded across the hip crease.",
+        "Plant feet around hip-width so shins are near vertical at the top.",
+        "Brace the core and tuck the pelvis slightly.",
+        "Drive through feet to lift hips until torso and thighs form a straight line.",
+        "Squeeze glutes without arching the lower back.",
+        "Lower hips under control."
+      ],
+      "muscles": {
+        "primary": [
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Hamstrings",
+          "Adductor magnus"
+        ],
+        "supporting": [
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 90
+      },
+      "aliases": [
+        "Hip Thrust"
+      ]
+    },
+    {
+      "name": "Glute Bridge",
+      "slug": "glute-bridge",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A floor-based hip-extension exercise that strengthens the gluteals with minimal equipment.",
+      "instructions": [
+        "Lie on your back with knees bent and feet flat hip-width apart.",
+        "Brace the abdomen and keep ribs down.",
+        "Push through the feet and lift hips until shoulders, hips and knees align.",
+        "Squeeze glutes without arching the lower back.",
+        "Lower slowly to the floor and repeat."
+      ],
+      "muscles": {
+        "primary": [
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Hamstrings"
+        ],
+        "supporting": [
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "12–15",
+        "restSeconds": 45
+      },
+      "aliases": [
+        "Bodyweight Glute Bridge"
+      ]
+    },
+    {
+      "name": "Standing Calf Raise",
+      "slug": "standing-calf-raise",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight, dumbbells or calf raise machine"
+      ],
+      "description": "A plantar-flexion exercise that targets the gastrocnemius and soleus.",
+      "instructions": [
+        "Stand with forefeet on a stable platform if available and hold support or weights.",
+        "Keep knees mostly straight and body upright.",
+        "Rise onto the balls of the feet as high as comfortable.",
+        "Pause at the top without rolling ankles outward.",
+        "Lower heels slowly through a comfortable range."
+      ],
+      "muscles": {
+        "primary": [
+          "Gastrocnemius"
+        ],
+        "secondary": [
+          "Soleus"
+        ],
+        "supporting": [
+          "Foot stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "12–20",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Seated Calf Raise",
+      "slug": "seated-calf-raise",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Seated calf raise machine"
+      ],
+      "description": "A seated plantar-flexion exercise that emphasizes the soleus.",
+      "instructions": [
+        "Sit with forefeet on the platform and pad resting above the knees.",
+        "Lower heels to a comfortable stretch.",
+        "Press through the balls of the feet to raise heels.",
+        "Pause briefly at the top.",
+        "Lower slowly without bouncing."
+      ],
+      "muscles": {
+        "primary": [
+          "Soleus"
+        ],
+        "secondary": [
+          "Gastrocnemius"
+        ],
+        "supporting": [
+          "Foot stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "12–20",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Sumo Squat",
+      "slug": "sumo-squat",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight, dumbbell or kettlebell"
+      ],
+      "description": "A wide-stance squat variation that trains quadriceps, glutes and hip adductors.",
+      "instructions": [
+        "Stand wider than shoulder-width with toes turned outward comfortably.",
+        "Hold a weight near the torso if loaded.",
+        "Brace the core and bend hips and knees, tracking knees in the direction of toes.",
+        "Lower to a controlled depth while keeping feet grounded.",
+        "Push through the whole foot to return to standing."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus",
+          "Adductors"
+        ],
+        "secondary": [
+          "Hamstrings"
+        ],
+        "supporting": [
+          "Core",
+          "Erector spinae"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–12",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Front Plank",
+      "slug": "front-plank",
+      "muscleGroup": "Core",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "An isometric trunk exercise that develops abdominal and shoulder-girdle endurance.",
+      "instructions": [
+        "Place forearms on the floor with elbows under shoulders and legs extended.",
+        "Lift the body so head, shoulders, hips and heels form a straight line.",
+        "Brace abdominals and glutes while breathing normally.",
+        "Avoid sagging hips or raising them too high.",
+        "Hold only as long as neutral alignment can be maintained, then lower with control."
+      ],
+      "muscles": {
+        "primary": [
+          "Transverse abdominis",
+          "Rectus abdominis"
+        ],
+        "secondary": [
+          "Obliques"
+        ],
+        "supporting": [
+          "Glutes",
+          "Shoulders"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "durationSeconds": 20,
+        "durationUnit": "seconds",
+        "restSeconds": 45
+      },
+      "aliases": [
+        "Plank"
+      ]
+    },
+    {
+      "name": "Side Plank",
+      "slug": "side-plank",
+      "muscleGroup": "Core",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A lateral trunk isometric that trains the obliques and hip stabilizers.",
+      "instructions": [
+        "Lie on one side with elbow directly under shoulder and legs extended or knees bent for an easier version.",
+        "Lift hips until shoulders, hips and ankles align.",
+        "Keep chest open and hips stacked.",
+        "Breathe steadily and hold without letting hips drop.",
+        "Lower under control and repeat on the other side."
+      ],
+      "muscles": {
+        "primary": [
+          "Obliques",
+          "Quadratus lumborum"
+        ],
+        "secondary": [
+          "Transverse abdominis"
+        ],
+        "supporting": [
+          "Gluteus medius",
+          "Shoulder stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 20,
+        "durationUnit": "seconds each side",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Crunch",
+      "slug": "crunch",
+      "muscleGroup": "Core",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A short-range trunk-flexion exercise that emphasizes the rectus abdominis.",
+      "instructions": [
+        "Lie on your back with knees bent and feet flat.",
+        "Place hands lightly beside the head or across the chest.",
+        "Exhale and lift head and shoulder blades slightly by curling the rib cage toward the pelvis.",
+        "Keep neck relaxed and avoid pulling the head with the hands.",
+        "Lower slowly without bouncing."
+      ],
+      "muscles": {
+        "primary": [
+          "Rectus abdominis"
+        ],
+        "secondary": [
+          "Obliques"
+        ],
+        "supporting": [
+          "Hip flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "12–20",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Reverse Crunch",
+      "slug": "reverse-crunch",
+      "muscleGroup": "Core",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A floor-based abdominal exercise that emphasizes posterior pelvic tilt and controlled trunk movement.",
+      "instructions": [
+        "Lie on your back with hips and knees bent to about 90 degrees.",
+        "Brace the abdomen and keep upper back relaxed on the floor.",
+        "Curl pelvis gently off the floor, bringing knees toward the chest without swinging.",
+        "Lower hips slowly until pelvis returns to the floor.",
+        "Keep movement small and controlled."
+      ],
+      "muscles": {
+        "primary": [
+          "Rectus abdominis"
+        ],
+        "secondary": [
+          "Obliques"
+        ],
+        "supporting": [
+          "Hip flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Bicycle Crunch",
+      "slug": "bicycle-crunch",
+      "muscleGroup": "Core",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A dynamic trunk exercise that trains the abdominal wall and obliques through controlled rotation.",
+      "instructions": [
+        "Lie on your back with hands lightly beside the head and knees raised.",
+        "Lift shoulder blades slightly and extend one leg.",
+        "Rotate the torso to bring opposite shoulder toward the bent knee; do not pull the neck.",
+        "Alternate sides in a slow, controlled pedaling pattern.",
+        "Keep lower back gently supported and avoid rushing."
+      ],
+      "muscles": {
+        "primary": [
+          "Rectus abdominis",
+          "Obliques"
+        ],
+        "secondary": [
+          "Transverse abdominis"
+        ],
+        "supporting": [
+          "Hip flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–16 each side",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Dead Bug",
+      "slug": "dead-bug",
+      "muscleGroup": "Core",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A controlled anti-extension core exercise that trains trunk stability while arms and legs move.",
+      "instructions": [
+        "Lie on your back with arms reaching upward and hips and knees bent to 90 degrees.",
+        "Gently brace the abdomen so lower back remains comfortably stable against the floor.",
+        "Slowly extend one arm overhead and the opposite leg away from the body.",
+        "Stop before the back arches or ribs flare.",
+        "Return to start and alternate sides while breathing steadily."
+      ],
+      "muscles": {
+        "primary": [
+          "Transverse abdominis",
+          "Rectus abdominis"
+        ],
+        "secondary": [
+          "Obliques"
+        ],
+        "supporting": [
+          "Hip flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–10 each side",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Bird Dog",
+      "slug": "bird-dog",
+      "muscleGroup": "Core",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A quadruped stability exercise that trains trunk control and coordination of opposite arm and leg movement.",
+      "instructions": [
+        "Start on hands and knees with hands under shoulders and knees under hips.",
+        "Brace the abdomen and keep the spine neutral.",
+        "Extend one arm forward and opposite leg backward without rotating the pelvis.",
+        "Pause briefly while keeping hips level.",
+        "Return slowly and alternate sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Erector spinae",
+          "Multifidus"
+        ],
+        "secondary": [
+          "Gluteus maximus"
+        ],
+        "supporting": [
+          "Transverse abdominis",
+          "Shoulder stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–10 each side",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Russian Twist",
+      "slug": "russian-twist",
+      "muscleGroup": "Core",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Bodyweight or medicine ball"
+      ],
+      "description": "A seated rotational exercise that trains the obliques; use controlled rotation rather than momentum.",
+      "instructions": [
+        "Sit with knees bent and feet on the floor; lean back slightly while keeping spine long.",
+        "Hold hands or a light weight in front of the chest.",
+        "Rotate the rib cage to one side while keeping hips mostly stable.",
+        "Return through the center and rotate to the other side.",
+        "Keep movement controlled and avoid forcing the lower back."
+      ],
+      "muscles": {
+        "primary": [
+          "Obliques"
+        ],
+        "secondary": [
+          "Rectus abdominis"
+        ],
+        "supporting": [
+          "Hip flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–16 total",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Hanging Knee Raise",
+      "slug": "hanging-knee-raise",
+      "muscleGroup": "Core",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Pull-up bar"
+      ],
+      "description": "A hanging hip-flexion and trunk-control exercise that trains the abdominals.",
+      "instructions": [
+        "Hang from a secure bar with shoulders active and grip firm.",
+        "Brace the core and keep body still.",
+        "Raise knees toward the chest by curling the pelvis slightly upward.",
+        "Avoid swinging or using momentum.",
+        "Lower legs slowly to the starting position."
+      ],
+      "muscles": {
+        "primary": [
+          "Rectus abdominis"
+        ],
+        "secondary": [
+          "Obliques",
+          "Iliopsoas"
+        ],
+        "supporting": [
+          "Forearm flexors",
+          "Latissimus dorsi"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "8–12",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Pallof Press",
+      "slug": "pallof-press",
+      "muscleGroup": "Core",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Cable machine or resistance band"
+      ],
+      "description": "An anti-rotation exercise that trains the core to resist rotational force.",
+      "instructions": [
+        "Set a cable or band around chest height and stand sideways to the anchor.",
+        "Hold the handle at the chest with both hands and step away to create tension.",
+        "Brace the abdomen and keep hips and shoulders facing forward.",
+        "Press hands straight forward without allowing the torso to rotate.",
+        "Bring hands back to the chest and repeat, then switch sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Obliques",
+          "Transverse abdominis"
+        ],
+        "secondary": [
+          "Rectus abdominis"
+        ],
+        "supporting": [
+          "Glutes",
+          "Shoulder stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–12 each side",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Bodyweight Squat",
+      "slug": "bodyweight-squat",
+      "muscleGroup": "Legs",
+      "type": "Strength",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A foundational squat pattern that develops lower-body strength and movement control without external load.",
+      "instructions": [
+        "Stand with feet around shoulder-width and toes slightly outward.",
+        "Brace the trunk and lower by bending hips and knees together.",
+        "Keep knees tracking in line with toes and feet grounded.",
+        "Descend to a comfortable depth while maintaining control.",
+        "Push through the whole foot to stand tall."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Adductors",
+          "Hamstrings"
+        ],
+        "supporting": [
+          "Core",
+          "Calves"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "12–20",
+        "restSeconds": 45
+      },
+      "aliases": []
+    },
+    {
+      "name": "Jumping Jack",
+      "slug": "jumping-jack",
+      "muscleGroup": "Full Body",
+      "type": "HIIT",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A rhythmic full-body cardio movement that raises heart rate and coordinates arm and leg movement.",
+      "instructions": [
+        "Stand tall with feet together and arms by the sides.",
+        "Jump feet apart while raising arms overhead.",
+        "Jump feet back together while lowering arms.",
+        "Land softly with knees slightly bent and maintain a steady rhythm.",
+        "Use a step-out version instead of jumping for lower impact."
+      ],
+      "muscles": {
+        "primary": [
+          "Calves",
+          "Quadriceps"
+        ],
+        "secondary": [
+          "Deltoids"
+        ],
+        "supporting": [
+          "Core",
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "durationSeconds": 30,
+        "durationUnit": "seconds",
+        "restSeconds": 30
+      },
+      "aliases": [
+        "Jumping Jacks"
+      ]
+    },
+    {
+      "name": "High Knees",
+      "slug": "high-knees",
+      "muscleGroup": "Full Body",
+      "type": "HIIT",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A running-in-place cardio drill that increases heart rate and challenges hip flexor coordination.",
+      "instructions": [
+        "Stand tall with feet hip-width and core lightly braced.",
+        "Jog in place, lifting one knee at a time toward hip height as tolerated.",
+        "Pump arms naturally opposite the legs.",
+        "Land softly under the body and maintain an upright posture.",
+        "Reduce speed or march in place for a lower-impact option."
+      ],
+      "muscles": {
+        "primary": [
+          "Hip flexors",
+          "Quadriceps"
+        ],
+        "secondary": [
+          "Calves",
+          "Gluteals"
+        ],
+        "supporting": [
+          "Core",
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "durationSeconds": 20,
+        "durationUnit": "seconds",
+        "restSeconds": 40
+      },
+      "aliases": []
+    },
+    {
+      "name": "Mountain Climber",
+      "slug": "mountain-climber",
+      "muscleGroup": "Full Body",
+      "type": "HIIT",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A dynamic plank-based cardio exercise that challenges the core, shoulders and hip flexors.",
+      "instructions": [
+        "Start in a high plank with shoulders over wrists and body aligned.",
+        "Brace the abdomen and bring one knee toward the chest.",
+        "Switch legs in a controlled alternating pattern, keeping hips from bouncing excessively.",
+        "Maintain steady hand pressure and neutral neck position.",
+        "Slow the pace or step knees forward one at a time to modify."
+      ],
+      "muscles": {
+        "primary": [
+          "Hip flexors",
+          "Rectus abdominis"
+        ],
+        "secondary": [
+          "Obliques",
+          "Quadriceps"
+        ],
+        "supporting": [
+          "Shoulders",
+          "Triceps",
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "durationSeconds": 20,
+        "durationUnit": "seconds",
+        "restSeconds": 40
+      },
+      "aliases": [
+        "Mountain Climbers"
+      ]
+    },
+    {
+      "name": "Burpee",
+      "slug": "burpee",
+      "muscleGroup": "Full Body",
+      "type": "HIIT",
+      "difficulty": "Advanced",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A high-intensity full-body movement combining a squat, plank transition and optional jump.",
+      "instructions": [
+        "Stand with feet shoulder-width apart.",
+        "Squat and place hands on the floor in front of the feet.",
+        "Step or jump feet back to a stable plank without letting hips sag.",
+        "Step or jump feet back toward the hands.",
+        "Stand up; add a small vertical jump only if landing control is good.",
+        "Use step-back burpees or omit the push-up/jump to reduce impact."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus",
+          "Pectoralis major"
+        ],
+        "secondary": [
+          "Triceps",
+          "Shoulders",
+          "Core"
+        ],
+        "supporting": [
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "6–10",
+        "restSeconds": 60
+      },
+      "aliases": [
+        "Burpees"
+      ]
+    },
+    {
+      "name": "Skater Hop",
+      "slug": "skater-hop",
+      "muscleGroup": "Full Body",
+      "type": "Plyometrics",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A lateral bound that develops lower-body power, balance and side-to-side control.",
+      "instructions": [
+        "Stand with knees slightly bent and weight balanced over one foot.",
+        "Push laterally to land softly on the opposite foot.",
+        "Allow the free leg to travel behind without touching down if balance allows.",
+        "Keep the landing knee aligned with the foot and hips controlled.",
+        "Alternate sides; reduce distance or step side-to-side to modify."
+      ],
+      "muscles": {
+        "primary": [
+          "Gluteus medius",
+          "Quadriceps"
+        ],
+        "secondary": [
+          "Gluteus maximus",
+          "Calves"
+        ],
+        "supporting": [
+          "Core",
+          "Ankle stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "6–10 each side",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Squat Jump",
+      "slug": "squat-jump",
+      "muscleGroup": "Full Body",
+      "type": "Plyometrics",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "An explosive squat variation that develops lower-body power and landing coordination.",
+      "instructions": [
+        "Stand with feet around shoulder-width.",
+        "Lower into a shallow-to-moderate squat while swinging arms back.",
+        "Jump upward by extending hips, knees and ankles.",
+        "Land softly on both feet with knees tracking over toes.",
+        "Absorb the landing by bending hips and knees before resetting.",
+        "Stop the set if landing mechanics deteriorate."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus",
+          "Calves"
+        ],
+        "secondary": [
+          "Hamstrings"
+        ],
+        "supporting": [
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "5–8",
+        "restSeconds": 75
+      },
+      "aliases": []
+    },
+    {
+      "name": "Jump Rope",
+      "slug": "jump-rope",
+      "muscleGroup": "Full Body",
+      "type": "Cardio",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Skipping rope"
+      ],
+      "description": "A cyclical cardio exercise that develops aerobic fitness, rhythm and lower-leg endurance.",
+      "instructions": [
+        "Choose a rope length that allows handles to reach around armpit height when standing on the center.",
+        "Hold handles with elbows near the sides and wrists relaxed.",
+        "Turn the rope mainly with the wrists.",
+        "Make small low hops, landing softly on the balls of the feet.",
+        "Maintain an easy rhythm and pause if coordination or fatigue deteriorates.",
+        "Use simulated rope turns or marching as a low-impact modification."
+      ],
+      "muscles": {
+        "primary": [
+          "Calves",
+          "Soleus"
+        ],
+        "secondary": [
+          "Forearms",
+          "Shoulders"
+        ],
+        "supporting": [
+          "Core",
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "durationSeconds": 30,
+        "durationUnit": "seconds",
+        "restSeconds": 30
+      },
+      "aliases": [
+        "Skipping",
+        "Rope Skipping"
+      ]
+    },
+    {
+      "name": "Kettlebell Swing",
+      "slug": "kettlebell-swing",
+      "muscleGroup": "Full Body",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Kettlebell"
+      ],
+      "description": "A ballistic hip-hinge exercise that develops glute and hamstring power when performed with appropriate technique.",
+      "instructions": [
+        "Stand with feet slightly wider than hips and kettlebell in front.",
+        "Hinge at the hips, grip the handle and hike the bell between the thighs.",
+        "Drive hips forward powerfully to send the kettlebell to chest height; arms guide rather than lift it.",
+        "Allow the bell to swing back as hips hinge and knees soften.",
+        "Keep spine neutral and bell close to the body; do not squat the movement.",
+        "Learn the hip hinge first and use a light bell until technique is consistent."
+      ],
+      "muscles": {
+        "primary": [
+          "Gluteus maximus",
+          "Hamstrings"
+        ],
+        "secondary": [
+          "Erector spinae",
+          "Adductor magnus"
+        ],
+        "supporting": [
+          "Core",
+          "Forearm flexors",
+          "Latissimus dorsi"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "10–15",
+        "restSeconds": 90
+      },
+      "aliases": []
+    },
+    {
+      "name": "Battle Rope Alternating Waves",
+      "slug": "battle-rope-alternating-waves",
+      "muscleGroup": "Full Body",
+      "type": "HIIT",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Battle ropes",
+        "Anchor point"
+      ],
+      "description": "A vigorous conditioning drill using alternating arm waves to challenge the upper body and cardiovascular system.",
+      "instructions": [
+        "Stand facing the anchor with feet shoulder-width and knees softly bent.",
+        "Hold one rope end in each hand and brace the trunk.",
+        "Lift one arm while lowering the other to create alternating waves.",
+        "Use a steady rhythm from the shoulders and arms while keeping torso stable.",
+        "Continue for the planned interval, then set ropes down safely."
+      ],
+      "muscles": {
+        "primary": [
+          "Shoulders",
+          "Forearms"
+        ],
+        "secondary": [
+          "Biceps",
+          "Triceps"
+        ],
+        "supporting": [
+          "Core",
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 4,
+        "durationSeconds": 20,
+        "durationUnit": "seconds",
+        "restSeconds": 40
+      },
+      "aliases": []
+    },
+    {
+      "name": "Treadmill Brisk Walk",
+      "slug": "treadmill-brisk-walk",
+      "muscleGroup": "Full Body",
+      "type": "Cardio",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Treadmill"
+      ],
+      "description": "A low-impact steady-state cardio activity that supports aerobic conditioning.",
+      "instructions": [
+        "Step onto the treadmill when the belt is stopped and attach the safety clip if available.",
+        "Start at a comfortable pace and gradually increase to a brisk walk.",
+        "Walk upright with natural arm swing and eyes forward.",
+        "Avoid holding the handrails continuously unless needed for balance.",
+        "Reduce speed gradually before stopping."
+      ],
+      "muscles": {
+        "primary": [
+          "Lower-limb muscles – general"
+        ],
+        "secondary": [
+          "Gluteals",
+          "Calves"
+        ],
+        "supporting": [
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 1,
+        "durationSeconds": 20,
+        "durationUnit": "minutes",
+        "restSeconds": 0
+      },
+      "aliases": []
+    },
+    {
+      "name": "Stationary Cycling",
+      "slug": "stationary-cycling",
+      "muscleGroup": "Full Body",
+      "type": "Cardio",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Stationary bicycle"
+      ],
+      "description": "A low-impact aerobic activity that develops cardiovascular endurance and lower-body work capacity.",
+      "instructions": [
+        "Adjust seat height so the knee remains slightly bent at the bottom of the pedal stroke.",
+        "Place feet securely on pedals and begin at an easy resistance.",
+        "Pedal smoothly with knees tracking forward, not collapsing inward.",
+        "Maintain an upright or slightly hinged posture with relaxed shoulders.",
+        "Increase resistance or cadence gradually according to fitness level.",
+        "Cool down by reducing pace before stopping."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Hamstrings",
+          "Calves"
+        ],
+        "supporting": [
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 1,
+        "durationSeconds": 20,
+        "durationUnit": "minutes",
+        "restSeconds": 0
+      },
+      "aliases": []
+    },
+    {
+      "name": "Elliptical Trainer",
+      "slug": "elliptical-trainer",
+      "muscleGroup": "Full Body",
+      "type": "Cardio",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Elliptical machine"
+      ],
+      "description": "A low-impact aerobic exercise using a continuous stepping motion.",
+      "instructions": [
+        "Step onto the machine and hold the stationary or moving handles as appropriate.",
+        "Select a low resistance and begin moving smoothly.",
+        "Keep torso upright, knees aligned with feet and shoulders relaxed.",
+        "Use a comfortable stride without locking knees.",
+        "Increase resistance or duration gradually and reduce pace to cool down."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus",
+          "Calves"
+        ],
+        "secondary": [
+          "Hamstrings"
+        ],
+        "supporting": [
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 1,
+        "durationSeconds": 20,
+        "durationUnit": "minutes",
+        "restSeconds": 0
+      },
+      "aliases": []
+    },
+    {
+      "name": "Rowing Machine",
+      "slug": "rowing-machine",
+      "muscleGroup": "Full Body",
+      "type": "Cardio",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Indoor rowing ergometer"
+      ],
+      "description": "A full-body cyclical cardio exercise that coordinates leg drive, trunk swing and arm pull.",
+      "instructions": [
+        "Adjust foot straps so feet are secure and sit tall at the catch with shins near vertical.",
+        "Drive through the legs first, then swing torso slightly back and pull handle toward lower ribs.",
+        "Recover by extending arms, hinging torso forward and bending knees.",
+        "Keep movements smooth and in the sequence legs–body–arms, then arms–body–legs.",
+        "Use a moderate stroke rate and avoid rounding the back."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Latissimus dorsi",
+          "Hamstrings",
+          "Biceps"
+        ],
+        "supporting": [
+          "Erector spinae",
+          "Core",
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 1,
+        "durationSeconds": 15,
+        "durationUnit": "minutes",
+        "restSeconds": 0
+      },
+      "aliases": []
+    },
+    {
+      "name": "Jogging",
+      "slug": "jogging",
+      "muscleGroup": "Full Body",
+      "type": "Cardio",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Running shoes"
+      ],
+      "description": "A steady aerobic locomotion activity that develops cardiovascular endurance.",
+      "instructions": [
+        "Begin with a few minutes of easy walking.",
+        "Jog at a pace that allows controlled breathing and relaxed conversation.",
+        "Keep posture tall, shoulders relaxed and stride comfortable.",
+        "Land softly with feet near the body rather than reaching far ahead.",
+        "Gradually reduce pace to walk for cooldown."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Hamstrings",
+          "Gluteals",
+          "Calves"
+        ],
+        "secondary": [
+          "Hip flexors"
+        ],
+        "supporting": [
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 1,
+        "durationSeconds": 20,
+        "durationUnit": "minutes",
+        "restSeconds": 0
+      },
+      "aliases": []
+    },
+    {
+      "name": "Stair Climber",
+      "slug": "stair-climber",
+      "muscleGroup": "Full Body",
+      "type": "Cardio",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Stair climber machine"
+      ],
+      "description": "A continuous stepping cardio exercise that challenges the lower body and cardiovascular system.",
+      "instructions": [
+        "Step onto the machine while it is stopped and hold rails for balance.",
+        "Start at a slow pace and place each foot securely on the step.",
+        "Stand tall and step through the full foot without hanging on the rails.",
+        "Maintain knees tracking in line with toes.",
+        "Reduce speed gradually before stepping off."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus",
+          "Calves"
+        ],
+        "secondary": [
+          "Hamstrings"
+        ],
+        "supporting": [
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 1,
+        "durationSeconds": 10,
+        "durationUnit": "minutes",
+        "restSeconds": 0
+      },
+      "aliases": []
+    },
+    {
+      "name": "Doorway Chest Stretch",
+      "slug": "doorway-chest-stretch",
+      "muscleGroup": "Chest",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Doorway"
+      ],
+      "description": "A static chest stretch that gently lengthens the pectoral muscles.",
+      "instructions": [
+        "Stand in a doorway and place one forearm against the frame with elbow around shoulder height.",
+        "Step the same-side foot forward and gently turn the chest away until a mild stretch is felt across the chest.",
+        "Keep shoulder down and avoid forcing the arm behind the body.",
+        "Hold while breathing calmly, then release and switch sides.",
+        "Stop if there is shoulder pain, tingling or numbness."
+      ],
+      "muscles": {
+        "primary": [
+          "Pectoralis major"
+        ],
+        "secondary": [
+          "Pectoralis minor",
+          "Anterior deltoid"
+        ],
+        "supporting": [
+          "Shoulder stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 20,
+        "durationUnit": "seconds each side",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Cross-Body Shoulder Stretch",
+      "slug": "cross-body-shoulder-stretch",
+      "muscleGroup": "Shoulders",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "None"
+      ],
+      "description": "A gentle static stretch for the posterior shoulder.",
+      "instructions": [
+        "Stand or sit tall and bring one arm across the chest.",
+        "Use the opposite hand to guide the arm closer to the body above the elbow.",
+        "Keep shoulder relaxed and torso facing forward.",
+        "Hold a mild stretch at the back of the shoulder without twisting.",
+        "Release and repeat on the other side."
+      ],
+      "muscles": {
+        "primary": [
+          "Posterior deltoid"
+        ],
+        "secondary": [
+          "Infraspinatus",
+          "Teres minor"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 20,
+        "durationUnit": "seconds each side",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Overhead Triceps Stretch",
+      "slug": "overhead-triceps-stretch",
+      "muscleGroup": "Arms",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "None"
+      ],
+      "description": "A static stretch that targets the triceps, especially the long head.",
+      "instructions": [
+        "Raise one arm overhead and bend the elbow so the hand moves behind the head.",
+        "Use the opposite hand to gently guide the elbow backward.",
+        "Keep ribs down and avoid arching the lower back.",
+        "Hold a comfortable stretch along the back of the upper arm.",
+        "Release and switch sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Triceps brachii – long head"
+        ],
+        "secondary": [],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 20,
+        "durationUnit": "seconds each side",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Standing Biceps Wall Stretch",
+      "slug": "standing-biceps-wall-stretch",
+      "muscleGroup": "Arms",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Wall"
+      ],
+      "description": "A gentle shoulder-extension position that stretches the biceps and front of the shoulder.",
+      "instructions": [
+        "Stand beside a wall and place one palm or forearm against it slightly behind the body.",
+        "Keep elbow straight but not locked and shoulder relaxed.",
+        "Gently rotate the torso away until a mild stretch is felt in the front of the arm or shoulder.",
+        "Do not force the shoulder into a painful range.",
+        "Release and switch sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Biceps brachii"
+        ],
+        "secondary": [
+          "Anterior deltoid",
+          "Pectoralis major"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 15,
+        "durationUnit": "seconds each side",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Overhead Lat Stretch",
+      "slug": "overhead-lat-stretch",
+      "muscleGroup": "Back",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Wall or stable support optional"
+      ],
+      "description": "A side-reaching stretch that gently lengthens the latissimus dorsi and side body.",
+      "instructions": [
+        "Stand tall and raise one arm overhead.",
+        "Hold a stable support if needed and gently reach upward.",
+        "Lean the torso slightly away from the raised arm without twisting or collapsing.",
+        "Breathe into the side ribs and hold a comfortable stretch.",
+        "Return to center and switch sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Latissimus dorsi"
+        ],
+        "secondary": [
+          "Teres major",
+          "Obliques"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 20,
+        "durationUnit": "seconds each side",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Child's Pose",
+      "slug": "child-s-pose",
+      "muscleGroup": "Back",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Exercise mat"
+      ],
+      "description": "A resting floor stretch that gently opens the hips, back and shoulders.",
+      "instructions": [
+        "Start on hands and knees on a mat.",
+        "Move hips back toward heels while reaching arms forward.",
+        "Rest forehead on the mat or a support if comfortable.",
+        "Breathe steadily and allow the back to relax without forcing the hips down.",
+        "Walk hands back and return to kneeling."
+      ],
+      "muscles": {
+        "primary": [
+          "Latissimus dorsi",
+          "Erector spinae – gentle lengthening"
+        ],
+        "secondary": [
+          "Gluteals",
+          "Shoulder muscles"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 30,
+        "durationUnit": "seconds",
+        "restSeconds": 15
+      },
+      "aliases": [
+        "Child Pose",
+        "Balasana"
+      ]
+    },
+    {
+      "name": "Cat-Cow Mobility",
+      "slug": "cat-cow-mobility",
+      "muscleGroup": "Back",
+      "type": "Mobility",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Exercise mat"
+      ],
+      "description": "A gentle spinal mobility sequence that alternates controlled spinal flexion and extension.",
+      "instructions": [
+        "Start on hands and knees with hands under shoulders and knees under hips.",
+        "Exhale and gently round the spine, drawing the abdomen inward.",
+        "Inhale and slowly tilt pelvis and lift chest into a comfortable extension without forcing the neck.",
+        "Move smoothly between positions, coordinating motion with breathing.",
+        "Keep the range comfortable and pain-free."
+      ],
+      "muscles": {
+        "primary": [
+          "Spinal erectors",
+          "Abdominal muscles – movement control"
+        ],
+        "secondary": [
+          "Multifidus"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "reps": "8–10 cycles",
+        "restSeconds": 15
+      },
+      "aliases": [
+        "Cat Cow",
+        "Cat-Cow Stretch"
+      ]
+    },
+    {
+      "name": "Cobra Stretch",
+      "slug": "cobra-stretch",
+      "muscleGroup": "Core",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Exercise mat"
+      ],
+      "description": "A prone extension stretch that gently opens the front of the trunk; it should remain comfortable for the lower back.",
+      "instructions": [
+        "Lie face down with hands under or slightly ahead of shoulders.",
+        "Keep pelvis and legs relaxed on the mat.",
+        "Press gently through hands to lift the chest, using only a comfortable range.",
+        "Keep shoulders away from ears and avoid forcing the lower back.",
+        "Hold briefly while breathing, then lower slowly."
+      ],
+      "muscles": {
+        "primary": [
+          "Rectus abdominis – gentle lengthening"
+        ],
+        "secondary": [
+          "Hip flexors"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 15,
+        "durationUnit": "seconds",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Kneeling Hip Flexor Stretch",
+      "slug": "kneeling-hip-flexor-stretch",
+      "muscleGroup": "Legs",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Exercise mat"
+      ],
+      "description": "A half-kneeling stretch that targets the hip flexors of the rear leg.",
+      "instructions": [
+        "Kneel with one knee on a padded surface and the other foot forward.",
+        "Tuck the pelvis slightly and brace the abdomen.",
+        "Shift hips forward gently while keeping torso upright.",
+        "Stop when a stretch is felt at the front of the rear hip; do not arch the lower back.",
+        "Hold, then switch sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Iliopsoas"
+        ],
+        "secondary": [
+          "Rectus femoris"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 20,
+        "durationUnit": "seconds each side",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Standing Quadriceps Stretch",
+      "slug": "standing-quadriceps-stretch",
+      "muscleGroup": "Legs",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Wall or support optional"
+      ],
+      "description": "A standing stretch for the front thigh muscles.",
+      "instructions": [
+        "Stand tall and hold a wall for balance if needed.",
+        "Bend one knee and bring heel gently toward the glute.",
+        "Hold the ankle or foot without twisting the knee.",
+        "Keep knees close and pelvis neutral; avoid arching the lower back.",
+        "Hold a mild stretch and switch sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps"
+        ],
+        "secondary": [
+          "Rectus femoris"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 20,
+        "durationUnit": "seconds each side",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Supine Hamstring Stretch",
+      "slug": "supine-hamstring-stretch",
+      "muscleGroup": "Legs",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Exercise mat"
+      ],
+      "description": "A lying hamstring stretch that allows the leg to be supported while maintaining a relaxed spine.",
+      "instructions": [
+        "Lie on your back with both legs extended.",
+        "Lift one leg and hold behind the thigh or use a strap around the foot.",
+        "Gently straighten the knee until a comfortable stretch is felt at the back of the thigh.",
+        "Keep the opposite leg relaxed and pelvis steady.",
+        "Hold, lower slowly and switch sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Hamstrings"
+        ],
+        "secondary": [
+          "Gastrocnemius"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 20,
+        "durationUnit": "seconds each side",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Butterfly Groin Stretch",
+      "slug": "butterfly-groin-stretch",
+      "muscleGroup": "Legs",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Exercise mat"
+      ],
+      "description": "A seated stretch for the hip adductors and inner thighs.",
+      "instructions": [
+        "Sit upright and bring soles of the feet together.",
+        "Hold ankles or feet and allow knees to fall outward.",
+        "Sit tall and gently hinge forward only if comfortable.",
+        "Do not push knees down forcefully.",
+        "Hold while breathing, then release."
+      ],
+      "muscles": {
+        "primary": [
+          "Hip adductors"
+        ],
+        "secondary": [],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 30,
+        "durationUnit": "seconds",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Figure-Four Glute Stretch",
+      "slug": "figure-four-glute-stretch",
+      "muscleGroup": "Legs",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Exercise mat"
+      ],
+      "description": "A supine hip stretch that targets the gluteal and deep external-rotator muscles.",
+      "instructions": [
+        "Lie on your back with knees bent and feet on the floor.",
+        "Cross one ankle over the opposite thigh just above the knee.",
+        "Reach through and hold behind the supporting thigh.",
+        "Gently draw the thigh toward the chest while keeping head and shoulders relaxed.",
+        "Hold a mild stretch and switch sides."
+      ],
+      "muscles": {
+        "primary": [
+          "Gluteus maximus",
+          "Piriformis"
+        ],
+        "secondary": [
+          "Deep hip external rotators"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 20,
+        "durationUnit": "seconds each side",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Standing Calf Wall Stretch",
+      "slug": "standing-calf-wall-stretch",
+      "muscleGroup": "Legs",
+      "type": "Stretching",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Wall"
+      ],
+      "description": "A wall-supported stretch for the calf muscles.",
+      "instructions": [
+        "Face a wall and place both hands against it.",
+        "Step one leg back with heel grounded and toes pointing forward.",
+        "Bend the front knee and keep rear knee straight for a gastrocnemius bias.",
+        "Lean toward the wall until a mild stretch is felt in the rear calf.",
+        "Hold, then switch sides; a bent rear knee can emphasize the soleus."
+      ],
+      "muscles": {
+        "primary": [
+          "Gastrocnemius"
+        ],
+        "secondary": [
+          "Soleus"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "durationSeconds": 20,
+        "durationUnit": "seconds each side",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "Ankle Dorsiflexion Rock",
+      "slug": "ankle-dorsiflexion-rock",
+      "muscleGroup": "Legs",
+      "type": "Mobility",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Wall optional"
+      ],
+      "description": "A controlled ankle mobility drill that practices forward knee travel while keeping the heel grounded.",
+      "instructions": [
+        "Stand in a staggered stance facing a wall, with the front foot flat.",
+        "Drive the front knee gently toward the wall in line with the second or third toe.",
+        "Keep heel down and arch controlled.",
+        "Move back and forth within a comfortable range without forcing the joint.",
+        "Repeat, then switch ankles."
+      ],
+      "muscles": {
+        "primary": [
+          "Soleus – mobility demand"
+        ],
+        "secondary": [
+          "Gastrocnemius"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "reps": "10 each side",
+        "restSeconds": 15
+      },
+      "aliases": []
+    },
+    {
+      "name": "World's Greatest Stretch",
+      "slug": "world-s-greatest-stretch",
+      "muscleGroup": "Full Body",
+      "type": "Mobility",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Exercise mat optional"
+      ],
+      "description": "A dynamic mobility sequence combining a lunge, hip opening and thoracic rotation.",
+      "instructions": [
+        "Step into a long lunge with one foot forward and place the opposite hand on the floor inside the front foot.",
+        "Keep the front knee aligned with toes and back leg long or softly bent.",
+        "Rotate the chest and reach the same-side arm toward the ceiling.",
+        "Return the hand to the floor, then gently shift hips back to stretch the front hamstring if comfortable.",
+        "Step back and repeat on the other side with smooth, controlled movement."
+      ],
+      "muscles": {
+        "primary": [
+          "Hip flexors",
+          "Hamstrings",
+          "Thoracic rotators"
+        ],
+        "secondary": [
+          "Gluteals",
+          "Adductors"
+        ],
+        "supporting": [
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 1,
+        "reps": "4–6 each side",
+        "restSeconds": 0
+      },
+      "aliases": [
+        "Worlds Greatest Stretch"
+      ]
+    },
+    {
+      "name": "Arm Circles",
+      "slug": "arm-circles",
+      "muscleGroup": "Shoulders",
+      "type": "Mobility",
+      "difficulty": "Beginner",
+      "equipment": [
+        "None"
+      ],
+      "description": "A dynamic shoulder warm-up that moves the arms through progressively larger circles.",
+      "instructions": [
+        "Stand tall with arms extended out to the sides or elbows softly bent.",
+        "Make small controlled circles forward.",
+        "Gradually increase circle size without shrugging or arching the back.",
+        "Reverse direction after the planned repetitions.",
+        "Keep movements smooth and pain-free."
+      ],
+      "muscles": {
+        "primary": [
+          "Deltoids"
+        ],
+        "secondary": [
+          "Rotator cuff",
+          "Trapezius"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 1,
+        "reps": "10–15 each direction",
+        "restSeconds": 0
+      },
+      "aliases": []
+    },
+    {
+      "name": "Leg Swings",
+      "slug": "leg-swings",
+      "muscleGroup": "Legs",
+      "type": "Mobility",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Wall or stable support"
+      ],
+      "description": "A dynamic hip mobility drill that prepares the hips for movement.",
+      "instructions": [
+        "Stand beside a stable support and hold it lightly.",
+        "Swing one leg forward and backward in a controlled arc while keeping torso upright.",
+        "Keep movement from the hip and avoid arching the lower back.",
+        "Complete repetitions, then turn sideways and swing the leg gently across the body if appropriate.",
+        "Switch legs and keep range comfortable."
+      ],
+      "muscles": {
+        "primary": [
+          "Hip flexors",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Hamstrings",
+          "Adductors"
+        ],
+        "supporting": []
+      },
+      "defaultPrescription": {
+        "sets": 1,
+        "reps": "10–12 each direction per leg",
+        "restSeconds": 0
+      },
+      "aliases": []
+    },
+    {
+      "name": "Inchworm Walkout",
+      "slug": "inchworm-walkout",
+      "muscleGroup": "Full Body",
+      "type": "Mobility",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A dynamic warm-up that combines a forward fold and plank walkout to mobilize the posterior chain and shoulders.",
+      "instructions": [
+        "Stand tall with feet hip-width apart.",
+        "Hinge at hips and bend knees as needed to place hands on the floor.",
+        "Walk hands forward to a high plank while keeping core braced.",
+        "Pause briefly without letting hips sag.",
+        "Walk hands back toward feet and stand by extending hips and knees smoothly."
+      ],
+      "muscles": {
+        "primary": [
+          "Core",
+          "Shoulders"
+        ],
+        "secondary": [
+          "Hamstrings – dynamic lengthening",
+          "Calves"
+        ],
+        "supporting": [
+          "Glutes"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 1,
+        "reps": "5–8",
+        "restSeconds": 0
+      },
+      "aliases": []
+    },
+    {
+      "name": "Pike Push-Up",
+      "slug": "pike-push-up",
+      "muscleGroup": "Shoulders",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A bodyweight vertical pressing variation that emphasizes the shoulders and triceps.",
+      "instructions": [
+        "Start in a downward-dog or inverted-V position with hands slightly wider than shoulders.",
+        "Keep hips raised and knees softly bent as needed.",
+        "Bend elbows to lower the head toward the floor just ahead of the hands.",
+        "Press through the hands to return, keeping neck neutral.",
+        "Reduce range or elevate hands to modify."
+      ],
+      "muscles": {
+        "primary": [
+          "Anterior deltoid",
+          "Lateral deltoid"
+        ],
+        "secondary": [
+          "Triceps brachii"
+        ],
+        "supporting": [
+          "Upper trapezius",
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "6–10",
+        "restSeconds": 60
+      },
+      "aliases": []
+    },
+    {
+      "name": "Dips (Parallel Bars)",
+      "slug": "dips-parallel-bars",
+      "muscleGroup": "Arms",
+      "type": "Strength",
+      "difficulty": "Advanced",
+      "equipment": [
+        "Parallel dip bars"
+      ],
+      "description": "A bodyweight compound press that trains the triceps and chest; shoulder range should remain pain-free.",
+      "instructions": [
+        "Grip stable parallel bars and support body with elbows extended comfortably.",
+        "Keep shoulders down and torso slightly forward for more chest emphasis, or more upright for triceps emphasis.",
+        "Bend elbows and lower only to a comfortable depth without shoulder discomfort.",
+        "Press through hands to return to the top without swinging.",
+        "Use an assisted machine or foot support if needed."
+      ],
+      "muscles": {
+        "primary": [
+          "Triceps brachii"
+        ],
+        "secondary": [
+          "Pectoralis major",
+          "Anterior deltoid"
+        ],
+        "supporting": [
+          "Core",
+          "Forearm flexors"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "5–10",
+        "restSeconds": 90
+      },
+      "aliases": []
+    },
+    {
+      "name": "Box Jump",
+      "slug": "box-jump",
+      "muscleGroup": "Legs",
+      "type": "Plyometrics",
+      "difficulty": "Advanced",
+      "equipment": [
+        "Plyometric box"
+      ],
+      "description": "An explosive jump onto a stable box that develops lower-body power and landing control.",
+      "instructions": [
+        "Choose a box height that allows a safe, controlled landing.",
+        "Stand facing the box with feet about hip-width.",
+        "Bend hips and knees slightly and swing arms to jump onto the box.",
+        "Land softly with both feet fully on the box and knees aligned with toes.",
+        "Stand fully, then step down one foot at a time; do not jump down.",
+        "Stop if landing quality declines."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus",
+          "Calves"
+        ],
+        "secondary": [
+          "Hamstrings"
+        ],
+        "supporting": [
+          "Core"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "reps": "3–5",
+        "restSeconds": 90
+      },
+      "aliases": []
+    },
+    {
+      "name": "Jumping Lunge",
+      "slug": "jumping-lunge",
+      "muscleGroup": "Legs",
+      "type": "Plyometrics",
+      "difficulty": "Advanced",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "An explosive lunge switch that develops unilateral leg power but requires good landing control.",
+      "instructions": [
+        "Start in a split-lunge stance with torso upright and knees comfortably bent.",
+        "Lower slightly, then jump and switch leg positions in the air.",
+        "Land softly in a lunge with front knee tracking over toes.",
+        "Absorb impact through hips and knees before the next repetition.",
+        "Use reverse lunges instead if balance or joint comfort is limited."
+      ],
+      "muscles": {
+        "primary": [
+          "Quadriceps",
+          "Gluteus maximus"
+        ],
+        "secondary": [
+          "Hamstrings",
+          "Calves"
+        ],
+        "supporting": [
+          "Core",
+          "Ankle stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 2,
+        "reps": "5–8 each side",
+        "restSeconds": 90
+      },
+      "aliases": []
+    },
+    {
+      "name": "Butt Kicks",
+      "slug": "butt-kicks",
+      "muscleGroup": "Full Body",
+      "type": "HIIT",
+      "difficulty": "Beginner",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A running drill that increases cadence and gently warms the hamstrings and cardiovascular system.",
+      "instructions": [
+        "Stand tall with feet hip-width and arms relaxed.",
+        "Jog in place, bringing heels toward the glutes alternately.",
+        "Keep knees pointing down and torso upright.",
+        "Land lightly and maintain a comfortable rhythm.",
+        "Slow to a march if impact or coordination is difficult."
+      ],
+      "muscles": {
+        "primary": [
+          "Hamstrings",
+          "Calves"
+        ],
+        "secondary": [
+          "Quadriceps"
+        ],
+        "supporting": [
+          "Cardiorespiratory system"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "durationSeconds": 20,
+        "durationUnit": "seconds",
+        "restSeconds": 30
+      },
+      "aliases": []
+    },
+    {
+      "name": "Bear Crawl",
+      "slug": "bear-crawl",
+      "muscleGroup": "Full Body",
+      "type": "Strength",
+      "difficulty": "Intermediate",
+      "equipment": [
+        "Bodyweight"
+      ],
+      "description": "A locomotion drill that challenges shoulder stability, core control and coordination.",
+      "instructions": [
+        "Start on hands and knees, then lift knees a few centimeters from the floor.",
+        "Keep back level and core braced.",
+        "Move opposite hand and foot forward together in small steps.",
+        "Keep hips low and stable without rocking side to side.",
+        "Crawl for the planned distance, then reverse or rest."
+      ],
+      "muscles": {
+        "primary": [
+          "Core",
+          "Shoulders"
+        ],
+        "secondary": [
+          "Quadriceps",
+          "Gluteals"
+        ],
+        "supporting": [
+          "Triceps",
+          "Hip stabilizers"
+        ]
+      },
+      "defaultPrescription": {
+        "sets": 3,
+        "durationSeconds": 20,
+        "durationUnit": "seconds",
+        "restSeconds": 40
+      },
+      "aliases": []
+    }
+  ],
+  "importRules": {
+    "duplicateHandling": "Match normalized exercise name and slug first, then aliases and approved known synonyms. If a match exists, SKIP it and do not overwrite any existing field, media mapping, ID, status or relationship.",
+    "ambiguousMatches": "Do not merge automatically when two existing records could match. Report for manual review.",
+    "safeDefaults": "Do not automatically publish new records or attach generated videos. New records should be active/draft according to existing application conventions and require admin review before media publication.",
+    "prescription": "Default prescriptions are educational starting suggestions only. Do not force them into AI workout plans; allow user goal, training level, equipment and safety constraints to determine actual programming."
+  }
+}

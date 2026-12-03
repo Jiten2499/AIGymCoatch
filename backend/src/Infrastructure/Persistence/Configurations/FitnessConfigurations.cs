@@ -15,6 +15,7 @@ public sealed class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
         builder.Property(entity => entity.Description).HasMaxLength(1000);
         builder.Property(entity => entity.Instructions).HasMaxLength(2000);
         builder.Property(entity => entity.MuscleGroup).HasConversion<string>().HasMaxLength(32);
+        builder.Property(entity => entity.Slug).HasMaxLength(200);
         builder.Property(entity => entity.Equipment).HasMaxLength(100);
         builder.Property(entity => entity.ExerciseType).HasConversion<string>().HasMaxLength(32);
         builder.Property(entity => entity.Difficulty).HasConversion<string>().HasMaxLength(32);

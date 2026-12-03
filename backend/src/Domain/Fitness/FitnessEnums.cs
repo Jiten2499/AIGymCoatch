@@ -53,6 +53,7 @@ public enum MuscleGroup
     FullBody = 9,
     Cardio = 10,
     Mobility = 11,
+    Arms = 12,
 }
 
 public enum ExerciseType
@@ -62,6 +63,15 @@ public enum ExerciseType
     Mobility = 3,
     Stretching = 4,
     Bodyweight = 5,
+    HIIT = 6,
+    Plyometrics = 7,
+}
+
+public enum ExerciseMuscleRole
+{
+    Primary = 1,
+    Secondary = 2,
+    Supporting = 3,
 }
 
 public enum WorkoutDifficulty

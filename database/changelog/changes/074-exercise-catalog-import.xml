@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0094" author="lifefit-architecture">
+        <comment>Ticket: LF-0094. Common exercise library import. Adds the Arms muscle group and the HIIT and Plyometrics exercise types, a stable system Slug, optional aliases, structured muscle targets, and optional default prescriptions. Existing rows are never changed. Index review: PK on each new table; FK_ExerciseAliases_Exercises, FK_ExerciseMuscleTargets_Exercises, and FK_ExerciseDefaultPrescriptions_Exercises are served by the leading ExerciseId column of their unique indexes; UX_Exercises_SystemSlug enforces one live system slug and backs the importer slug match; UX_ExerciseAliases_ExerciseId_NormalizedAlias stops duplicate aliases per exercise; UX_ExerciseMuscleTargets_ExerciseId_Role_MuscleName stops duplicate muscle rows; UX_ExerciseDefaultPrescriptions_ExerciseId allows one live default per exercise. Performance note: all new indexes are filtered on DeletedAt IS NULL, the importer loads the catalogue once, and no existing index is rebuilt. Only the two CHECK constraints are replaced, which validates the existing exercise rows once.</comment>
+
+        <sql splitStatements="false"><![CDATA[
+            IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Exercises_MuscleGroup' AND parent_object_id = OBJECT_ID(N'app.Exercises'))
+                ALTER TABLE app.Exercises DROP CONSTRAINT CK_Exercises_MuscleGroup;
+            ALTER TABLE app.Exercises ADD CONSTRAINT CK_Exercises_MuscleGroup CHECK (MuscleGroup IN (N'Chest', N'Back', N'Shoulders', N'Biceps', N'Triceps', N'Arms', N'Legs', N'Glutes', N'Core', N'FullBody', N'Cardio', N'Mobility'));
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Exercises_Type' AND parent_object_id = OBJECT_ID(N'app.Exercises'))
+                ALTER TABLE app.Exercises DROP CONSTRAINT CK_Exercises_Type;
+            ALTER TABLE app.Exercises ADD CONSTRAINT CK_Exercises_Type CHECK (ExerciseType IN (N'Strength', N'Cardio', N'Mobility', N'Stretching', N'Bodyweight', N'HIIT', N'Plyometrics'));
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF COL_LENGTH(N'app.Exercises', N'Slug') IS NULL
+                ALTER TABLE app.Exercises ADD Slug NVARCHAR(200) NULL;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Exercises_SystemSlug' AND object_id = OBJECT_ID(N'app.Exercises'))
+                CREATE UNIQUE INDEX UX_Exercises_SystemSlug ON app.Exercises (Slug) WHERE TenantId IS NULL AND Slug IS NOT NULL AND DeletedAt IS NULL;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF OBJECT_ID(N'app.ExerciseAliases', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.ExerciseAliases
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    ExerciseId UNIQUEIDENTIFIER NOT NULL,
+                    Alias NVARCHAR(200) NOT NULL,
+                    NormalizedAlias NVARCHAR(200) NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_ExerciseAliases PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_ExerciseAliases_Exercises FOREIGN KEY (ExerciseId) REFERENCES app.Exercises (Id)
+                );
+            END;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_ExerciseAliases_ExerciseId_NormalizedAlias' AND object_id = OBJECT_ID(N'app.ExerciseAliases'))
+                CREATE UNIQUE INDEX UX_ExerciseAliases_ExerciseId_NormalizedAlias ON app.ExerciseAliases (ExerciseId, NormalizedAlias) WHERE DeletedAt IS NULL;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF OBJECT_ID(N'app.ExerciseMuscleTargets', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.ExerciseMuscleTargets
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    ExerciseId UNIQUEIDENTIFIER NOT NULL,
+                    Role NVARCHAR(16) NOT NULL,
+                    MuscleName NVARCHAR(100) NOT NULL,
+                    SortOrder INT NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_ExerciseMuscleTargets PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_ExerciseMuscleTargets_Exercises FOREIGN KEY (ExerciseId) REFERENCES app.Exercises (Id),
+                    CONSTRAINT CK_ExerciseMuscleTargets_Role CHECK (Role IN (N'Primary', N'Secondary', N'Supporting'))
+                );
+            END;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_ExerciseMuscleTargets_ExerciseId_Role_MuscleName' AND object_id = OBJECT_ID(N'app.ExerciseMuscleTargets'))
+                CREATE UNIQUE INDEX UX_ExerciseMuscleTargets_ExerciseId_Role_MuscleName ON app.ExerciseMuscleTargets (ExerciseId, Role, MuscleName) WHERE DeletedAt IS NULL;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF OBJECT_ID(N'app.ExerciseDefaultPrescriptions', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.ExerciseDefaultPrescriptions
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    ExerciseId UNIQUEIDENTIFIER NOT NULL,
+                    Sets INT NULL,
+                    Reps NVARCHAR(50) NULL,
+                    DurationSeconds INT NULL,
+                    DurationUnit NVARCHAR(50) NULL,
+                    RestSeconds INT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_ExerciseDefaultPrescriptions PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_ExerciseDefaultPrescriptions_Exercises FOREIGN KEY (ExerciseId) REFERENCES app.Exercises (Id),
+                    CONSTRAINT CK_ExerciseDefaultPrescriptions_Sets CHECK (Sets IS NULL OR Sets BETWEEN 1 AND 20),
+                    CONSTRAINT CK_ExerciseDefaultPrescriptions_DurationSeconds CHECK (DurationSeconds IS NULL OR DurationSeconds BETWEEN 1 AND 7200),
+                    CONSTRAINT CK_ExerciseDefaultPrescriptions_RestSeconds CHECK (RestSeconds IS NULL OR RestSeconds BETWEEN 0 AND 3600)
+                );
+            END;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_ExerciseDefaultPrescriptions_ExerciseId' AND object_id = OBJECT_ID(N'app.ExerciseDefaultPrescriptions'))
+                CREATE UNIQUE INDEX UX_ExerciseDefaultPrescriptions_ExerciseId ON app.ExerciseDefaultPrescriptions (ExerciseId) WHERE DeletedAt IS NULL;
+        ]]></sql>
+
+        <rollback>
+            <sql splitStatements="false">
+                DROP INDEX IF EXISTS UX_ExerciseDefaultPrescriptions_ExerciseId ON app.ExerciseDefaultPrescriptions;
+                DROP TABLE IF EXISTS app.ExerciseDefaultPrescriptions;
+                DROP INDEX IF EXISTS UX_ExerciseMuscleTargets_ExerciseId_Role_MuscleName ON app.ExerciseMuscleTargets;
+                DROP TABLE IF EXISTS app.ExerciseMuscleTargets;
+                DROP INDEX IF EXISTS UX_ExerciseAliases_ExerciseId_NormalizedAlias ON app.ExerciseAliases;
+                DROP TABLE IF EXISTS app.ExerciseAliases;
+                DROP INDEX IF EXISTS UX_Exercises_SystemSlug ON app.Exercises;
+                ALTER TABLE app.Exercises DROP COLUMN IF EXISTS Slug;
+                ALTER TABLE app.Exercises DROP CONSTRAINT IF EXISTS CK_Exercises_Type;
+                ALTER TABLE app.Exercises WITH NOCHECK ADD CONSTRAINT CK_Exercises_Type CHECK (ExerciseType IN (N'Strength', N'Cardio', N'Mobility', N'Stretching', N'Bodyweight'));
+                ALTER TABLE app.Exercises DROP CONSTRAINT IF EXISTS CK_Exercises_MuscleGroup;
+                ALTER TABLE app.Exercises WITH NOCHECK ADD CONSTRAINT CK_Exercises_MuscleGroup CHECK (MuscleGroup IN (N'Chest', N'Back', N'Shoulders', N'Biceps', N'Triceps', N'Legs', N'Glutes', N'Core', N'FullBody', N'Cardio', N'Mobility'));
+            </sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

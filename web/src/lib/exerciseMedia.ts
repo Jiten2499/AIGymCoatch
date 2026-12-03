@@ -16,6 +16,7 @@ export const muscleGroups = [
   "Shoulders",
   "Biceps",
   "Triceps",
+  "Arms",
   "Legs",
   "Glutes",
   "Core",
@@ -24,7 +25,7 @@ export const muscleGroups = [
   "Mobility",
 ] as const;
 
-export const exerciseTypes = ["Strength", "Cardio", "Mobility", "Stretching"] as const;
+export const exerciseTypes = ["Strength", "Cardio", "HIIT", "Plyometrics", "Mobility", "Stretching"] as const;
 export const difficulties = ["Beginner", "Intermediate", "Advanced"] as const;
 
 export type ExerciseDetail = {
@@ -74,6 +75,33 @@ export type CreateExerciseInput = {
   exerciseType: string;
   difficulty: string;
 };
+
+export type ExerciseMatchRef = { id: string | null; name: string; scope: "System" | "Custom" | "ThisImport" };
+
+export type ExerciseLibraryImportReport = {
+  dryRun: boolean;
+  source: string;
+  total: number;
+  inserted: { id: string | null; name: string; slug: string; muscleGroup: string; exerciseType: string }[];
+  skipped: { name: string; slug: string; matched: ExerciseMatchRef; matchedBy: string }[];
+  ambiguous: { name: string; slug: string; reason: string; candidates: ExerciseMatchRef[] }[];
+  invalid: { name: string; reason: string }[];
+  failed: { name: string; reason: string }[];
+  insertedCount: number;
+  skippedCount: number;
+  ambiguousCount: number;
+  invalidCount: number;
+  failedCount: number;
+};
+
+/** SuperAdmin only. Pass no file to use the seed packaged with the API. */
+export function importExerciseLibrary(file: File | null, dryRun: boolean) {
+  const body = new FormData();
+  if (file) {
+    body.append("file", file);
+  }
+  return api<ExerciseLibraryImportReport>(`/exercises/library/import?dryRun=${dryRun}`, { method: "POST", body });
+}
 
 export function listExercises(search: string, page: number, pageSize = 20) {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });

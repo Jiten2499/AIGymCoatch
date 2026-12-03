@@ -17,6 +17,7 @@ import {
 import { ExerciseCataloguePanel } from "./ExerciseCataloguePanel";
 import { ExerciseFormDialog } from "./ExerciseFormDialog";
 import { ExerciseMediaWorkspace } from "./ExerciseMediaWorkspace";
+import { ImportExerciseLibraryDialog } from "./ImportExerciseLibraryDialog";
 import { MediaUploadPanel } from "./MediaUploadPanel";
 
 const pageSize = 20;
@@ -30,6 +31,7 @@ export default function ExerciseMediaLibraryPage() {
   const [mediaFilter, setMediaFilter] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [formMode, setFormMode] = useState<"create" | "edit" | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -165,6 +167,7 @@ export default function ExerciseMediaLibraryPage() {
             selectedId={effectiveSelectedId}
             totalCount={catalogue.data?.totalCount ?? 0}
             onAdd={() => setFormMode("create")}
+            onImport={() => setImportOpen(true)}
             onMediaFilter={(value) => {
               setMediaFilter(value);
             }}
@@ -192,6 +195,15 @@ export default function ExerciseMediaLibraryPage() {
         <MediaUploadPanel exercise={selected.data ?? null} onUploaded={handleUploaded} />
       </div>
 
+      {importOpen ? (
+        <ImportExerciseLibraryDialog
+          onClose={() => setImportOpen(false)}
+          onImported={(report) => {
+            setNotice(`Exercise library import added ${report.insertedCount} exercises and skipped ${report.skippedCount} that already exist.`);
+            void client.invalidateQueries({ queryKey: ["exercises"] });
+          }}
+        />
+      ) : null}
       {formMode === "create" ? <ExerciseFormDialog onCancel={() => setFormMode(null)} onSaved={handleSaved} /> : null}
       {formMode === "edit" && selected.data ? (
         <ExerciseFormDialog exercise={selected.data} onCancel={() => setFormMode(null)} onSaved={handleSaved} />

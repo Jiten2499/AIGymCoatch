@@ -130,6 +130,8 @@ public static class DependencyInjection
         services.AddScoped<LifeFitAI.Application.Storage.ITenantStorageConnectionRepository, StorageRepository>();
         services.AddScoped<LifeFitAI.Application.Storage.IFileStorageService, LifeFitAI.Application.Storage.FileStorageService>();
         services.AddScoped<LifeFitAI.Application.Fitness.ExerciseMedia.IExerciseMediaRepository, ExerciseMediaRepository>();
+        services.AddScoped<LifeFitAI.Application.Fitness.ExerciseLibrary.IExerciseLibraryRepository, ExerciseLibraryRepository>();
+        services.AddSingleton<LifeFitAI.Application.Fitness.ExerciseLibrary.IExerciseLibrarySeedSource, PackagedExerciseLibrarySeed>();
         services.AddScoped<LifeFitAI.Application.Storage.IProgressPhotoArchive, LifeFitAI.Application.Storage.ProgressPhotoArchive>();
         services.AddScoped<IBusinessConfigRepository, BusinessConfigRepository>();
         services.AddScoped<IAttendanceRepository, AttendanceRepository>();

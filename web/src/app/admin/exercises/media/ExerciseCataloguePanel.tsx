@@ -1,7 +1,7 @@
 "use client";
 
 import type { ExerciseDetail, ExerciseMediaItem } from "../../../../lib/exerciseMedia";
-import { statusTone } from "../../../../lib/exerciseMedia";
+import { muscleGroups, statusTone } from "../../../../lib/exerciseMedia";
 
 export function ExerciseCataloguePanel({
   exercises,
@@ -21,6 +21,7 @@ export function ExerciseCataloguePanel({
   onSelect,
   onPage,
   onAdd,
+  onImport,
 }: {
   exercises: ExerciseDetail[];
   totalCount: number;
@@ -39,6 +40,7 @@ export function ExerciseCataloguePanel({
   onSelect: (id: string) => void;
   onPage: (page: number) => void;
   onAdd: () => void;
+  onImport: () => void;
 }) {
   const pages = Math.max(1, Math.ceil(totalCount / pageSize));
 
@@ -54,6 +56,9 @@ export function ExerciseCataloguePanel({
             + Add Exercise
           </button>
         </div>
+        <button className="mt-3 min-h-9 w-full rounded-full border border-line px-3 text-xs font-semibold text-muted hover:border-accent hover:text-accent" type="button" onClick={onImport}>
+          Import Exercise Library
+        </button>
         <input
           aria-label="Search exercises"
           className="field mt-4"
@@ -64,7 +69,7 @@ export function ExerciseCataloguePanel({
         <div className="mt-3 grid grid-cols-2 gap-2">
           <select aria-label="Filter muscle group" className="field" value={muscleFilter} onChange={(event) => onMuscleFilter(event.target.value)}>
             <option value="">All muscles</option>
-            {["Chest", "Back", "Shoulders", "Biceps", "Triceps", "Legs", "Glutes", "Core", "FullBody", "Cardio", "Mobility"].map((group) => (
+            {muscleGroups.map((group) => (
               <option key={group} value={group}>
                 {group}
               </option>

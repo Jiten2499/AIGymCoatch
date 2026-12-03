@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent } from '@testing-library/react-native';
-import { useNavigation } from '@react-navigation/native';
 import { ApiError } from '../../../services/api/problem';
 import { useSessionStore } from '../../../store/sessionStore';
 import { renderWithProviders } from '../../../test/render';
@@ -10,10 +9,10 @@ import { NutritionScreen } from './NutritionScreen';
 
 jest.mock('../api/nutrition.api', () => ({ getNutritionSummary: jest.fn(), listNutritionLogs: jest.fn() }));
 jest.mock('../../licensing/api/licenses.api', () => ({ listFeatureFlags: jest.fn() }));
+const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => {
   const actual = jest.requireActual<typeof import('@react-navigation/native')>('@react-navigation/native');
-  const navigate = jest.fn();
-  return { ...actual, useNavigation: () => ({ navigate }) };
+  return { ...actual, useNavigation: () => ({ navigate: mockNavigate }) };
 });
 
 const summary = { date: '2026-10-03', calories: 0, protein: 0, carbohydrates: 0, fat: 0, calorieTarget: 0, proteinTarget: 0, carbTarget: 0, fatTarget: 0 };
@@ -33,7 +32,7 @@ describe('NutritionScreen', () => {
     jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'NUTRITION', enabled: true }, { featureCode: 'AI_NUTRITION', enabled: true }]);
     jest.mocked(getNutritionSummary).mockResolvedValue(summary);
     jest.mocked(listNutritionLogs).mockResolvedValue(emptyPage);
-    (useNavigation().navigate as unknown as jest.Mock).mockClear();
+    mockNavigate.mockClear();
   });
 
   it('shows an empty day without invented targets', async () => {
@@ -49,9 +48,9 @@ describe('NutritionScreen', () => {
     expect(await view.findByText('Calories: 500 of 2,000')).toBeTruthy();
     expect(view.getByText('Breakfast · Oats')).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Log meal' }));
-    expect(useNavigation().navigate).toHaveBeenCalledWith('LogMeal');
+    expect(mockNavigate).toHaveBeenCalledWith('LogMeal');
     await fireEvent.press(view.getByRole('button', { name: 'Meal history' }));
-    expect(useNavigation().navigate).toHaveBeenCalledWith('NutritionHistory');
+    expect(mockNavigate).toHaveBeenCalledWith('NutritionHistory');
   });
 
   it('shows an error and retry', async () => {

@@ -223,3 +223,6 @@ databaseChangeLog:
       relativeToChangelogFile: true
 
 
+  - include:
+      file: changes/074-exercise-catalog-import.xml
+      relativeToChangelogFile: true

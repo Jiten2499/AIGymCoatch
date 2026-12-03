@@ -30,7 +30,25 @@ public sealed class Exercise : BaseEntity
 
     public bool IsActive { get; private set; }
 
+    public string? Slug { get; private set; }
+
     public bool IsSystem => TenantId is null;
+
+    public static Exercise CreateSystem(Guid id, string name, string? slug, string? description, string? instructions, MuscleGroup muscleGroup, string? equipment, ExerciseType exerciseType, WorkoutDifficulty difficulty) =>
+        new()
+        {
+            Id = id,
+            TenantId = null,
+            Name = name.Trim(),
+            Slug = string.IsNullOrWhiteSpace(slug) ? null : slug.Trim(),
+            Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
+            Instructions = string.IsNullOrWhiteSpace(instructions) ? null : instructions.Trim(),
+            MuscleGroup = muscleGroup,
+            Equipment = string.IsNullOrWhiteSpace(equipment) ? null : equipment.Trim(),
+            ExerciseType = exerciseType,
+            Difficulty = difficulty,
+            IsActive = true,
+        };
 
     public static Exercise CreateCustom(Guid id, Guid tenantId, string name, string? description, string? instructions, MuscleGroup muscleGroup, string? equipment, ExerciseType exerciseType, WorkoutDifficulty difficulty) =>
         new()

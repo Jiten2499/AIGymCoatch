@@ -1,5 +1,13 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["jest.setup.ts", "src/**/*.spec.ts", "src/**/*.spec.tsx"],
-  "exclude": ["node_modules"]
+  "compilerOptions": {
+    "types": ["jest"]
+  },
+  "include": [
+    "jest.setup.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/images.d.ts"
+  ],
+  "exclude": ["node_modules", "eas-archive-check2"]
 }

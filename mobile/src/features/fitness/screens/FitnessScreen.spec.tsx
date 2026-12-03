@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, waitFor } from '@testing-library/react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { AppStackParamList } from '../../../app/navigation/types';
 import { ApiError } from '../../../services/api/problem';
 import { useSessionStore } from '../../../store/sessionStore';
 import { renderWithProviders } from '../../../test/render';
@@ -12,6 +14,9 @@ jest.mock('../api/fitness.api', () => ({
   saveProfile: jest.fn(),
   createGoal: jest.fn(),
 }));
+
+const navigation = { navigate: jest.fn() } as unknown as NativeStackScreenProps<AppStackParamList, 'Fitness'>['navigation'];
+const route = { key: 'fitness', name: 'Fitness', params: undefined } as NativeStackScreenProps<AppStackParamList, 'Fitness'>['route'];
 
 describe('FitnessScreen', () => {
   beforeEach(() => {
@@ -52,7 +57,7 @@ describe('FitnessScreen', () => {
   });
 
   it('lets a new member save a profile and choose a goal', async () => {
-    const view = await renderWithProviders(<FitnessScreen />);
+    const view = await renderWithProviders(<FitnessScreen navigation={navigation} route={route} />);
     expect(await view.findByText('Complete your fitness profile to get personalized recommendations.')).toBeTruthy();
 
     fireEvent.press(view.getByTestId('goal-MuscleGain'));
@@ -74,14 +79,14 @@ describe('FitnessScreen', () => {
       title: 'One or more validation errors occurred.',
       errors: { Height: ['Height must be between 1 and 300'] },
     }));
-    const view = await renderWithProviders(<FitnessScreen />);
+    const view = await renderWithProviders(<FitnessScreen navigation={navigation} route={route} />);
     fireEvent.press(await view.findByText('Save'));
     expect(await view.findByText('Height must be between 1 and 300')).toBeTruthy();
     expect(view.queryByText('One or more validation errors occurred.')).toBeNull();
   });
 
   it('marks required goal fields and shows an invalid target on that field', async () => {
-    const view = await renderWithProviders(<FitnessScreen />);
+    const view = await renderWithProviders(<FitnessScreen navigation={navigation} route={route} />);
     expect(await view.findByLabelText('Primary goal, required')).toBeTruthy();
     expect(view.getByLabelText('Goal, required')).toBeTruthy();
     expect(view.getByLabelText('Training days each week, required')).toBeTruthy();
