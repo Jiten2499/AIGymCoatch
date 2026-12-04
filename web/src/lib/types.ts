@@ -149,7 +149,27 @@ export type EmailDeliveryLog = {
 
 export type EmailDeliveryPage = { items: EmailDeliveryLog[]; page: number; pageSize: number; totalCount: number };
 
-export type Plan = { id: string; code: string; name: string; status: string; appliesTo: string; baseCapacity: number };
+export type Plan = {
+  id: string;
+  code: string;
+  name: string;
+  status: string;
+  appliesTo: string;
+  baseCapacity: number;
+  description?: string | null;
+  sortOrder?: number;
+  showInGrowFit?: boolean;
+  enabledFeatures?: number;
+  purchaseType?: string;
+  highlightRecommended?: boolean;
+  badgeText?: string | null;
+  displayName?: string | null;
+  shortDescription?: string | null;
+  googlePlayProductId?: string | null;
+  googlePlayBasePlanId?: string | null;
+  validityDays?: number | null;
+  featureCodes?: string[];
+};
 
 export type PlanDetail = Plan & {
   description: string | null;
@@ -157,7 +177,7 @@ export type PlanDetail = Plan & {
   features: { featureCode: string; enabled: boolean }[];
 };
 
-export type FeatureRow = { code: string; name: string; category: string; scope: string; isActive: boolean };
+export type FeatureRow = { code: string; name: string; description?: string | null; category: string; scope: string; isActive: boolean };
 
 export type TenantLicense = {
   licenseId: string;

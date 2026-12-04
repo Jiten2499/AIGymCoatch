@@ -1,21 +1,27 @@
-import { useRoute, type RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dimensions, Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Dimensions, FlatList, Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
+import { MemberPhoto } from '../../../components/ui/MemberPhoto';
 import { AppText } from '../../../components/ui/AppText';
 import { errorText } from '../../../services/api/problem';
 import { useSessionStore } from '../../../store/sessionStore';
 import { composerBottomPadding } from '../composerInset';
 import { useChatMessages, useMarkChatRead, useSendChatAttachment, useSendChatMessage } from '../api/queries';
+import { ChatBubble } from '../components/ChatBubble';
+import { ChatComposer } from '../components/ChatComposer';
+import { ChatRoleBadge } from '../components/ChatRoleBadge';
 import { useChatRealtime } from '../realtime';
+import type { ChatMessageItem } from '../types';
 
 export function ChatThreadScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
+  const navigation = useNavigation();
   const route = useRoute<RouteProp<AppStackParamList, 'ChatThread'>>();
   const userId = useSessionStore((state) => state.user?.id);
   const messages = useChatMessages(route.params.conversationId);
@@ -26,8 +32,29 @@ export function ChatThreadScreen() {
   const [typing, setTyping] = useState<string | null>(null);
   const composerBottom = useComposerBottom(theme.spacing.md);
   useChatRealtime(route.params.conversationId, setTyping);
-  const items = [...(messages.data ?? [])].reverse();
-  const latestIncoming = [...items].reverse().find((item) => item.senderUserId !== userId);
+
+  const items = useMemo(() => [...(messages.data ?? [])].reverse(), [messages.data]);
+  const latestIncoming = useMemo(
+    () => [...items].reverse().find((item) => item.senderUserId !== userId),
+    [items, userId],
+  );
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerTitle: () => (
+        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10, maxWidth: 240 }}>
+          <MemberPhoto label={route.params.title} path={null} size={34} />
+          <View style={{ flexShrink: 1, gap: 2 }}>
+            <AppText numberOfLines={1} variant="label">{route.params.title}</AppText>
+            <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
+              <ChatRoleBadge role={route.params.role} />
+              {typing ? <AppText tone="muted" style={{ fontSize: 11 }}>{t('chat.typing')}</AppText> : null}
+            </View>
+          </View>
+        </View>
+      ),
+    });
+  }, [navigation, route.params.role, route.params.title, t, typing]);
 
   useEffect(() => {
     if (latestIncoming) {
@@ -36,40 +63,36 @@ export function ChatThreadScreen() {
   }, [latestIncoming?.id]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <View style={{ padding: theme.spacing.lg }}>
-        <AppText variant="title">{route.params.title}</AppText>
-        <AppText tone="muted">{route.params.role}</AppText>
-        {typing ? <AppText tone="muted">{t('chat.typing')}</AppText> : null}
-      </View>
-      <ScrollView contentContainerStyle={{ gap: theme.spacing.sm, padding: theme.spacing.lg }}>
-        {items.map((item) => {
-          const mine = item.senderUserId === userId;
-          return (
-            <View key={item.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', backgroundColor: mine ? theme.colors.accent : theme.colors.surface, borderRadius: theme.radius.md, maxWidth: '80%', padding: theme.spacing.md }}>
-              <AppText>{item.body}</AppText>
-              <AppText tone="muted">{new Date(item.createdAt).toLocaleTimeString()}{mine && item.isReadByOther ? ' · Read' : ''}</AppText>
-            </View>
-          );
-        })}
-      </ScrollView>
-      {send.isError || attach.isError ? <AppText tone="danger">{errorText(send.error ?? attach.error, t('common.offline'))}</AppText> : null}
-      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md, paddingBottom: composerBottom }}>
-        <Pressable accessibilityRole="button" onPress={() => void pickImage()} style={{ justifyContent: 'center', minHeight: theme.control.minTouch }}>
-          <AppText>{t('chat.attach')}</AppText>
-        </Pressable>
-        <TextInput
-          accessibilityLabel={t('chat.placeholder')}
-          onChangeText={setDraft}
-          placeholder={t('chat.placeholder')}
-          placeholderTextColor={theme.colors.muted}
-          style={{ borderColor: theme.colors.border, borderRadius: theme.radius.md, borderWidth: 1, color: theme.colors.text, flex: 1, minHeight: theme.control.minTouch, paddingHorizontal: theme.spacing.md }}
-          value={draft}
-        />
-        <Pressable accessibilityRole="button" onPress={() => { const body = draft.trim(); if (!body) return; setDraft(''); send.mutate(body); }} style={{ justifyContent: 'center', minHeight: theme.control.minTouch }}>
-          <AppText>{t('chat.send')}</AppText>
-        </Pressable>
-      </View>
+    <View style={{ backgroundColor: theme.colors.background, flex: 1 }}>
+      <FlatList
+        contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingVertical: 16 }}
+        data={items}
+        keyExtractor={(item) => item.id}
+        ListEmptyComponent={messages.isLoading ? <AppText tone="muted">{t('common.loading')}</AppText> : <AppText tone="muted">{t('chat.threadEmpty')}</AppText>}
+        renderItem={({ item }: { item: ChatMessageItem }) => (
+          <ChatBubble item={item} mine={item.senderUserId === userId} readLabel={t('chat.read')} />
+        )}
+      />
+      {send.isError || attach.isError ? (
+        <AppText style={{ paddingHorizontal: 16 }} tone="danger">
+          {errorText(send.error ?? attach.error, t('common.offline'))}
+        </AppText>
+      ) : null}
+      <ChatComposer
+        attachLabel={t('chat.attach')}
+        bottomInset={composerBottom}
+        onAttach={() => void pickImage()}
+        onChangeText={setDraft}
+        onSend={() => {
+          const body = draft.trim();
+          if (!body) return;
+          setDraft('');
+          send.mutate(body);
+        }}
+        placeholder={t('chat.placeholder')}
+        sendLabel={t('chat.send')}
+        value={draft}
+      />
     </View>
   );
 

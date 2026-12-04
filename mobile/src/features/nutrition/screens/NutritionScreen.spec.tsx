@@ -4,19 +4,48 @@ import { ApiError } from '../../../services/api/problem';
 import { useSessionStore } from '../../../store/sessionStore';
 import { renderWithProviders } from '../../../test/render';
 import { listFeatureFlags } from '../../licensing/api/licenses.api';
-import { getNutritionSummary, listNutritionLogs } from '../api/nutrition.api';
+import { getNutritionDashboard } from '../api/nutrition.api';
 import { NutritionScreen } from './NutritionScreen';
 
-jest.mock('../api/nutrition.api', () => ({ getNutritionSummary: jest.fn(), listNutritionLogs: jest.fn() }));
+jest.mock('../api/nutrition.api', () => ({ getNutritionDashboard: jest.fn() }));
 jest.mock('../../licensing/api/licenses.api', () => ({ listFeatureFlags: jest.fn() }));
+jest.mock('../../notifications/api/queries', () => ({
+  useNotificationSummary: () => ({ data: { unreadCount: 0 } }),
+}));
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => {
   const actual = jest.requireActual<typeof import('@react-navigation/native')>('@react-navigation/native');
-  return { ...actual, useNavigation: () => ({ navigate: mockNavigate }) };
+  return {
+    ...actual,
+    useNavigation: () => ({ navigate: mockNavigate, dispatch: jest.fn() }),
+  };
 });
 
-const summary = { date: '2026-10-03', calories: 0, protein: 0, carbohydrates: 0, fat: 0, calorieTarget: 0, proteinTarget: 0, carbTarget: 0, fatTarget: 0 };
-const emptyPage = { items: [], page: 1, pageSize: 20, totalCount: 0 };
+const emptyDashboard = {
+  date: '2026-10-03',
+  summary: {
+    date: '2026-10-03',
+    calories: 0,
+    protein: 0,
+    carbohydrates: 0,
+    fat: 0,
+    calorieTarget: 2000,
+    proteinTarget: 120,
+    carbTarget: 180,
+    fatTarget: 50,
+    caloriesRemaining: 2000,
+    caloriesExceeded: 0,
+    proteinRemaining: 120,
+    carbRemaining: 180,
+    fatRemaining: 50,
+    progressPercent: 0,
+  },
+  water: { consumedMl: 0, targetMl: 3000, remainingMl: 3000, entries: [] },
+  meals: [],
+  habits: [],
+  insights: [],
+  activePlan: null,
+};
 
 function signIn() {
   useSessionStore.setState({
@@ -30,31 +59,66 @@ describe('NutritionScreen', () => {
   beforeEach(() => {
     signIn();
     jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'NUTRITION', enabled: true }, { featureCode: 'AI_NUTRITION', enabled: true }]);
-    jest.mocked(getNutritionSummary).mockResolvedValue(summary);
-    jest.mocked(listNutritionLogs).mockResolvedValue(emptyPage);
+    jest.mocked(getNutritionDashboard).mockResolvedValue(emptyDashboard);
     mockNavigate.mockClear();
   });
 
-  it('shows an empty day without invented targets', async () => {
+  it('shows an empty day without invented meals', async () => {
     const view = await renderWithProviders(<NutritionScreen />);
     expect(await view.findByText('No meals logged for this day.')).toBeTruthy();
-    expect(view.getByText('No daily target is saved yet.')).toBeTruthy();
+    expect(view.getByText('Fuel your goals with the right nutrition.')).toBeTruthy();
   });
 
-  it('shows the server summary and opens logging and history', async () => {
-    jest.mocked(getNutritionSummary).mockResolvedValue({ ...summary, calories: 500, calorieTarget: 2000, protein: 30, proteinTarget: 120, carbohydrates: 40, carbTarget: 180, fat: 10, fatTarget: 50 });
-    jest.mocked(listNutritionLogs).mockResolvedValue({ items: [{ id: 'log-1', logDate: '2026-10-03', mealType: 'Breakfast', foodName: 'Oats', quantity: 1, unit: 'bowl', calories: 300, protein: 10, carbohydrates: 40, fat: 6 }], page: 1, pageSize: 20, totalCount: 1 });
+  it('shows the server summary and opens logging', async () => {
+    jest.mocked(getNutritionDashboard).mockResolvedValue({
+      ...emptyDashboard,
+      summary: {
+        ...emptyDashboard.summary,
+        calories: 500,
+        calorieTarget: 2000,
+        protein: 30,
+        proteinTarget: 120,
+        carbohydrates: 40,
+        carbTarget: 180,
+        fat: 10,
+        fatTarget: 50,
+        caloriesRemaining: 1500,
+        proteinRemaining: 90,
+        carbRemaining: 140,
+        fatRemaining: 40,
+        progressPercent: 25,
+      },
+      meals: [{
+        mealType: 'Breakfast',
+        loggedCalories: 300,
+        plannedCalories: null,
+        loggedItemCount: 1,
+        hasPlan: false,
+        logs: [{ id: 'log-1', logDate: '2026-10-03', mealType: 'Breakfast', foodName: 'Oats', quantity: 1, unit: 'bowl', calories: 300, protein: 10, carbohydrates: 40, fat: 6, source: 'QuickAdd', notes: null }],
+      }],
+      insights: [{ code: 'protein-remaining', message: 'You have 90 g of protein remaining.' }],
+    });
     const view = await renderWithProviders(<NutritionScreen />);
-    expect(await view.findByText('Calories: 500 of 2,000')).toBeTruthy();
-    expect(view.getByText('Breakfast · Oats')).toBeTruthy();
-    await fireEvent.press(view.getByRole('button', { name: 'Log meal' }));
-    expect(mockNavigate).toHaveBeenCalledWith('LogMeal');
-    await fireEvent.press(view.getByRole('button', { name: 'Meal history' }));
-    expect(mockNavigate).toHaveBeenCalledWith('NutritionHistory');
+    expect(await view.findByText('Oats')).toBeTruthy();
+    expect(await view.findByText(/protein remaining/i)).toBeTruthy();
+    await fireEvent.press(view.getByLabelText('Log Food'));
+    expect(mockNavigate).toHaveBeenCalledWith('LogMeal', { date: expect.any(String) });
+
+    mockNavigate.mockClear();
+    await fireEvent.press(view.getByLabelText('Breakfast, completed'));
+    await fireEvent.press(view.getByLabelText('Oats, 300 kcal'));
+    expect(mockNavigate).toHaveBeenCalledWith('LogMeal', expect.objectContaining({
+      mealType: 'Breakfast',
+      logId: 'log-1',
+      foodName: 'Oats',
+      calories: 300,
+      quantity: 1,
+      unit: 'bowl',
+    }));
   });
 
   it('shows an error and retry', async () => {
-    jest.mocked(getNutritionSummary).mockRejectedValue(new ApiError('Network request failed', 0, null, true));
+    jest.mocked(getNutritionDashboard).mockRejectedValue(new ApiError('Network request failed', 0, null, true));
     const view = await renderWithProviders(<NutritionScreen />);
     expect(await view.findByText('You appear to be offline.')).toBeTruthy();
     expect(view.getByRole('button', { name: 'Try again' })).toBeTruthy();

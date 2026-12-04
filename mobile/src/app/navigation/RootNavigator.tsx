@@ -1,4 +1,4 @@
-import { DarkTheme, NavigationContainer, type Theme as NavigationTheme } from '@react-navigation/native';
+import { CommonActions, DarkTheme, NavigationContainer, type Theme as NavigationTheme } from '@react-navigation/native';
 import { navigationRef } from './navigationRef';
 import { consumePendingPush } from '../../services/push/pushBridge';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -6,7 +6,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { AppText } from '../../components/ui/AppText';
 import { ForgotPasswordScreen } from '../../features/auth/screens/ForgotPasswordScreen';
 import { LoginScreen } from '../../features/auth/screens/LoginScreen';
 import { RegisterScreen } from '../../features/auth/screens/RegisterScreen';
@@ -47,18 +48,30 @@ import { PlanCalendarScreen } from '../../features/plan/screens/PlanCalendarScre
 import { PlanGenerateScreen } from '../../features/plan/screens/PlanGenerateScreen';
 import { FitnessScreen } from '../../features/fitness/screens/FitnessScreen';
 import { ChatListScreen } from '../../features/chat/screens/ChatListScreen';
+import { ChatNewScreen } from '../../features/chat/screens/ChatNewScreen';
 import { ChatThreadScreen } from '../../features/chat/screens/ChatThreadScreen';
 import { CommunicationDetailScreen } from '../../features/communications/screens/CommunicationDetailScreen';
 import { NotificationsScreen } from '../../features/notifications/screens/NotificationsScreen';
 import { AiNutritionScreen } from '../../features/nutrition/screens/AiNutritionScreen';
+import { FoodBarcodeScreen } from '../../features/nutrition/screens/FoodBarcodeScreen';
+import { FoodScanReviewScreen } from '../../features/nutrition/screens/FoodScanReviewScreen';
+import { FoodScanScreen } from '../../features/nutrition/screens/FoodScanScreen';
+import { FoodSearchScreen } from '../../features/nutrition/screens/FoodSearchScreen';
 import { LogMealScreen } from '../../features/nutrition/screens/LogMealScreen';
+import { MealPlanScreen } from '../../features/nutrition/screens/MealPlanScreen';
+import { NutritionFoodDetailScreen } from '../../features/nutrition/screens/NutritionFoodDetailScreen';
 import { NutritionHistoryScreen } from '../../features/nutrition/screens/NutritionHistoryScreen';
 import { NutritionProfileScreen } from '../../features/nutrition/screens/NutritionProfileScreen';
+import { NutritionProgressScreen } from '../../features/nutrition/screens/NutritionProgressScreen';
+import { NutritionRecipeDetailScreen } from '../../features/nutrition/screens/NutritionRecipeDetailScreen';
+import { NutritionRecipesScreen } from '../../features/nutrition/screens/NutritionRecipesScreen';
+import { NutritionWaterHabitsScreen } from '../../features/nutrition/screens/NutritionWaterHabitsScreen';
 import { NutritionScreen } from '../../features/nutrition/screens/NutritionScreen';
 import { ProfileScreen } from '../../features/profile/screens/ProfileScreen';
 import { ProgressScreen } from '../../features/progress/screens/ProgressScreen';
 import { SettingsScreen } from '../../features/settings/screens/SettingsScreen';
 import { LicenseScreen } from '../../features/licensing/screens/LicenseScreen';
+import { PersonalPlansScreen } from '../../features/licensing/screens/PersonalPlansScreen';
 import { MoreScreen } from '../../features/shell/MoreScreen';
 import { MeasurementsScreen } from '../../features/progress/screens/MeasurementsScreen';
 import { AiProgressInsightScreen } from '../../features/progress/screens/AiProgressInsightScreen';
@@ -66,6 +79,7 @@ import { ExerciseDetailScreen } from '../../features/workouts/screens/ExerciseDe
 import { SessionDetailScreen } from '../../features/workouts/screens/SessionDetailScreen';
 import { WorkoutDayScreen } from '../../features/workouts/screens/WorkoutDayScreen';
 import { WorkoutHistoryScreen } from '../../features/workouts/screens/WorkoutHistoryScreen';
+import { MyPlanEditScreen } from '../../features/workouts/screens/MyPlanEditScreen';
 import { WorkoutPlanScreen } from '../../features/workouts/screens/WorkoutPlanScreen';
 import { WorkoutSessionScreen } from '../../features/workouts/screens/WorkoutSessionScreen';
 import { WorkoutSummaryScreen } from '../../features/workouts/screens/WorkoutSummaryScreen';
@@ -119,7 +133,38 @@ function MemberTabs() {
     >
       <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ title: t('nav.dashboard'), tabBarIcon: ({ color, size }) => <TabGlyph color={color} name="home" size={size} /> }} />
       <Tabs.Screen name="Workouts" component={WorkoutsScreen} options={{ title: t('nav.workouts'), tabBarIcon: ({ color, size }) => <TabGlyph color={color} name="workout" size={size} /> }} />
-      <Tabs.Screen name="Nutrition" component={NutritionScreen} options={{ title: t('nav.nutrition'), tabBarIcon: ({ color, size }) => <TabGlyph color={color} name="nutrition" size={size} /> }} />
+      <Tabs.Screen
+        name="Nutrition"
+        component={NutritionScreen}
+        options={({ navigation }) => ({
+          title: t('nav.nutrition'),
+          tabBarIcon: ({ color, size }) => <TabGlyph color={color} name="nutrition" size={size} />,
+          headerRight: () => (
+            <View style={{ alignItems: 'center', flexDirection: 'row', marginRight: 8 }}>
+              <NotificationBellButton />
+              <Pressable
+                accessibilityLabel={t('nutrition.profile')}
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => navigation.dispatch(CommonActions.navigate({ name: 'NutritionProfile' }))}
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  borderRadius: theme.radius.pill,
+                  borderWidth: 1,
+                  height: 36,
+                  justifyContent: 'center',
+                  marginLeft: 4,
+                  width: 36,
+                }}
+              >
+                <AppText style={{ fontSize: 14 }}>⋯</AppText>
+              </Pressable>
+            </View>
+          ),
+        })}
+      />
       <Tabs.Screen name="Progress" component={ProgressScreen} options={{ title: t('nav.progress'), tabBarIcon: ({ color, size }) => <TabGlyph color={color} name="progress" size={size} /> }} />
       <Tabs.Screen
         name="Chats"
@@ -163,8 +208,9 @@ function AuthenticatedStack() {
       <AppStack.Screen name="NutritionAssessment" component={NutritionAssessmentScreen} options={{ title: t('assessment.nutritionCardTitle') }} />
       <AppStack.Screen name="AssessmentProfile" component={AssessmentProfileScreen} options={{ title: t('assessment.sharedProfile') }} />
       <AppStack.Screen name="PlanGenerate" component={PlanGenerateScreen} options={{ title: t('journey.generate') }} />
-      <AppStack.Screen name="PlanCalendar" component={PlanCalendarScreen} options={{ title: t('journey.calendarTitle') }} />
+      <AppStack.Screen name="PlanCalendar" component={PlanCalendarScreen} options={{ title: t('journey.calendarHeader') }} />
       <AppStack.Screen name="WorkoutPlan" component={WorkoutPlanScreen} options={{ title: t('nav.workouts') }} />
+      <AppStack.Screen name="MyPlanEdit" component={MyPlanEditScreen} options={{ title: t('journey.editPlan') }} />
       <AppStack.Screen name="WorkoutDay" component={WorkoutDayScreen} options={{ headerRight: () => null, title: t('journey.dayTitle') }} />
       <AppStack.Screen name="ExerciseDetail" component={ExerciseDetailScreen} options={{ title: t('journey.exerciseDetail') }} />
       <AppStack.Screen name="WorkoutSession" component={WorkoutSessionScreen} options={{ headerRight: () => null, title: t('journey.sessionTitle') }} />
@@ -174,8 +220,23 @@ function AuthenticatedStack() {
       <AppStack.Screen name="Measurements" component={MeasurementsScreen} options={{ title: t('journey.measurements') }} />
       <AppStack.Screen name="AiInsight" component={AiProgressInsightScreen} options={{ title: t('journey.aiLabel') }} />
       <AppStack.Screen name="NutritionProfile" component={NutritionProfileScreen} options={{ title: t('nutrition.profile') }} />
-      <AppStack.Screen name="LogMeal" component={LogMealScreen} options={{ title: t('nutrition.logMeal') }} />
+      <AppStack.Screen
+        name="LogMeal"
+        component={LogMealScreen}
+        getId={({ params }) => params?.logId ?? 'new'}
+        options={{ title: t('nutrition.logFood') }}
+      />
       <AppStack.Screen name="NutritionHistory" component={NutritionHistoryScreen} options={{ title: t('nutrition.history') }} />
+      <AppStack.Screen name="MealPlan" component={MealPlanScreen} options={{ title: t('nutrition.mealPlan') }} />
+      <AppStack.Screen name="NutritionRecipes" component={NutritionRecipesScreen} options={{ title: t('nutrition.recipes') }} />
+      <AppStack.Screen name="NutritionRecipeDetail" component={NutritionRecipeDetailScreen} options={{ title: t('nutrition.recipes') }} />
+      <AppStack.Screen name="NutritionWaterHabits" component={NutritionWaterHabitsScreen} options={{ title: t('nutrition.waterHabits') }} />
+      <AppStack.Screen name="NutritionProgress" component={NutritionProgressScreen} options={{ title: t('nutrition.progressTitle') }} />
+      <AppStack.Screen name="FoodSearch" component={FoodSearchScreen} options={{ title: t('nutrition.searchFood') }} />
+      <AppStack.Screen name="FoodBarcode" component={FoodBarcodeScreen} options={{ title: t('nutrition.scanBarcode') }} />
+      <AppStack.Screen name="FoodScan" component={FoodScanScreen} options={{ title: t('nutrition.aiFoodScan') }} />
+      <AppStack.Screen name="FoodScanReview" component={FoodScanReviewScreen} options={{ title: t('nutrition.reviewMeal') }} />
+      <AppStack.Screen name="NutritionFoodDetail" component={NutritionFoodDetailScreen} options={{ title: t('nutrition.foodDetails') }} />
       <AppStack.Screen name="AiNutrition" component={AiNutritionScreen} options={{ title: t('nutrition.aiTitle') }} />
       <AppStack.Screen name="AiCoach" component={AiCoachScreen} options={{ title: t('nav.ai') }} />
       <AppStack.Screen name="AiConversation" component={AiConversationScreen} options={{ title: t('coach.thread') }} />
@@ -183,10 +244,12 @@ function AuthenticatedStack() {
       <AppStack.Screen name="ChallengeDetail" component={ChallengeDetailScreen} options={{ title: t('nav.challenges') }} />
       <AppStack.Screen name="Notifications" component={NotificationsScreen} options={{ title: t('nav.notifications') }} />
       <AppStack.Screen name="Chats" component={ChatListScreen} options={{ title: t('nav.chat') }} />
+      <AppStack.Screen name="ChatNew" component={ChatNewScreen} options={{ title: t('chat.newMessage') }} />
       <AppStack.Screen name="ChatThread" component={ChatThreadScreen} options={{ title: t('nav.chat') }} />
       <AppStack.Screen name="CommunicationDetail" component={CommunicationDetailScreen} options={{ title: t('notification.circularBadge') }} />
       <AppStack.Screen name="Profile" component={ProfileScreen} options={{ title: t('nav.profile') }} />
       <AppStack.Screen name="Settings" component={SettingsScreen} options={{ title: t('nav.settings') }} />
+      <AppStack.Screen name="PersonalPlans" component={PersonalPlansScreen} options={{ title: t('licensing.catalogueTitle') }} />
       <AppStack.Screen name="BusinessDashboard" component={BusinessDashboardScreen} options={{ title: t('nav.business') }} />
       <AppStack.Screen name="Members" component={MembersScreen} options={{ title: t('nav.members') }} />
       <AppStack.Screen name="MemberDetail" component={MemberDetailScreen} options={{ title: t('nav.members') }} />

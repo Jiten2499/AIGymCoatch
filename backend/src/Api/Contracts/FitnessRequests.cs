@@ -28,9 +28,27 @@ public sealed record RecordMeasurementRequest(UnitSystem UnitSystem, DateOnly Me
 
 public sealed record RecordBodyScanRequest(DateOnly ScanDate, BodyScanSource Source, string StorageReference);
 
-public sealed record SaveNutritionProfileRequest(decimal DailyCalorieTarget, decimal ProteinTarget, decimal CarbTarget, decimal FatTarget, DietaryPreference DietaryPreference, int MealFrequency);
+public sealed record SaveNutritionProfileRequest(decimal DailyCalorieTarget, decimal ProteinTarget, decimal CarbTarget, decimal FatTarget, DietaryPreference DietaryPreference, int MealFrequency, int? WaterTargetMl = null);
 
-public sealed record CreateNutritionLogRequest(DateOnly LogDate, MealType MealType, string FoodName, decimal Quantity, string Unit, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat);
+public sealed record CreateNutritionLogRequest(DateOnly LogDate, MealType MealType, string FoodName, decimal Quantity, string Unit, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat, NutritionLogSource? Source = null, string? Notes = null, string? ClientRequestId = null);
+
+public sealed record UpdateNutritionLogRequest(MealType MealType, string FoodName, decimal Quantity, string Unit, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat, string? Notes = null);
+
+public sealed record ReplacePlannedMealItemRequest(string FoodName, decimal Quantity, string Unit, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat);
+
+public sealed record LogPlannedMealRequest(DateOnly LogDate, string? ClientRequestId = null);
+
+public sealed record AddShoppingItemRequest(string Name, string QuantityLabel, string? Category = null);
+
+public sealed record SetShoppingPurchasedRequest(bool IsPurchased);
+
+public sealed record CreateWaterLogRequest(DateOnly LogDate, int AmountMillilitres);
+
+public sealed record SetHabitRequest(DateOnly LogDate, bool IsCompleted);
+
+public sealed record ToggleFavoriteRequest(bool IsFavorite);
+
+public sealed record LogRecipeRequest(DateOnly LogDate, MealType MealType, decimal Servings = 1, string? ClientRequestId = null);
 
 public sealed record CreateChallengeRequest(string Name, string? Description, ChallengeType ChallengeType, DateOnly StartDate, DateOnly EndDate, decimal TargetValue);
 

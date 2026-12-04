@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0079" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists schemaName="app" tableName="Plans" columnName="ShowInGrowFit"/></not>
+        </preConditions>
+        <comment>Ticket: LF-0079. Store GrowFit catalogue visibility and Google Play product mapping on licensing plans. Index review: filtered IX_Plans_GrowFitCatalogue lists active published Personal plans. Performance note: the mobile catalogue reads a short active Personal subset, not the full plan table.</comment>
+        <sql splitStatements="false"><![CDATA[
+            ALTER TABLE app.Plans ADD
+                ShowInGrowFit BIT NOT NULL CONSTRAINT DF_Plans_ShowInGrowFit DEFAULT (0),
+                DisplayName NVARCHAR(200) NULL,
+                ShortDescription NVARCHAR(500) NULL,
+                BadgeText NVARCHAR(64) NULL,
+                HighlightRecommended BIT NOT NULL CONSTRAINT DF_Plans_HighlightRecommended DEFAULT (0),
+                PurchaseType NVARCHAR(32) NOT NULL CONSTRAINT DF_Plans_PurchaseType DEFAULT (N'Free'),
+                GooglePlayProductId NVARCHAR(128) NULL,
+                GooglePlayBasePlanId NVARCHAR(128) NULL,
+                ValidityDays INT NULL;
+            ALTER TABLE app.Plans ADD CONSTRAINT CK_Plans_PurchaseType CHECK (PurchaseType IN (N'Free', N'OneTime', N'Subscription'));
+            ALTER TABLE app.Plans ADD CONSTRAINT CK_Plans_ValidityDays CHECK (ValidityDays IS NULL OR ValidityDays > 0);
+            CREATE INDEX IX_Plans_GrowFitCatalogue ON app.Plans (SortOrder)
+                WHERE DeletedAt IS NULL AND ShowInGrowFit = 1 AND Status = N'Active' AND AppliesTo = N'Personal';
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DROP INDEX IX_Plans_GrowFitCatalogue ON app.Plans;
+                ALTER TABLE app.Plans DROP CONSTRAINT CK_Plans_ValidityDays;
+                ALTER TABLE app.Plans DROP CONSTRAINT CK_Plans_PurchaseType;
+                ALTER TABLE app.Plans DROP CONSTRAINT DF_Plans_PurchaseType;
+                ALTER TABLE app.Plans DROP CONSTRAINT DF_Plans_HighlightRecommended;
+                ALTER TABLE app.Plans DROP CONSTRAINT DF_Plans_ShowInGrowFit;
+                ALTER TABLE app.Plans DROP COLUMN ValidityDays, GooglePlayBasePlanId, GooglePlayProductId, PurchaseType, HighlightRecommended, BadgeText, ShortDescription, DisplayName, ShowInGrowFit;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -98,7 +98,7 @@ public sealed class TenantIsolationTests
         var challenges = Substitute.For<IChallengeRepository>();
         workouts.RecentWorkoutLabelsAsync(_tenantA, _userA, 5, Arg.Any<CancellationToken>()).Returns(Array.Empty<string>());
         nutrition.SummarizeDayAsync(_tenantA, _userA, Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
-            .Returns(new NutritionSummaryResponse(new DateOnly(2026, 10, 1), 0, 0, 0, 0, 0, 0, 0, 0));
+            .Returns(new NutritionSummaryResponse(new DateOnly(2026, 10, 1), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
         var builder = new AiContextBuilder(fitness, workouts, nutrition, challenges, Clock());
 
         var context = await builder.BuildAsync(_userA, _tenantA, CancellationToken.None);

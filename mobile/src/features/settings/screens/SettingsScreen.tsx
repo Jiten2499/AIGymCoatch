@@ -1,6 +1,9 @@
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppCard } from '../../../components/ui/AppCard';
@@ -9,6 +12,7 @@ import { NotificationPreferencesCard } from '../NotificationPreferences';
 import { endSession } from '../../../services/auth/session';
 import { supportedLocales, type LocaleId } from '../../../services/localization/i18n';
 import { usePreferencesStore } from '../../../store/preferencesStore';
+import { useSessionStore } from '../../../store/sessionStore';
 import { accents, type AccentId } from '../../../theme';
 import type { AppearanceMode } from '../../../services/storage/preferences';
 
@@ -24,6 +28,9 @@ export function SettingsScreen() {
   const setAccent = usePreferencesStore((state) => state.setAccent);
   const setLocale = usePreferencesStore((state) => state.setLocale);
   const [signingOut, setSigningOut] = useState(false);
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const tenantType = useSessionStore((state) => state.currentTenant?.type ?? '');
+  const personal = tenantType === 'Platform' || tenantType === 'Personal';
 
   return (
     <ScrollView contentContainerStyle={{ gap: theme.spacing.xl, padding: theme.spacing.xl }}>
@@ -55,6 +62,7 @@ export function SettingsScreen() {
         ))}
         <AppText tone="muted">{t('settings.languageFallback')}</AppText>
       </View>
+      {personal ? <AppButton label={t('licensing.openCatalogue')} onPress={() => navigation.navigate('PersonalPlans')} variant="secondary" /> : null}
       <AppCard>
         <AppText variant="title">{t('settings.account')}</AppText>
         <AppText tone="muted">{t('settings.preferencesLocal')}</AppText>

@@ -8,10 +8,11 @@ import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
 import { errorText } from '../../../services/api/problem';
 import { useExercise } from '../../fitness/api/queries';
-import { useTrainerMember, useUpdateMemberProgram } from '../api/workspace.queries';
+import { useTrainerMember } from '../api/workspace.queries';
 import { TrainerIcon, type TrainerIconName } from '../icons';
 import { exerciseIsValid, fromDraft, planChanges } from '../planDraft';
-import { usePlanEditStore } from '../planEditStore';
+import { isOwnPlanEdit, usePlanEditStore } from '../planEditStore';
+import { useSavePlanProgram } from '../planProgram';
 import { TrainerCard, useTrainerLayout } from '../ui';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'TrainerPlanReview'>;
@@ -21,8 +22,9 @@ export function TrainerPlanReviewScreen({ navigation, route }: Props) {
   const { t } = useTranslation();
   const layout = useTrainerLayout();
   const { memberId, programId } = route.params;
-  const member = useTrainerMember(memberId);
-  const save = useUpdateMemberProgram(memberId, programId);
+  const own = isOwnPlanEdit(memberId);
+  const member = useTrainerMember(own ? '' : memberId);
+  const save = useSavePlanProgram(memberId, programId);
   const baseline = usePlanEditStore((state) => state.baseline);
   const draft = usePlanEditStore((state) => state.draft);
   const markPublished = usePlanEditStore((state) => state.markPublished);
@@ -32,14 +34,14 @@ export function TrainerPlanReviewScreen({ navigation, route }: Props) {
 
   const publish = () => {
     if (!draft || invalid) return;
-    Alert.alert(t('trainer.publishTitle'), t('trainer.publishBody'), [
+    Alert.alert(own ? t('journey.publishTitle') : t('trainer.publishTitle'), own ? t('journey.publishBody') : t('trainer.publishBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
-        text: t('trainer.publish'),
+        text: own ? t('journey.publishPlan') : t('trainer.publish'),
         onPress: () => save.mutate(fromDraft(draft), {
           onSuccess: () => {
             markPublished();
-            setMessage(t('trainer.published'));
+            setMessage(own ? t('journey.planPublished') : t('trainer.published'));
             navigation.goBack();
           },
         }),
@@ -49,7 +51,7 @@ export function TrainerPlanReviewScreen({ navigation, route }: Props) {
 
   return (
     <ScrollView contentContainerStyle={layout.content}>
-      <AppText variant="title">{member.data?.name ?? t('trainer.member')}</AppText>
+      <AppText variant="title">{own ? t('journey.yourPlan') : (member.data?.name ?? t('trainer.member'))}</AppText>
       <AppText tone="muted">{draft?.name}</AppText>
       {changes.length === 0 ? <AppText tone="muted">{t('trainer.noChanges')}</AppText> : changes.map((change) => (
         <ChangeRow change={change} key={`${change.kind}-${change.dayName}-${change.exerciseId}`} />
@@ -57,10 +59,10 @@ export function TrainerPlanReviewScreen({ navigation, route }: Props) {
       {invalid ? <AppText tone="danger">{t('trainer.exerciseInvalid')}</AppText> : null}
       {message ? <AppText tone="accent">{message}</AppText> : null}
       {save.isError ? <AppText tone="danger">{errorText(save.error, t('common.offline'))}</AppText> : null}
-      <AppText tone="muted">{t('trainer.publishNotice')}</AppText>
+      <AppText tone="muted">{own ? t('journey.publishNotice') : t('trainer.publishNotice')}</AppText>
       <View style={{ gap: theme.spacing.sm }}>
         <AppButton label={t('trainer.keepDraft')} onPress={() => navigation.goBack()} variant="secondary" />
-        <AppButton label={t('trainer.publish')} loading={save.isPending} onPress={publish} />
+        <AppButton label={own ? t('journey.publishPlan') : t('trainer.publish')} loading={save.isPending} onPress={publish} />
       </View>
     </ScrollView>
   );

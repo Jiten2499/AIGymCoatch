@@ -208,6 +208,9 @@ export async function startPushListeners(): Promise<void> {
   AppState.addEventListener('change', (state) => {
     if (state === 'active') {
       void syncPushRegistration();
+      void import('../../features/nutrition/waterReminders/waterReminderLifecycle')
+        .then((module) => module.reconcileWaterRemindersOnForeground())
+        .catch(() => undefined);
     }
   });
 }
@@ -217,6 +220,7 @@ async function ensureChannels(sound: boolean, vibration: boolean, force: boolean
     return;
   }
   const Notifications = await import('expo-notifications');
+  // Water reminders own their Android channel (custom droplet sound) in waterReminderService.
   const channels = [
     { id: 'chat_messages', name: 'Chat messages', importance: Notifications.AndroidImportance.HIGH },
     { id: 'workout_reminders', name: 'Workout reminders', importance: Notifications.AndroidImportance.DEFAULT },

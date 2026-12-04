@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0095" author="lifefit-architecture">
+        <comment>Ticket: LF-0095. Nutrition module core. Adds WaterTargetMl on NutritionProfiles, Source/Notes/ClientRequestId on NutritionLogs, and MidMorning/EveningSnack meal types. Index review: UX_NutritionLogs_ClientRequestId prevents duplicate Quick Add submits; IX_NutritionLogs_User_Date unchanged. Performance note: ClientRequestId is filtered unique and nullable so legacy rows stay valid.</comment>
+
+        <sql splitStatements="false"><![CDATA[
+            IF COL_LENGTH(N'app.NutritionProfiles', N'WaterTargetMl') IS NULL
+                ALTER TABLE app.NutritionProfiles ADD WaterTargetMl INT NOT NULL CONSTRAINT DF_NutritionProfiles_WaterTargetMl DEFAULT (3000);
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF COL_LENGTH(N'app.NutritionLogs', N'Source') IS NULL
+                ALTER TABLE app.NutritionLogs ADD Source NVARCHAR(32) NOT NULL CONSTRAINT DF_NutritionLogs_Source DEFAULT (N'QuickAdd');
+            IF COL_LENGTH(N'app.NutritionLogs', N'Notes') IS NULL
+                ALTER TABLE app.NutritionLogs ADD Notes NVARCHAR(500) NULL;
+            IF COL_LENGTH(N'app.NutritionLogs', N'ClientRequestId') IS NULL
+                ALTER TABLE app.NutritionLogs ADD ClientRequestId NVARCHAR(64) NULL;
+            IF COL_LENGTH(N'app.NutritionLogs', N'DeletedAt') IS NULL
+                ALTER TABLE app.NutritionLogs ADD DeletedAt DATETIME2 NULL;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_NutritionLogs_Meal' AND parent_object_id = OBJECT_ID(N'app.NutritionLogs'))
+                ALTER TABLE app.NutritionLogs DROP CONSTRAINT CK_NutritionLogs_Meal;
+            ALTER TABLE app.NutritionLogs ADD CONSTRAINT CK_NutritionLogs_Meal CHECK (MealType IN (N'Breakfast', N'MidMorning', N'Lunch', N'EveningSnack', N'Dinner', N'Snack'));
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_NutritionLogs_Source' AND parent_object_id = OBJECT_ID(N'app.NutritionLogs'))
+                ALTER TABLE app.NutritionLogs DROP CONSTRAINT CK_NutritionLogs_Source;
+            ALTER TABLE app.NutritionLogs ADD CONSTRAINT CK_NutritionLogs_Source CHECK (Source IN (N'QuickAdd', N'MealPlan', N'Recipe', N'Manual'));
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_NutritionLogs_ClientRequestId' AND object_id = OBJECT_ID(N'app.NutritionLogs'))
+                CREATE UNIQUE INDEX UX_NutritionLogs_ClientRequestId ON app.NutritionLogs (TenantId, UserId, ClientRequestId) WHERE ClientRequestId IS NOT NULL AND DeletedAt IS NULL;
+        ]]></sql>
+
+        <rollback>
+            <sql><![CDATA[
+                DROP INDEX IF EXISTS UX_NutritionLogs_ClientRequestId ON app.NutritionLogs;
+                IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_NutritionLogs_Source') ALTER TABLE app.NutritionLogs DROP CONSTRAINT CK_NutritionLogs_Source;
+                IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_NutritionLogs_Meal') ALTER TABLE app.NutritionLogs DROP CONSTRAINT CK_NutritionLogs_Meal;
+                ALTER TABLE app.NutritionLogs ADD CONSTRAINT CK_NutritionLogs_Meal CHECK (MealType IN (N'Breakfast', N'Lunch', N'Dinner', N'Snack'));
+                ALTER TABLE app.NutritionLogs DROP COLUMN IF EXISTS DeletedAt;
+                ALTER TABLE app.NutritionLogs DROP COLUMN IF EXISTS ClientRequestId;
+                ALTER TABLE app.NutritionLogs DROP COLUMN IF EXISTS Notes;
+                ALTER TABLE app.NutritionLogs DROP COLUMN IF EXISTS Source;
+                ALTER TABLE app.NutritionProfiles DROP CONSTRAINT IF EXISTS DF_NutritionProfiles_WaterTargetMl;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS WaterTargetMl;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -37,8 +37,12 @@ public sealed class NutritionLogConfiguration : IEntityTypeConfiguration<Nutriti
         builder.Property(entity => entity.Protein).HasPrecision(8, 2);
         builder.Property(entity => entity.Carbohydrates).HasPrecision(8, 2);
         builder.Property(entity => entity.Fat).HasPrecision(8, 2);
+        builder.Property(entity => entity.Source).HasConversion<string>().HasMaxLength(32);
+        builder.Property(entity => entity.Notes).HasMaxLength(500);
+        builder.Property(entity => entity.ClientRequestId).HasMaxLength(64);
         builder.HasOne<UserAccount>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Tenant>().WithMany().HasForeignKey(entity => entity.TenantId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasQueryFilter(entity => entity.DeletedAt == null);
     }
 }
 

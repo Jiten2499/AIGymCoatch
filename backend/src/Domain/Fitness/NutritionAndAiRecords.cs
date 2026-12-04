@@ -24,6 +24,8 @@ public sealed class NutritionProfile : BaseEntity
 
     public int MealFrequency { get; private set; }
 
+    public int WaterTargetMl { get; private set; }
+
     public static NutritionProfile Create(Guid id, Guid userId, Guid tenantId) =>
         new()
         {
@@ -36,9 +38,10 @@ public sealed class NutritionProfile : BaseEntity
             FatTarget = 65,
             DietaryPreference = DietaryPreference.NonVegetarian,
             MealFrequency = 3,
+            WaterTargetMl = 3000,
         };
 
-    public void Update(decimal calories, decimal protein, decimal carbs, decimal fat, DietaryPreference preference, int meals)
+    public void Update(decimal calories, decimal protein, decimal carbs, decimal fat, DietaryPreference preference, int meals, int? waterTargetMl = null)
     {
         DailyCalorieTarget = calories;
         ProteinTarget = protein;
@@ -46,7 +49,13 @@ public sealed class NutritionProfile : BaseEntity
         FatTarget = fat;
         DietaryPreference = preference;
         MealFrequency = meals;
+        if (waterTargetMl is int water)
+        {
+            WaterTargetMl = water;
+        }
     }
+
+    public void SetWaterTarget(int millilitres) => WaterTargetMl = millilitres;
 }
 
 public sealed class NutritionLog
@@ -79,11 +88,19 @@ public sealed class NutritionLog
 
     public decimal Fat { get; private set; }
 
+    public NutritionLogSource Source { get; private set; }
+
+    public string? Notes { get; private set; }
+
+    public string? ClientRequestId { get; private set; }
+
     public DateTime CreatedAt { get; private set; }
 
     public DateTime UpdatedAt { get; private set; }
 
-    public static NutritionLog Create(Guid id, Guid userId, Guid tenantId, DateOnly date, MealType meal, string food, decimal quantity, string unit, decimal calories, decimal protein, decimal carbs, decimal fat, DateTime utcNow) =>
+    public DateTime? DeletedAt { get; private set; }
+
+    public static NutritionLog Create(Guid id, Guid userId, Guid tenantId, DateOnly date, MealType meal, string food, decimal quantity, string unit, decimal calories, decimal protein, decimal carbs, decimal fat, DateTime utcNow, NutritionLogSource source = NutritionLogSource.QuickAdd, string? notes = null, string? clientRequestId = null) =>
         new()
         {
             Id = id,
@@ -98,9 +115,28 @@ public sealed class NutritionLog
             Protein = protein,
             Carbohydrates = carbs,
             Fat = fat,
+            Source = source,
+            Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
+            ClientRequestId = string.IsNullOrWhiteSpace(clientRequestId) ? null : clientRequestId.Trim(),
             CreatedAt = utcNow,
             UpdatedAt = utcNow,
         };
+
+    public void Update(MealType meal, string food, decimal quantity, string unit, decimal calories, decimal protein, decimal carbs, decimal fat, string? notes, DateTime utcNow)
+    {
+        MealType = meal;
+        FoodName = food.Trim();
+        Quantity = quantity;
+        Unit = unit.Trim();
+        Calories = calories;
+        Protein = protein;
+        Carbohydrates = carbs;
+        Fat = fat;
+        Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        UpdatedAt = utcNow;
+    }
+
+    public void SoftDelete(DateTime utcNow) => DeletedAt ??= utcNow;
 }
 
 public sealed class AiConversation : BaseEntity

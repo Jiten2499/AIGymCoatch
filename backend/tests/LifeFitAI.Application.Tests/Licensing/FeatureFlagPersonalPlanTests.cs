@@ -47,7 +47,7 @@ public sealed class FeatureFlagPersonalPlanTests
     }
 
     [Fact]
-    public async Task PlatformMember_WithoutPersonalPlan_FallsBackToTenantPlan()
+    public async Task PlatformMember_WithoutPersonalPlanOrSeat_DoesNotGetSeatRequiredAi()
     {
         var platform = Tenant.Create(PlatformConstants.PlatformTenantId, PlatformConstants.PlatformTenantName, TenantType.Platform);
         var freePlanId = Guid.NewGuid();
@@ -63,11 +63,35 @@ public sealed class FeatureFlagPersonalPlanTests
         var entitlements = Substitute.For<IEntitlementStore>();
         entitlements.PlanFeatureAsync(freePlanId, FeatureCodes.AiWorkoutGeneration, Arg.Any<CancellationToken>()).Returns(true);
         entitlements.RequiresSeatAsync(FeatureCodes.AiWorkoutGeneration, Arg.Any<CancellationToken>()).Returns(true);
+        entitlements.HasSeatAsync(tenantSubscription.Id, _userId, _now, Arg.Any<CancellationToken>()).Returns(false);
 
         var service = new FeatureFlagService(subscriptions, tenants, Actor(_userId, platform.Id), Clock(), entitlements);
 
-        (await service.IsEnabledAsync(platform.Id, FeatureCodes.AiWorkoutGeneration, CancellationToken.None)).Should().BeTrue();
-        await entitlements.Received(1).PlanFeatureAsync(freePlanId, FeatureCodes.AiWorkoutGeneration, Arg.Any<CancellationToken>());
+        (await service.IsEnabledAsync(platform.Id, FeatureCodes.AiWorkoutGeneration, CancellationToken.None)).Should().BeFalse();
+        await entitlements.Received(1).HasSeatAsync(tenantSubscription.Id, _userId, _now, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task BusinessMember_WithActiveSeat_GetsSeatRequiredAi()
+    {
+        var gym = Tenant.Create(Guid.NewGuid(), "Gym", TenantType.Gym);
+        var planId = Guid.NewGuid();
+        var subscription = Subscription.ForTenant(Guid.NewGuid(), gym.Id, planId, _now, 10);
+
+        var tenants = Substitute.For<ITenantRepository>();
+        tenants.GetAsync(gym.Id, Arg.Any<CancellationToken>()).Returns(gym);
+
+        var subscriptions = Substitute.For<ISubscriptionService>();
+        subscriptions.GetActiveAsync(gym.Id, Arg.Any<CancellationToken>()).Returns(subscription);
+
+        var entitlements = Substitute.For<IEntitlementStore>();
+        entitlements.PlanFeatureAsync(planId, FeatureCodes.AiWorkoutGeneration, Arg.Any<CancellationToken>()).Returns(true);
+        entitlements.RequiresSeatAsync(FeatureCodes.AiWorkoutGeneration, Arg.Any<CancellationToken>()).Returns(true);
+        entitlements.HasSeatAsync(subscription.Id, _userId, _now, Arg.Any<CancellationToken>()).Returns(true);
+
+        var service = new FeatureFlagService(subscriptions, tenants, Actor(_userId, gym.Id), Clock(), entitlements);
+
+        (await service.IsEnabledAsync(gym.Id, FeatureCodes.AiWorkoutGeneration, CancellationToken.None)).Should().BeTrue();
     }
 
     private ICurrentActor Actor(Guid userId, Guid tenantId)

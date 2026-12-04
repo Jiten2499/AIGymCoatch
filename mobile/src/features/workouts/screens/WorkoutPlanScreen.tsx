@@ -68,7 +68,8 @@ export function WorkoutPlanScreen({ navigation, route }: Props) {
             ))}
           </View>
         ) : null}
-        {data ? <AppButton label={t('journey.viewSchedule')} onPress={() => navigation.navigate('PlanCalendar', { programId: data.id })} /> : null}
+        {data ? <AppButton label={t('journey.viewSchedule', { count: data.days.length })} onPress={() => navigation.navigate('PlanCalendar', { programId: data.id })} /> : null}
+        {data?.isOwnedByUser ? <AppButton label={t('journey.editPlan')} onPress={() => navigation.navigate('MyPlanEdit', { programId: data.id })} variant="secondary" /> : null}
       </ScrollView>
     </ScreenState>
   );

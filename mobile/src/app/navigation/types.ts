@@ -1,4 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { FoodScanAnalyzeResult, MealType, NutritionLogSource } from '../../features/nutrition/types';
 
 export type AuthStackParamList = {
   Login: undefined;
@@ -27,7 +28,7 @@ export type AppStackParamList = {
   Tabs: NavigatorScreenParams<MemberTabParamList> | undefined;
   Fitness: { section?: 'profile' | 'goal' } | undefined;
   WorkoutPlan: { programId: string };
-  WorkoutDay: { programId: string; dayId: string };
+  WorkoutDay: { programId: string; dayId: string; dayNumber?: number };
   ExerciseDetail: { exerciseId: string };
   WorkoutSession: { sessionId: string };
   WorkoutSummary: { sessionId: string };
@@ -36,8 +37,47 @@ export type AppStackParamList = {
   Measurements: undefined;
   AiInsight: undefined;
   NutritionProfile: undefined;
-  LogMeal: undefined;
+  LogMeal: {
+    mealType?: string;
+    date?: string;
+    /** When set, LogMeal opens in edit mode with prefilled values. */
+    logId?: string;
+    foodName?: string;
+    quantity?: number;
+    unit?: string;
+    calories?: number;
+    protein?: number;
+    carbohydrates?: number;
+    fat?: number;
+    notes?: string | null;
+    source?: NutritionLogSource;
+  } | undefined;
   NutritionHistory: undefined;
+  MealPlan: undefined;
+  NutritionRecipes: undefined;
+  NutritionRecipeDetail: { recipeId: string };
+  NutritionWaterHabits: undefined;
+  NutritionProgress: undefined;
+  FoodSearch: { mealType?: string; date?: string; filter?: string } | undefined;
+  FoodBarcode: undefined;
+  FoodScan: { mealType?: string; date?: string } | undefined;
+  FoodScanReview: {
+    analysis: FoodScanAnalyzeResult;
+    mealType: MealType;
+    date: string;
+  };
+  NutritionFoodDetail: {
+    foodName: string;
+    category?: string;
+    unit: string;
+    basisQuantity: number;
+    calories: number;
+    protein: number;
+    carbohydrates: number;
+    fat: number;
+    mealType?: string;
+    date?: string;
+  };
   AiNutrition: undefined;
   AiCoach: undefined;
   AiConversation: { conversationId?: string; draft?: string } | undefined;
@@ -45,10 +85,12 @@ export type AppStackParamList = {
   ChallengeDetail: { challengeId: string; page: number };
   Notifications: undefined;
   Chats: undefined;
+  ChatNew: undefined;
   ChatThread: { conversationId: string; title: string; role: string };
   CommunicationDetail: { communicationId: string };
   Profile: undefined;
   Settings: undefined;
+  PersonalPlans: undefined;
   BusinessDashboard: undefined;
   Members: undefined;
   MemberDetail: { memberId: string };
@@ -73,6 +115,7 @@ export type AppStackParamList = {
   AssessmentProfile: undefined;
   PlanGenerate: undefined;
   PlanCalendar: { programId: string };
+  MyPlanEdit: { programId: string };
   TrainerSession: { sessionId: string };
   TrainerActive: { sessionId: string };
   TrainerAlerts: undefined;

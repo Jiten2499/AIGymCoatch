@@ -1,93 +1,116 @@
-import { CommonActions, useNavigation } from '@react-navigation/native';
-import { useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { FeatureGate } from '../../../components/access/FeatureGate';
 import { ScreenState } from '../../../components/feedback/ScreenState';
-import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
 import { featureCodes } from '../../../constants/access';
 import { errorText } from '../../../services/api/problem';
-import { useChatInbox, useChatRecipients, useOpenChat } from '../api/queries';
+import { useChatInbox } from '../api/queries';
+import { ChatConversationRow } from '../components/ChatConversationRow';
+import { ChatFab } from '../components/ChatFab';
+import { ChatFilterRow } from '../components/ChatFilterRow';
+import { ChatSearchField } from '../components/ChatSearchField';
+import { filterInbox, inboxFilterCounts } from '../filterInbox';
 import { useChatRealtime } from '../realtime';
-
-const filters = ['all', 'unread', 'trainers', 'members'] as const;
+import type { ChatInboxFilter, ChatInboxItem } from '../types';
 
 export function ChatListScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const navigation = useNavigation();
-  const [filter, setFilter] = useState<(typeof filters)[number]>('all');
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const insets = useSafeAreaInsets();
+  const [filter, setFilter] = useState<ChatInboxFilter>('all');
   const [term, setTerm] = useState('');
-  const [creating, setCreating] = useState(false);
-  const inbox = useChatInbox(filter === 'all' ? '' : filter, term);
-  const recipients = useChatRecipients(term, creating);
-  const open = useOpenChat();
+  const [debouncedTerm, setDebouncedTerm] = useState('');
+  const inbox = useChatInbox('', debouncedTerm);
   useChatRealtime();
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedTerm(term.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [term]);
+
+  const counts = useMemo(() => inboxFilterCounts(inbox.data), [inbox.data]);
+  const rows = useMemo(() => filterInbox(inbox.data, filter), [inbox.data, filter]);
+  const emptyMessage = !inbox.isLoading && rows.length === 0
+    ? (debouncedTerm
+      ? t('chat.noSearchResults')
+      : filter === 'unread'
+        ? t('chat.noUnread')
+        : t('chat.empty'))
+    : null;
 
   return (
     <FeatureGate code={featureCodes.gymChat}>
       <ScreenState
         error={inbox.isError ? errorText(inbox.error, t('common.offline')) : null}
-        loading={inbox.isLoading}
+        loading={inbox.isLoading && !inbox.data}
         onRetry={() => void inbox.refetch()}
       >
-        <ScrollView contentContainerStyle={{ gap: theme.spacing.md, padding: theme.spacing.xl }}>
-          <AppText variant="title">{t('chat.title')}</AppText>
-          <TextInput
-            accessibilityLabel={t('chat.search')}
-            onChangeText={setTerm}
-            placeholder={t('chat.search')}
-            placeholderTextColor={theme.colors.muted}
-            style={{ borderColor: theme.colors.border, borderRadius: theme.radius.md, borderWidth: 1, color: theme.colors.text, minHeight: theme.control.minTouch, paddingHorizontal: theme.spacing.md }}
-            value={term}
-          />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            {filters.map((value) => (
-              <Pressable accessibilityRole="button" key={value} onPress={() => setFilter(value)} style={{ backgroundColor: filter === value ? theme.colors.accent : 'transparent', borderColor: theme.colors.border, borderRadius: theme.radius.md, borderWidth: 1, minHeight: theme.control.minTouch, justifyContent: 'center', paddingHorizontal: theme.spacing.md }}>
-                <AppText>{t(`chat.${value}`)}</AppText>
+        <View style={{ backgroundColor: theme.colors.background, flex: 1 }}>
+          <View style={{ gap: 14, paddingBottom: 8, paddingHorizontal: 20, paddingTop: Math.max(insets.top, 12) }}>
+            <View style={{ alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between' }}>
+              <View style={{ flex: 1, gap: 4, paddingRight: 12 }}>
+                <AppText variant="title">{t('chat.messagesTitle')}</AppText>
+                <AppText tone="muted">{t('chat.messagesSubtitle')}</AppText>
+              </View>
+              <Pressable
+                accessibilityLabel={t('chat.settings')}
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => navigation.navigate('Settings')}
+                style={{ alignItems: 'center', backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: 18, borderWidth: 1, height: 36, justifyContent: 'center', width: 36 }}
+              >
+                <AppText style={{ fontSize: 16 }}>⋯</AppText>
               </Pressable>
-            ))}
+            </View>
+            <ChatSearchField
+              accessibilityLabel={t('chat.search')}
+              clearLabel={t('chat.clearSearch')}
+              onChangeText={setTerm}
+              placeholder={t('chat.searchConversations')}
+              value={term}
+            />
+            <ChatFilterRow
+              counts={counts}
+              labels={{ all: t('chat.all'), unread: t('chat.unread'), trainers: t('chat.trainers'), members: t('chat.members') }}
+              onChange={setFilter}
+              value={filter}
+            />
           </View>
-          <AppButton label={creating ? t('common.cancel') : t('chat.newChat')} onPress={() => setCreating((current) => !current)} variant={creating ? 'secondary' : 'primary'} />
-          {!creating && inbox.isSuccess && (inbox.data?.length ?? 0) === 0 ? (
-            <View style={{ gap: theme.spacing.sm }}>
-              <AppText variant="title">{t('chat.empty')}</AppText>
-              <AppText tone="muted">{t('chat.emptyStart')}</AppText>
-            </View>
-          ) : null}
-          {creating ? (
-            <View style={{ gap: theme.spacing.sm }}>
-              <AppText variant="label">{t('chat.recipients')}</AppText>
-              {recipients.isLoading ? <AppText tone="muted">{t('common.loading')}</AppText> : null}
-              {recipients.isError ? <AppText accessibilityRole="alert" tone="danger">{errorText(recipients.error, t('common.offline'))}</AppText> : null}
-              {recipients.isSuccess && (recipients.data?.length ?? 0) === 0 ? <AppText tone="muted">{t('chat.noRecipients')}</AppText> : null}
-            </View>
-          ) : null}
-          {creating ? (recipients.data ?? []).map((person) => (
-            <Pressable
-              accessibilityLabel={person.displayName}
-              accessibilityRole="button"
-              key={person.userId}
-              onPress={() => open.mutate(person.userId, { onSuccess: (conversation) => {
-                setCreating(false);
-                navigation.dispatch(CommonActions.navigate({ name: 'ChatThread', params: { conversationId: conversation.conversationId, title: conversation.displayName, role: conversation.role } }));
-              } })}
-            >
-              <AppText>{person.displayName}</AppText>
-              <AppText tone="muted">{person.role}</AppText>
-            </Pressable>
-          )) : null}
-          {(inbox.data ?? []).map((item) => (
-            <Pressable accessibilityRole="button" key={item.conversationId} onPress={() => navigation.dispatch(CommonActions.navigate({ name: 'ChatThread', params: { conversationId: item.conversationId, title: item.displayName, role: item.role } }))}>
-              <AppText variant="label">{item.displayName}{item.unreadCount > 0 ? ` (${item.unreadCount})` : ''}</AppText>
-              <AppText tone="muted">{item.role}</AppText>
-              <AppText numberOfLines={1}>{item.lastPreview ?? ''}</AppText>
-            </Pressable>
-          ))}
-        </ScrollView>
+
+          <FlatList
+            contentContainerStyle={{ gap: 10, paddingBottom: 100, paddingHorizontal: 20, paddingTop: 8 }}
+            data={rows}
+            keyExtractor={(item) => item.conversationId}
+            ListEmptyComponent={emptyMessage ? (
+              <View style={{ gap: 8, paddingTop: 40 }}>
+                <AppText variant="label">{emptyMessage}</AppText>
+                {!debouncedTerm && filter === 'all' ? <AppText tone="muted">{t('chat.emptyStart')}</AppText> : null}
+              </View>
+            ) : undefined}
+            renderItem={({ item }) => (
+              <ChatConversationRow item={item} onPress={() => openThread(item)} />
+            )}
+          />
+
+          <ChatFab label={t('chat.newChat')} onPress={() => navigation.navigate('ChatNew')} />
+        </View>
       </ScreenState>
     </FeatureGate>
   );
+
+  function openThread(item: ChatInboxItem) {
+    navigation.navigate('ChatThread', {
+      conversationId: item.conversationId,
+      title: item.displayName,
+      role: item.role,
+    });
+  }
 }

@@ -75,7 +75,7 @@ describe('WorkoutPlanScreen', () => {
     expect(view.queryByText('Build lean muscle')).toBeNull();
     expect(view.queryByText('Lower body')).toBeNull();
     expect(view.queryByText('Start workout')).toBeNull();
-    fireEvent.press(view.getByRole('button', { name: 'View 30-Day Schedule →' }));
+    fireEvent.press(view.getByRole('button', { name: 'View 1-Day Schedule →' }));
     await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('PlanCalendar', { programId: 'program-1' }));
   }, 20000);
 });

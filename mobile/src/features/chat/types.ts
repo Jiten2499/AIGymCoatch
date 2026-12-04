@@ -4,6 +4,7 @@ export type ChatPerson = {
   userId: string;
   displayName: string;
   role: ChatRole;
+  hasPhoto?: boolean;
 };
 
 export type ChatInboxItem = {
@@ -14,7 +15,10 @@ export type ChatInboxItem = {
   lastPreview: string | null;
   lastMessageAt: string | null;
   unreadCount: number;
+  hasPhoto?: boolean;
 };
+
+export type ChatInboxFilter = 'all' | 'unread' | 'trainers' | 'members';
 
 export type ChatMessageItem = {
   id: string;

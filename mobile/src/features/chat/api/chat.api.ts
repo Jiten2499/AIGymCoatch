@@ -7,7 +7,7 @@ export function chatHubUrl(): string {
 }
 
 export async function listChatInbox(filter: string, term: string, signal?: AbortSignal): Promise<ChatInboxItem[]> {
-  const response = await apiClient.get<ChatInboxItem[]>('/chat/conversations', { params: { filter, term: term || undefined, take: 30 }, signal });
+  const response = await apiClient.get<ChatInboxItem[]>('/chat/conversations', { params: { filter, term: term || undefined, take: 100 }, signal });
   return response.data;
 }
 

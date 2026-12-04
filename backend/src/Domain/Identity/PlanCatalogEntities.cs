@@ -22,6 +22,24 @@ public sealed class PlanDefinition : BaseEntity
 
     public int BaseCapacity { get; private set; }
 
+    public bool ShowInGrowFit { get; private set; }
+
+    public string? DisplayName { get; private set; }
+
+    public string? ShortDescription { get; private set; }
+
+    public string? BadgeText { get; private set; }
+
+    public bool HighlightRecommended { get; private set; }
+
+    public string PurchaseType { get; private set; } = "Free";
+
+    public string? GooglePlayProductId { get; private set; }
+
+    public string? GooglePlayBasePlanId { get; private set; }
+
+    public int? ValidityDays { get; private set; }
+
     public static PlanDefinition Create(Guid id, string code, string name, string? description, string appliesTo, int sortOrder, int baseCapacity)
     {
         return new PlanDefinition
@@ -44,6 +62,20 @@ public sealed class PlanDefinition : BaseEntity
         AppliesTo = appliesTo;
         SortOrder = sortOrder;
         BaseCapacity = baseCapacity;
+    }
+
+    public void ConfigureCatalogue(bool showInGrowFit, string? displayName, string? shortDescription, string? badgeText, bool highlightRecommended, string purchaseType, string? googlePlayProductId, string? googlePlayBasePlanId, int? validityDays)
+    {
+        var personal = string.Equals(AppliesTo, "Personal", StringComparison.Ordinal);
+        ShowInGrowFit = personal && showInGrowFit;
+        DisplayName = personal && !string.IsNullOrWhiteSpace(displayName) ? displayName.Trim() : null;
+        ShortDescription = personal && !string.IsNullOrWhiteSpace(shortDescription) ? shortDescription.Trim() : null;
+        BadgeText = personal && !string.IsNullOrWhiteSpace(badgeText) ? badgeText.Trim() : null;
+        HighlightRecommended = personal && highlightRecommended;
+        PurchaseType = personal && purchaseType is "OneTime" or "Subscription" ? purchaseType : "Free";
+        GooglePlayProductId = PurchaseType == "Free" || string.IsNullOrWhiteSpace(googlePlayProductId) ? null : googlePlayProductId.Trim();
+        GooglePlayBasePlanId = PurchaseType == "Subscription" && !string.IsNullOrWhiteSpace(googlePlayBasePlanId) ? googlePlayBasePlanId.Trim() : null;
+        ValidityDays = personal && validityDays is > 0 ? validityDays : null;
     }
 
     public bool Activate()

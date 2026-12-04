@@ -10,8 +10,8 @@ import { NutritionHistoryScreen } from './NutritionHistoryScreen';
 jest.mock('../api/nutrition.api', () => ({ listNutritionLogs: jest.fn() }));
 jest.mock('../../licensing/api/licenses.api', () => ({ listFeatureFlags: jest.fn() }));
 
-const oat = { id: 'log-1', logDate: '2026-10-03', mealType: 'Breakfast' as const, foodName: 'Oats', quantity: 1, unit: 'bowl', calories: 300, protein: 10, carbohydrates: 40, fat: 6 };
-const rice = { id: 'log-2', logDate: '2026-10-02', mealType: 'Lunch' as const, foodName: 'Rice', quantity: 1, unit: 'plate', calories: 250, protein: 5, carbohydrates: 45, fat: 2 };
+const oat = { id: 'log-1', logDate: '2026-10-03', mealType: 'Breakfast' as const, foodName: 'Oats', quantity: 1, unit: 'bowl', calories: 300, protein: 10, carbohydrates: 40, fat: 6, source: 'QuickAdd' as const, notes: null };
+const rice = { id: 'log-2', logDate: '2026-10-02', mealType: 'Lunch' as const, foodName: 'Rice', quantity: 1, unit: 'plate', calories: 250, protein: 5, carbohydrates: 45, fat: 2, source: 'QuickAdd' as const, notes: null };
 
 function signIn(tenantId: string) {
   useSessionStore.setState({

@@ -28,17 +28,25 @@ public sealed class LicenseAdminController : ApiControllerBase
     public async Task<IActionResult> RevokeAssignment(Guid id, CancellationToken cancellationToken) =>
         (await Sender.Send(new RevokeUserLicenseCommand(id), cancellationToken)).ToActionResult();
 
+    [HttpGet("mobile/plans/personal")]
+    public async Task<IActionResult> PersonalPlans(CancellationToken cancellationToken) =>
+        (await Sender.Send(new ListPersonalPlansQuery(), cancellationToken)).ToActionResult();
+
+    [HttpPost("mobile/plans/personal/{id:guid}/select")]
+    public async Task<IActionResult> SelectPersonalPlan(Guid id, CancellationToken cancellationToken) =>
+        (await Sender.Send(new SelectPersonalPlanCommand(id), cancellationToken)).ToActionResult();
+
     [HttpGet("platform/plans")]
     public async Task<IActionResult> Plans(CancellationToken cancellationToken) =>
         (await Sender.Send(new ListPlansQuery(), cancellationToken)).ToActionResult();
 
     [HttpPost("platform/plans")]
     public async Task<IActionResult> CreatePlan([FromBody] CreatePlanBody body, CancellationToken cancellationToken) =>
-        (await Sender.Send(new CreatePlanCommand(body.Code, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity), cancellationToken)).ToActionResult();
+        (await Sender.Send(new CreatePlanCommand(body.Code, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.ActivateNow ?? true), cancellationToken)).ToActionResult();
 
     [HttpPut("platform/plans/{id:guid}")]
     public async Task<IActionResult> UpdatePlan(Guid id, [FromBody] UpdatePlanBody body, CancellationToken cancellationToken) =>
-        (await Sender.Send(new UpdatePlanCommand(id, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity), cancellationToken)).ToActionResult();
+        (await Sender.Send(new UpdatePlanCommand(id, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays), cancellationToken)).ToActionResult();
 
     [HttpPost("platform/plans/{id:guid}/activate")]
     public async Task<IActionResult> ActivatePlan(Guid id, CancellationToken cancellationToken) =>
@@ -117,9 +125,9 @@ public sealed record AssignLicenseBody(Guid UserId);
 
 public sealed record AssignPlanBody(Guid PlanId);
 
-public sealed record CreatePlanBody(string Code, string Name, string? Description, string AppliesTo, int SortOrder, int BaseCapacity);
+public sealed record CreatePlanBody(string Code, string Name, string? Description, string AppliesTo, int SortOrder, int BaseCapacity, bool ShowInGrowFit = false, string? DisplayName = null, string? ShortDescription = null, string? BadgeText = null, bool HighlightRecommended = false, string? PurchaseType = "Free", string? GooglePlayProductId = null, string? GooglePlayBasePlanId = null, int? ValidityDays = null, bool? ActivateNow = true);
 
-public sealed record UpdatePlanBody(string Name, string? Description, string AppliesTo, int SortOrder, int BaseCapacity);
+public sealed record UpdatePlanBody(string Name, string? Description, string AppliesTo, int SortOrder, int BaseCapacity, bool ShowInGrowFit = false, string? DisplayName = null, string? ShortDescription = null, string? BadgeText = null, bool HighlightRecommended = false, string? PurchaseType = "Free", string? GooglePlayProductId = null, string? GooglePlayBasePlanId = null, int? ValidityDays = null);
 
 public sealed record PlanFeatureBody(string FeatureCode, bool Enabled);
 

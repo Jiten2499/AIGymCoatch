@@ -45,10 +45,72 @@ public sealed partial class LicenseAdminStore : ILicenseAdminStore, IPlanDefinit
             .Distinct()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-    public async Task<IReadOnlyList<PlanResponse>> ListPlansAsync(CancellationToken cancellationToken) =>
-        await _db.Plans.OrderBy(plan => plan.SortOrder)
-            .Select(plan => new PlanResponse(plan.Id, plan.Code, plan.Name, plan.Status.ToString(), plan.AppliesTo, plan.BaseCapacity))
+    public async Task<IReadOnlyList<PlanResponse>> ListPlansAsync(CancellationToken cancellationToken)
+    {
+        var plans = await _db.Plans.OrderBy(plan => plan.SortOrder).ThenBy(plan => plan.Code).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var counts = await _db.PlanFeatures.Where(feature => feature.Enabled)
+            .GroupBy(feature => feature.PlanId)
+            .Select(group => new { group.Key, Count = group.Count() })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var enabled = counts.ToDictionary(item => item.Key, item => item.Count);
+        return plans.Select(plan => MapPlan(plan, enabled.GetValueOrDefault(plan.Id))).ToArray();
+    }
+
+    private static PlanResponse MapPlan(PlanDefinition plan, int enabledFeatures) =>
+        new(
+            plan.Id,
+            plan.Code,
+            plan.Name,
+            plan.Status.ToString(),
+            plan.AppliesTo,
+            plan.BaseCapacity,
+            plan.Description,
+            plan.SortOrder,
+            plan.ShowInGrowFit,
+            enabledFeatures,
+            plan.PurchaseType,
+            plan.HighlightRecommended,
+            plan.BadgeText,
+            plan.DisplayName,
+            plan.ShortDescription,
+            plan.GooglePlayProductId,
+            plan.GooglePlayBasePlanId,
+            plan.ValidityDays);
+
+    public async Task<IReadOnlyList<GrowFitPlanSource>> ListGrowFitSourcesAsync(CancellationToken cancellationToken)
+    {
+        var plans = await _db.Plans
+            .Where(plan => plan.AppliesTo == "Personal" && plan.Status == PlanStatus.Active && plan.ShowInGrowFit)
+            .OrderBy(plan => plan.SortOrder)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var planIds = plans.Select(plan => plan.Id).ToArray();
+        var links = await _db.PlanFeatures.Where(feature => planIds.Contains(feature.PlanId) && feature.Enabled).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var codes = links.Select(feature => feature.FeatureCode).Distinct().ToArray();
+        var names = await _db.FeatureDefinitions.Where(feature => codes.Contains(feature.Code))
+            .ToDictionaryAsync(feature => feature.Code, feature => feature, cancellationToken).ConfigureAwait(false);
+        return plans.Select(plan => new GrowFitPlanSource(
+            plan.Id,
+            plan.Code,
+            plan.Name,
+            plan.Description,
+            plan.AppliesTo,
+            plan.Status.ToString(),
+            plan.SortOrder,
+            plan.ShowInGrowFit,
+            plan.DisplayName,
+            plan.ShortDescription,
+            plan.BadgeText,
+            plan.HighlightRecommended,
+            plan.PurchaseType,
+            plan.GooglePlayProductId,
+            plan.GooglePlayBasePlanId,
+            plan.ValidityDays,
+            links.Where(feature => feature.PlanId == plan.Id).Select(feature =>
+            {
+                names.TryGetValue(feature.FeatureCode, out var definition);
+                return new GrowFitPlanFeature(feature.FeatureCode, definition?.Name ?? feature.FeatureCode, definition?.Description);
+            }).ToArray())).ToArray();
+    }
 
     public Task<Subscription?> GetSubscriptionAsync(Guid id, CancellationToken cancellationToken) =>
         _db.Subscriptions.FirstOrDefaultAsync(subscription => subscription.Id == id, cancellationToken);

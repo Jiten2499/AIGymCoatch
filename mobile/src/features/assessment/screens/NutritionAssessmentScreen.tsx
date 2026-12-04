@@ -7,7 +7,9 @@ import { useTheme } from '../../../app/providers/ThemeProvider';
 import { ScreenState } from '../../../components/feedback/ScreenState';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
+import { featureCodes, isFeatureEnabled } from '../../../constants/access';
 import { errorText } from '../../../services/api/problem';
+import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
 import { AssessmentFooter, AssessmentProgress } from '../AssessmentChrome';
 import { NutritionHabitsStep } from '../steps/NutritionHabitsStep';
 import { NutritionLifestyleStep } from '../steps/NutritionLifestyleStep';
@@ -22,6 +24,8 @@ type Props = NativeStackScreenProps<AppStackParamList, 'NutritionAssessment'>;
 export function NutritionAssessmentScreen({ navigation }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const features = useWorkspaceFeatures();
+  const canGenerate = isFeatureEnabled(features.data, featureCodes.aiNutrition);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const wizard = useAssessmentWizard({
     flow: 'nutrition',
@@ -38,7 +42,11 @@ export function NutritionAssessmentScreen({ navigation }: Props) {
       <View style={{ flex: 1, gap: theme.spacing.lg, justifyContent: 'center', padding: theme.spacing.xl }}>
         <AppText variant="display">{t('assessment.nutritionSuccessTitle')}</AppText>
         <AppText tone="muted">{t('assessment.nutritionSuccessBody')}</AppText>
-        <AppButton label={t('nutrition.aiTitle')} onPress={() => navigation.navigate('AiNutrition')} />
+        {canGenerate ? (
+          <AppButton label={t('nutrition.aiTitle')} onPress={() => navigation.navigate('AiNutrition')} />
+        ) : (
+          <AppText tone="muted">{t('journey.featureDisabled')}</AppText>
+        )}
         <AppButton label={t('assessment.done')} onPress={() => navigation.navigate('FitnessAssessmentIntro')} variant="secondary" />
       </View>
     );

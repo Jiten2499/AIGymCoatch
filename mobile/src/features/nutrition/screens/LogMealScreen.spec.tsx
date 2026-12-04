@@ -5,12 +5,43 @@ import { useSessionStore } from '../../../store/sessionStore';
 import { renderWithProviders } from '../../../test/render';
 import { listFeatureFlags } from '../../licensing/api/licenses.api';
 import { createNutritionLog } from '../api/nutrition.api';
+import type { NutritionLog } from '../types';
 import { LogMealScreen } from './LogMealScreen';
 
-jest.mock('../api/nutrition.api', () => ({ createNutritionLog: jest.fn() }));
+jest.mock('../api/nutrition.api', () => ({ createNutritionLog: jest.fn(), updateNutritionLog: jest.fn() }));
 jest.mock('../../licensing/api/licenses.api', () => ({ listFeatureFlags: jest.fn() }));
+jest.mock('@react-navigation/native', () => {
+  const actual = jest.requireActual<typeof import('@react-navigation/native')>('@react-navigation/native');
+  return {
+    ...actual,
+    useNavigation: () => ({ navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn() }),
+    useRoute: () => ({ params: undefined }),
+  };
+});
 
-const saved = { id: 'log-1', logDate: '2026-10-03', mealType: 'Lunch' as const, foodName: 'Rice', quantity: 1, unit: 'plate', calories: 250, protein: 5, carbohydrates: 45, fat: 2 };
+const saved: NutritionLog = {
+  id: 'log-1',
+  logDate: '2026-10-03',
+  mealType: 'Breakfast',
+  foodName: 'Rice',
+  quantity: 1,
+  unit: 'plate',
+  calories: 250,
+  protein: 5,
+  carbohydrates: 45,
+  fat: 2,
+  source: 'QuickAdd',
+  notes: null,
+};
+
+function fillMacros(view: Awaited<ReturnType<typeof renderWithProviders>>, food: string) {
+  fireEvent.changeText(view.getByLabelText('Food'), food);
+  fireEvent.changeText(view.getByLabelText('Unit'), 'plate');
+  fireEvent.changeText(view.getByLabelText('Calories'), food === 'Rice' ? '250' : '0');
+  fireEvent.changeText(view.getByLabelText('Protein'), food === 'Rice' ? '5' : '0');
+  fireEvent.changeText(view.getByLabelText('Carbohydrates'), food === 'Rice' ? '45' : '0');
+  fireEvent.changeText(view.getByLabelText('Fat'), food === 'Rice' ? '2' : '0');
+}
 
 describe('LogMealScreen', () => {
   beforeEach(() => {
@@ -23,45 +54,32 @@ describe('LogMealScreen', () => {
     jest.mocked(createNutritionLog).mockReset();
   });
 
-  it('requires a meal before saving', async () => {
+  it('validates, saves once, and surfaces server errors', async () => {
     const view = await renderWithProviders(<LogMealScreen />);
-    await fireEvent.press(await view.findByRole('button', { name: 'Save meal' }));
-    expect(await view.findByText('This field is required')).toBeTruthy();
-    expect(createNutritionLog).not.toHaveBeenCalled();
-  });
+    expect(await view.findByText('Find food, log it, and track your nutrition.')).toBeTruthy();
 
-  it('saves one meal and ignores a second tap while the request is pending', async () => {
+    fireEvent.press(view.getByLabelText('Save and Log Food'));
+    expect(await view.findByText('Enter a food name')).toBeTruthy();
+    expect(createNutritionLog).not.toHaveBeenCalled();
+
     let resolveSave: (value: typeof saved) => void = () => undefined;
-    jest.mocked(createNutritionLog).mockImplementation(() => new Promise((resolve) => { resolveSave = resolve; }));
-    const view = await renderWithProviders(<LogMealScreen />);
-    await fireEvent.press(await view.findByRole('button', { name: 'Lunch' }));
-    await fireEvent.changeText(view.getByLabelText('Food'), 'Rice');
-    await fireEvent.changeText(view.getByLabelText('Quantity'), '1');
-    await fireEvent.changeText(view.getByLabelText('Unit'), 'plate');
-    await fireEvent.changeText(view.getByLabelText('Calories'), '250');
-    await fireEvent.changeText(view.getByLabelText('Protein'), '5');
-    await fireEvent.changeText(view.getByLabelText('Carbohydrates'), '45');
-    await fireEvent.changeText(view.getByLabelText('Fat'), '2');
-    await fireEvent.press(view.getByRole('button', { name: 'Save meal' }));
-    await waitFor(() => expect(createNutritionLog).toHaveBeenCalledWith(expect.objectContaining({ foodName: 'Rice', mealType: 'Lunch', calories: 250 })));
-    await fireEvent.press(view.getByRole('button', { name: 'Save meal' }));
+    jest.mocked(createNutritionLog).mockImplementationOnce(() => new Promise((resolve) => { resolveSave = resolve; }));
+    fillMacros(view, 'Rice');
+    fireEvent.press(view.getByLabelText('Save and Log Food'));
+    await waitFor(() => expect(createNutritionLog).toHaveBeenCalledWith(expect.objectContaining({
+      foodName: 'Rice',
+      mealType: 'Breakfast',
+      calories: 250,
+      source: 'QuickAdd',
+    })));
+    fireEvent.press(view.getByLabelText('Save and Log Food'));
     expect(createNutritionLog).toHaveBeenCalledTimes(1);
     resolveSave(saved);
     expect(await view.findByText('Saved')).toBeTruthy();
-  });
 
-  it('shows a server error', async () => {
-    jest.mocked(createNutritionLog).mockRejectedValue(new ApiError('Network request failed', 0, null, true));
-    const view = await renderWithProviders(<LogMealScreen />);
-    await fireEvent.press(await view.findByRole('button', { name: 'Breakfast' }));
-    await fireEvent.changeText(view.getByLabelText('Food'), 'Oats');
-    await fireEvent.changeText(view.getByLabelText('Quantity'), '1');
-    await fireEvent.changeText(view.getByLabelText('Unit'), 'bowl');
-    await fireEvent.changeText(view.getByLabelText('Calories'), '0');
-    await fireEvent.changeText(view.getByLabelText('Protein'), '0');
-    await fireEvent.changeText(view.getByLabelText('Carbohydrates'), '0');
-    await fireEvent.changeText(view.getByLabelText('Fat'), '0');
-    await fireEvent.press(view.getByRole('button', { name: 'Save meal' }));
+    jest.mocked(createNutritionLog).mockRejectedValueOnce(new ApiError('Network request failed', 0, null, true));
+    fillMacros(view, 'Oats');
+    fireEvent.press(view.getByLabelText('Save and Log Food'));
     expect(await view.findByText('You appear to be offline.')).toBeTruthy();
   });
 });

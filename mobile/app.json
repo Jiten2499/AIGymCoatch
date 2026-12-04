@@ -67,7 +67,10 @@
         {
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#06130D",
-          "defaultChannel": "account_notifications"
+          "defaultChannel": "account_notifications",
+          "sounds": [
+            "./assets/sounds/water_droplet.wav"
+          ]
         }
       ],
       [

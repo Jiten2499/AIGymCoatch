@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSessionStore } from '../../../store/sessionStore';
 import { isNotFound } from '../../../services/api/problem';
 import { tenantKey } from './keys';
-import { addSet, completeSession, createGoal, getDashboard, getExercise, getProfile, getProgram, getSession, listExercises, listGoals, listMeasurements, listPrograms, listRecords, listSessions, recordMeasurement, saveProfile, startProgram } from './fitness.api';
+import { addSet, completeSession, createGoal, getDashboard, getExercise, getProfile, getProgram, getSession, listExercises, listGoals, listMeasurements, listPrograms, listRecords, listSessions, recordMeasurement, saveProfile, startProgram, updateProgram, type ProgramUpdate } from './fitness.api';
 import type { FitnessProfile } from '../types';
 
 export function useTenantId(): string {
@@ -80,6 +80,19 @@ export function useProgram(programId: string) {
     queryKey: tenantKey(tenantId, 'program', programId),
     enabled: Boolean(tenantId && programId),
     queryFn: ({ signal }) => getProgram(programId, signal),
+  });
+}
+
+export function useUpdateProgram(programId: string) {
+  const tenantId = useTenantId();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ProgramUpdate) => updateProgram(programId, body),
+    onSuccess: async (program) => {
+      client.setQueryData(tenantKey(tenantId, 'program', programId), program);
+      await client.invalidateQueries({ queryKey: tenantKey(tenantId, 'programs') });
+      await client.invalidateQueries({ queryKey: tenantKey(tenantId, 'dashboard') });
+    },
   });
 }
 

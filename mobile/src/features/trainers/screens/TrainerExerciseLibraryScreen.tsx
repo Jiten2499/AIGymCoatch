@@ -27,7 +27,7 @@ export function TrainerExerciseLibraryScreen({ navigation, route }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const catalog = useExerciseCatalog(search);
   const params = route.params ?? {};
-  const canAdd = Boolean(params.memberId && params.programId && params.dayNumber);
+  const canAdd = Boolean(params.programId && params.dayNumber);
   const rows = (catalog.data?.items ?? []).filter((item) => matchesCategory(item.muscleGroup, category));
 
   const add = (exerciseId: string) => {

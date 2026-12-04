@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -6,12 +7,14 @@ import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { FeatureGate } from '../../../components/access/FeatureGate';
 import { ScreenState } from '../../../components/feedback/ScreenState';
+import { AppButton } from '../../../components/ui/AppButton';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
 import { featureCodes } from '../../../constants/access';
 import { errorText } from '../../../services/api/problem';
 import { useExercise, useProgram, useStartProgram } from '../../fitness/api/queries';
 import type { ProgramDay, ProgramExercise } from '../../fitness/types';
+import { OWN_PLAN_MEMBER_ID } from '../../trainers/planEditStore';
 import { DayExerciseCard } from '../components/DayExerciseCard';
 import { StickyWorkoutCta } from '../components/StickyWorkoutCta';
 import { WorkoutDayHeader } from '../components/WorkoutDayHeader';
@@ -26,8 +29,28 @@ export function WorkoutDayScreen({ navigation, route }: Props) {
   const { t } = useTranslation();
   const program = useProgram(route.params.programId);
   const start = useStartProgram();
-  const day = program.data?.days.find((item) => item.id === route.params.dayId) ?? null;
+  const dayNumber = route.params.dayNumber;
+  const day = useMemo(() => {
+    const days = program.data?.days ?? [];
+    if (dayNumber != null) {
+      return days.find((item) => item.dayNumber === dayNumber) ?? null;
+    }
+    return days.find((item) => item.id === route.params.dayId) ?? null;
+  }, [dayNumber, program.data?.days, route.params.dayId]);
   const [showAll, setShowAll] = useState(false);
+  const canEdit = Boolean(program.data?.isOwnedByUser && day && !day.restDay);
+
+  useEffect(() => {
+    if (day && route.params.dayNumber == null) {
+      navigation.setParams({ dayNumber: day.dayNumber });
+    }
+  }, [day, navigation, route.params.dayNumber]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void program.refetch();
+    }, [program.refetch]),
+  );
 
   const startWorkout = () => {
     if (!day || day.restDay) {
@@ -65,6 +88,13 @@ export function WorkoutDayScreen({ navigation, route }: Props) {
                 showAll={showAll}
                 onShowAll={() => setShowAll(true)}
                 onOpen={(exerciseId) => navigation.navigate('ExerciseDetail', { exerciseId })}
+              />
+            ) : null}
+            {canEdit && day ? (
+              <AppButton
+                label={t('journey.editDay')}
+                onPress={() => navigation.navigate('TrainerPlanDay', { memberId: OWN_PLAN_MEMBER_ID, programId: route.params.programId, dayNumber: day.dayNumber })}
+                variant="secondary"
               />
             ) : null}
           </ScrollView>

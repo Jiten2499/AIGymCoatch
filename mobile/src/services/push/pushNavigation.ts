@@ -11,7 +11,7 @@ export type PushNotificationPayload = {
 };
 
 export type PushDestination = {
-  name: 'ChatThread' | 'WorkoutPlan' | 'WorkoutSummary' | 'Tabs' | 'Profile' | 'Notifications' | 'Challenges' | 'CommunicationDetail';
+  name: 'ChatThread' | 'WorkoutPlan' | 'WorkoutSummary' | 'Tabs' | 'Profile' | 'Notifications' | 'Challenges' | 'CommunicationDetail' | 'NutritionWaterHabits';
   params?: Record<string, unknown>;
 };
 
@@ -38,6 +38,8 @@ export function destinationForPush(payload: PushNotificationPayload): PushDestin
         : { name: 'Notifications' };
     case 'account.updated':
       return { name: 'Notifications' };
+    case 'water.reminder':
+      return { name: 'NutritionWaterHabits' };
     default:
       return payload.notificationId ? { name: 'Notifications' } : null;
   }

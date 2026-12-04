@@ -17,6 +17,9 @@ public sealed class AiOptions
 
     public string Model { get; set; } = "openai/gpt-oss-120b";
 
+    /// <summary>Vision-capable model used for multimodal requests such as food scan.</summary>
+    public string VisionModel { get; set; } = "qwen/qwen3.8-27b";
+
     public string BaseUrl { get; set; } = string.Empty;
 
     public string ApiKey { get; set; } = string.Empty;
@@ -45,6 +48,7 @@ public sealed class AiLimits : IAiLimits
         var value = options.Value;
         Provider = string.IsNullOrWhiteSpace(value.Provider) ? "Unconfigured" : value.Provider;
         Model = string.IsNullOrWhiteSpace(value.Model) ? "unconfigured" : value.Model;
+        VisionModel = string.IsNullOrWhiteSpace(value.VisionModel) ? Model : value.VisionModel.Trim();
         MaxTokens = Math.Clamp(value.MaxTokens, 1, 12000);
         MaxPromptCharacters = Math.Clamp(value.MaxPromptCharacters, 200, 16000);
         DailyRequestLimit = Math.Max(0, value.DailyRequestLimit);
@@ -57,6 +61,8 @@ public sealed class AiLimits : IAiLimits
     public string Provider { get; }
 
     public string Model { get; }
+
+    public string VisionModel { get; }
 
     public int MaxTokens { get; }
 
@@ -77,12 +83,18 @@ public sealed class OpenAiCompatibleAiProvider : IAiProvider
 {
     private readonly IHttpClientFactory _http;
     private readonly ILlmRuntime _runtime;
+    private readonly AiOptions _options;
     private readonly ILogger<OpenAiCompatibleAiProvider> _logger;
 
-    public OpenAiCompatibleAiProvider(IHttpClientFactory http, ILlmRuntime runtime, ILogger<OpenAiCompatibleAiProvider> logger)
+    public OpenAiCompatibleAiProvider(
+        IHttpClientFactory http,
+        ILlmRuntime runtime,
+        IOptions<AiOptions> options,
+        ILogger<OpenAiCompatibleAiProvider> logger)
     {
         _http = http;
         _runtime = runtime;
+        _options = options.Value;
         _logger = logger;
     }
 
@@ -94,30 +106,36 @@ public sealed class OpenAiCompatibleAiProvider : IAiProvider
             return new AiCompletionResult(false, null, 0, 0, "unavailable");
         }
 
-            var model = string.IsNullOrWhiteSpace(settings.Model) ? request.Model : settings.Model;
-            var reasoningModel = model.Contains("gpt-oss", StringComparison.OrdinalIgnoreCase);
-            var maxTokens = reasoningModel ? Math.Clamp(Math.Max(request.MaxTokens, 2000) + 1500, 1, 12000) : Math.Clamp(request.MaxTokens, 1, 12000);
-            var timeoutSeconds = reasoningModel ? Math.Max(settings.TimeoutSeconds, 45) : settings.TimeoutSeconds;
-            for (var attempt = 1; attempt <= 2; attempt++)
+        var hasImages = request.Messages.Any(item => item.HasImages);
+        var model = ResolveModel(request.Model, settings.Model, hasImages);
+        var reasoningModel = model.Contains("gpt-oss", StringComparison.OrdinalIgnoreCase);
+        var maxTokens = reasoningModel ? Math.Clamp(Math.Max(request.MaxTokens, 2000) + 1500, 1, 12000) : Math.Clamp(request.MaxTokens, 1, 12000);
+        var timeoutSeconds = reasoningModel || hasImages ? Math.Max(settings.TimeoutSeconds, 45) : settings.TimeoutSeconds;
+        for (var attempt = 1; attempt <= 2; attempt++)
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Post, settings.BaseUrl.TrimEnd('/') + "/chat/completions");
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
+            var payload = new Dictionary<string, object?>
             {
-                using var message = new HttpRequestMessage(HttpMethod.Post, settings.BaseUrl.TrimEnd('/') + "/chat/completions");
-                message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
-                var payload = new Dictionary<string, object?>
-                {
-                    ["model"] = model,
-                    ["max_tokens"] = maxTokens,
-                    ["messages"] = request.Messages.Select(item => new { role = item.Role, content = item.Content }).ToArray(),
-                };
-                if (reasoningModel)
-                {
-                    payload["reasoning_effort"] = "low";
-                }
+                ["model"] = model,
+                ["max_tokens"] = maxTokens,
+                ["messages"] = request.Messages.Select(SerializeMessage).ToArray(),
+            };
+            if (reasoningModel && !hasImages)
+            {
+                payload["reasoning_effort"] = "low";
+            }
 
-                message.Content = JsonContent.Create(payload);
+            if (request.JsonObjectResponse)
+            {
+                payload["response_format"] = new { type = "json_object" };
+            }
 
-                try
-                {
-                    var result = await SendAsync(message, timeoutSeconds, cancellationToken).ConfigureAwait(false);
+            message.Content = JsonContent.Create(payload);
+
+            try
+            {
+                var result = await SendAsync(message, timeoutSeconds, cancellationToken).ConfigureAwait(false);
                 return result with { Provider = settings.Provider, Model = model };
             }
             catch (HttpRequestException)
@@ -133,10 +151,28 @@ public sealed class OpenAiCompatibleAiProvider : IAiProvider
         return new AiCompletionResult(false, null, 0, 0, "unavailable", settings.Provider, model);
     }
 
+    private string ResolveModel(string requestModel, string? connectionModel, bool hasImages)
+    {
+        if (hasImages)
+        {
+            if (!string.IsNullOrWhiteSpace(_options.VisionModel))
+            {
+                return _options.VisionModel.Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(requestModel))
+            {
+                return requestModel.Trim();
+            }
+        }
+
+        return string.IsNullOrWhiteSpace(connectionModel) ? requestModel : connectionModel;
+    }
+
     private async Task<AiCompletionResult> SendAsync(HttpRequestMessage message, int timeoutSeconds, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(timeoutSeconds, 1, 60)));
+        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(timeoutSeconds, 1, 90)));
         try
         {
             var client = _http.CreateClient("llm");
@@ -149,7 +185,16 @@ public sealed class OpenAiCompatibleAiProvider : IAiProvider
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("AI provider returned status {StatusCode}", (int)response.StatusCode);
+                var body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
+                var snippet = string.IsNullOrWhiteSpace(body)
+                    ? "(empty)"
+                    : body.Length <= 400 ? body : body[..400];
+                _logger.LogWarning("AI provider returned status {StatusCode}: {Body}", (int)response.StatusCode, snippet);
+                if (LooksLikeVisionUnsupported(body))
+                {
+                    return new AiCompletionResult(false, null, 0, 0, "vision_unsupported");
+                }
+
                 return new AiCompletionResult(false, null, 0, 0, "unavailable");
             }
 
@@ -183,6 +228,36 @@ public sealed class OpenAiCompatibleAiProvider : IAiProvider
             _logger.LogWarning("AI provider request failed");
             return new AiCompletionResult(false, null, 0, 0, "unavailable");
         }
+    }
+
+    private static object SerializeMessage(AiPromptMessage message)
+    {
+        if (message.Parts is { Count: > 0 })
+        {
+            return new
+            {
+                role = message.Role,
+                content = message.Parts.Select(part =>
+                    string.Equals(part.Type, "image_url", StringComparison.OrdinalIgnoreCase)
+                        ? (object)new { type = "image_url", image_url = new { url = part.ImageUrl } }
+                        : new { type = "text", text = part.Text ?? string.Empty }).ToArray(),
+            };
+        }
+
+        return new { role = message.Role, content = message.Content };
+    }
+
+    private static bool LooksLikeVisionUnsupported(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return false;
+        }
+
+        return body.Contains("image_url", StringComparison.OrdinalIgnoreCase)
+            || body.Contains("vision", StringComparison.OrdinalIgnoreCase)
+            || body.Contains("multimodal", StringComparison.OrdinalIgnoreCase)
+            || body.Contains("does not support", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? ReadContent(JsonElement choice)

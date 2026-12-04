@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0097" author="lifefit-architecture">
+        <comment>Ticket: LF-0097. Water logs, nutrition habits, and self-contained recipes. Index review: IX_WaterLogs_User_Date; UX_NutritionHabitLogs_User_Habit_Date; IX_Recipes_Active. Performance note: daily water and habit queries filter by user, tenant, and date.</comment>
+
+        <sql splitStatements="false"><![CDATA[
+            IF OBJECT_ID(N'app.WaterLogs', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.WaterLogs
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    UserId UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NOT NULL,
+                    LogDate DATE NOT NULL,
+                    AmountMillilitres INT NOT NULL,
+                    LoggedAt DATETIME2 NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CONSTRAINT PK_WaterLogs PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_WaterLogs_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id),
+                    CONSTRAINT FK_WaterLogs_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                    CONSTRAINT CK_WaterLogs_Amount CHECK (AmountMillilitres > 0 AND AmountMillilitres <= 5000)
+                );
+                CREATE INDEX IX_WaterLogs_User_Date ON app.WaterLogs (TenantId, UserId, LogDate) WHERE DeletedAt IS NULL;
+            END;
+
+            IF OBJECT_ID(N'app.NutritionHabits', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.NutritionHabits
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    Code NVARCHAR(64) NOT NULL,
+                    Name NVARCHAR(200) NOT NULL,
+                    Description NVARCHAR(500) NULL,
+                    Category NVARCHAR(64) NULL,
+                    IsSystem BIT NOT NULL CONSTRAINT DF_NutritionHabits_IsSystem DEFAULT (1),
+                    IsActive BIT NOT NULL CONSTRAINT DF_NutritionHabits_IsActive DEFAULT (1),
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_NutritionHabits PRIMARY KEY CLUSTERED (Id)
+                );
+                CREATE UNIQUE INDEX UX_NutritionHabits_Code ON app.NutritionHabits (Code) WHERE DeletedAt IS NULL;
+            END;
+
+            IF OBJECT_ID(N'app.NutritionHabitLogs', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.NutritionHabitLogs
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    UserId UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NOT NULL,
+                    HabitId UNIQUEIDENTIFIER NOT NULL,
+                    LogDate DATE NOT NULL,
+                    IsCompleted BIT NOT NULL,
+                    CompletedAt DATETIME2 NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    CONSTRAINT PK_NutritionHabitLogs PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_NutritionHabitLogs_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id),
+                    CONSTRAINT FK_NutritionHabitLogs_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                    CONSTRAINT FK_NutritionHabitLogs_Habits FOREIGN KEY (HabitId) REFERENCES app.NutritionHabits (Id)
+                );
+                CREATE UNIQUE INDEX UX_NutritionHabitLogs_User_Habit_Date ON app.NutritionHabitLogs (TenantId, UserId, HabitId, LogDate);
+            END;
+
+            IF OBJECT_ID(N'app.Recipes', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.Recipes
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    Name NVARCHAR(200) NOT NULL,
+                    Description NVARCHAR(1000) NULL,
+                    Category NVARCHAR(64) NULL,
+                    Tags NVARCHAR(200) NULL,
+                    PreparationTimeMinutes INT NOT NULL,
+                    CookingTimeMinutes INT NOT NULL,
+                    Servings INT NOT NULL,
+                    CaloriesPerServing DECIMAL(8,2) NOT NULL,
+                    ProteinPerServing DECIMAL(8,2) NOT NULL,
+                    CarbPerServing DECIMAL(8,2) NOT NULL,
+                    FatPerServing DECIMAL(8,2) NOT NULL,
+                    Instructions NVARCHAR(MAX) NOT NULL,
+                    IsActive BIT NOT NULL CONSTRAINT DF_Recipes_IsActive DEFAULT (1),
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_Recipes PRIMARY KEY CLUSTERED (Id)
+                );
+                CREATE INDEX IX_Recipes_Active ON app.Recipes (IsActive, Name) WHERE DeletedAt IS NULL;
+            END;
+
+            IF OBJECT_ID(N'app.RecipeIngredients', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.RecipeIngredients
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    RecipeId UNIQUEIDENTIFIER NOT NULL,
+                    Name NVARCHAR(200) NOT NULL,
+                    Quantity DECIMAL(8,2) NOT NULL,
+                    Unit NVARCHAR(32) NOT NULL,
+                    DisplayOrder INT NOT NULL,
+                    CONSTRAINT PK_RecipeIngredients PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_RecipeIngredients_Recipes FOREIGN KEY (RecipeId) REFERENCES app.Recipes (Id)
+                );
+                CREATE INDEX IX_RecipeIngredients_Recipe ON app.RecipeIngredients (RecipeId, DisplayOrder);
+            END;
+
+            IF OBJECT_ID(N'app.RecipeFavorites', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.RecipeFavorites
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    UserId UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NOT NULL,
+                    RecipeId UNIQUEIDENTIFIER NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    CONSTRAINT PK_RecipeFavorites PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_RecipeFavorites_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id),
+                    CONSTRAINT FK_RecipeFavorites_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                    CONSTRAINT FK_RecipeFavorites_Recipes FOREIGN KEY (RecipeId) REFERENCES app.Recipes (Id)
+                );
+                CREATE UNIQUE INDEX UX_RecipeFavorites_User_Recipe ON app.RecipeFavorites (TenantId, UserId, RecipeId);
+            END;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            DECLARE @now DATETIME2 = SYSUTCDATETIME();
+            IF NOT EXISTS (SELECT 1 FROM app.NutritionHabits WHERE Code = N'hit-protein')
+            BEGIN
+                INSERT INTO app.NutritionHabits (Id, Code, Name, Description, Category, IsSystem, IsActive, CreatedAt, UpdatedAt) VALUES
+                    ('D1000000-0000-4000-8000-000000000001', N'hit-protein', N'Hit protein target', N'Meet your personalized protein target.', N'Macros', 1, 1, @now, @now),
+                    ('D1000000-0000-4000-8000-000000000002', N'balanced-meals', N'Eat 3+ balanced meals', N'Log at least three balanced meals.', N'Meals', 1, 1, @now, @now),
+                    ('D1000000-0000-4000-8000-000000000003', N'fruits-veg', N'Include fruits and vegetables', N'Include produce in today''s meals.', N'Quality', 1, 1, @now, @now),
+                    ('D1000000-0000-4000-8000-000000000004', N'limit-sugar', N'Limit added sugar', N'Avoid excessive added sugar today.', N'Quality', 1, 1, @now, @now),
+                    ('D1000000-0000-4000-8000-000000000005', N'stay-hydrated', N'Maintain hydration', N'Reach your water target.', N'Hydration', 1, 1, @now, @now);
+            END;
+
+            IF NOT EXISTS (SELECT 1 FROM app.Recipes WHERE Id = 'E1000000-0000-4000-8000-000000000001')
+            BEGIN
+                INSERT INTO app.Recipes (Id, Name, Description, Category, Tags, PreparationTimeMinutes, CookingTimeMinutes, Servings, CaloriesPerServing, ProteinPerServing, CarbPerServing, FatPerServing, Instructions, IsActive, CreatedAt, UpdatedAt) VALUES
+                    ('E1000000-0000-4000-8000-000000000001', N'High Protein Paneer Bowl', N'Paneer with quinoa and salad greens.', N'Lunch', N'High Protein,Vegetarian', 10, 15, 1, 450, 32, 35, 18, N'1. Cook quinoa. 2. Pan-sear paneer. 3. Toss with salad and spices.', 1, @now, @now),
+                    ('E1000000-0000-4000-8000-000000000002', N'Quinoa Veg Salad', N'Light high-fiber salad.', N'Lunch', N'Low Carb,Vegetarian,Vegan', 15, 0, 1, 320, 12, 40, 10, N'1. Cook and cool quinoa. 2. Chop vegetables. 3. Dress with lemon and spices.', 1, @now, @now),
+                    ('E1000000-0000-4000-8000-000000000003', N'Moong Dal Chilla', N'Protein-rich breakfast crepe.', N'Breakfast', N'High Protein,Vegetarian,Vegan', 10, 10, 2, 220, 14, 28, 5, N'1. Soak and blend moong dal. 2. Season batter. 3. Cook thin chillas on a hot pan.', 1, @now, @now);
+                INSERT INTO app.RecipeIngredients (Id, RecipeId, Name, Quantity, Unit, DisplayOrder) VALUES
+                    ('F1000000-0000-4000-8000-000000000101', 'E1000000-0000-4000-8000-000000000001', N'Paneer', 120, N'g', 1),
+                    ('F1000000-0000-4000-8000-000000000102', 'E1000000-0000-4000-8000-000000000001', N'Quinoa cooked', 120, N'g', 2),
+                    ('F1000000-0000-4000-8000-000000000103', 'E1000000-0000-4000-8000-000000000001', N'Mixed greens', 80, N'g', 3),
+                    ('F1000000-0000-4000-8000-000000000201', 'E1000000-0000-4000-8000-000000000002', N'Quinoa cooked', 100, N'g', 1),
+                    ('F1000000-0000-4000-8000-000000000202', 'E1000000-0000-4000-8000-000000000002', N'Cucumber', 80, N'g', 2),
+                    ('F1000000-0000-4000-8000-000000000203', 'E1000000-0000-4000-8000-000000000002', N'Tomato', 80, N'g', 3),
+                    ('F1000000-0000-4000-8000-000000000301', 'E1000000-0000-4000-8000-000000000003', N'Moong dal', 80, N'g dry', 1),
+                    ('F1000000-0000-4000-8000-000000000302', 'E1000000-0000-4000-8000-000000000003', N'Spices', 1, N'tbsp', 2);
+            END;
+        ]]></sql>
+
+        <rollback>
+            <sql>DROP TABLE IF EXISTS app.RecipeFavorites; DROP TABLE IF EXISTS app.RecipeIngredients; DROP TABLE IF EXISTS app.Recipes; DROP TABLE IF EXISTS app.NutritionHabitLogs; DROP TABLE IF EXISTS app.NutritionHabits; DROP TABLE IF EXISTS app.WaterLogs;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

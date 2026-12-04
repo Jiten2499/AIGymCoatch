@@ -1,8 +1,10 @@
 export const dietaryPreferences = ['Vegetarian', 'Vegan', 'NonVegetarian', 'Custom'] as const;
-export const mealTypes = ['Breakfast', 'Lunch', 'Dinner', 'Snack'] as const;
+export const mealTypes = ['Breakfast', 'MidMorning', 'Lunch', 'EveningSnack', 'Dinner', 'Snack'] as const;
+export const nutritionLogSources = ['QuickAdd', 'MealPlan', 'Recipe', 'Manual', 'FoodScan'] as const;
 
 export type DietaryPreference = (typeof dietaryPreferences)[number];
 export type MealType = (typeof mealTypes)[number];
+export type NutritionLogSource = (typeof nutritionLogSources)[number];
 
 export type NutritionProfile = {
   id: string;
@@ -12,6 +14,7 @@ export type NutritionProfile = {
   fatTarget: number;
   dietaryPreference: DietaryPreference;
   mealFrequency: number;
+  waterTargetMl: number;
 };
 
 export type NutritionLog = {
@@ -25,6 +28,8 @@ export type NutritionLog = {
   protein: number;
   carbohydrates: number;
   fat: number;
+  source: NutritionLogSource;
+  notes: string | null;
 };
 
 export type NutritionSummary = {
@@ -37,7 +42,211 @@ export type NutritionSummary = {
   proteinTarget: number;
   carbTarget: number;
   fatTarget: number;
+  caloriesRemaining: number;
+  caloriesExceeded: number;
+  proteinRemaining: number;
+  carbRemaining: number;
+  fatRemaining: number;
+  progressPercent: number;
 };
 
-export type NutritionLogInput = Omit<NutritionLog, 'id'>;
+export type WaterLog = { id: string; logDate: string; amountMillilitres: number; loggedAt: string };
+export type NutritionWaterSummary = { consumedMl: number; targetMl: number; remainingMl: number; entries: WaterLog[] };
+export type NutritionHabitStatus = { habitId: string; code: string; name: string; description: string | null; isCompleted: boolean };
+export type NutritionInsight = { code: string; message: string };
+export type NutritionMealGroup = {
+  mealType: MealType;
+  loggedCalories: number;
+  plannedCalories: number | null;
+  loggedItemCount: number;
+  hasPlan: boolean;
+  logs: NutritionLog[];
+};
+
+export type PlannedMealItem = {
+  id: string;
+  foodName: string;
+  quantity: number;
+  unit: string;
+  calories: number;
+  protein: number;
+  carbohydrates: number;
+  fat: number;
+  substitutionGroup: string | null;
+  displayOrder: number;
+};
+
+export type PlannedMeal = {
+  id: string;
+  mealType: MealType;
+  mealName: string;
+  scheduledTime: string | null;
+  displayOrder: number;
+  calories: number;
+  protein: number;
+  carbohydrates: number;
+  fat: number;
+  items: PlannedMealItem[];
+};
+
+export type MealPlanSummary = {
+  id: string;
+  name: string;
+  calorieTarget: number;
+  proteinTarget: number;
+  carbTarget: number;
+  fatTarget: number;
+  startDate: string;
+  meals: PlannedMeal[];
+};
+
+export type MealPlanShoppingItem = {
+  id: string;
+  name: string;
+  quantityLabel: string;
+  category: string | null;
+  isPurchased: boolean;
+  isManual: boolean;
+  displayOrder: number;
+};
+
+export type RecipeListItem = {
+  id: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  tags: string | null;
+  preparationTimeMinutes: number;
+  cookingTimeMinutes: number;
+  servings: number;
+  caloriesPerServing: number;
+  proteinPerServing: number;
+  carbPerServing: number;
+  fatPerServing: number;
+  isFavorite: boolean;
+};
+
+export type RecipeIngredient = { id: string; name: string; quantity: number; unit: string; displayOrder: number };
+
+export type RecipeDetail = RecipeListItem & {
+  instructions: string;
+  ingredients: RecipeIngredient[];
+};
+
+export type NutritionProgressDay = {
+  date: string;
+  calories: number;
+  protein: number;
+  carbohydrates: number;
+  fat: number;
+  calorieTarget: number;
+  waterMl: number;
+  waterTargetMl: number;
+  loggedMealCount: number;
+  plannedMealCount: number;
+};
+
+export type NutritionProgress = {
+  from: string;
+  to: string;
+  days: NutritionProgressDay[];
+  averageCalories: number;
+  averageProtein: number;
+  averageCarbs: number;
+  averageFat: number;
+};
+
+export type NutritionDashboard = {
+  date: string;
+  summary: NutritionSummary;
+  water: NutritionWaterSummary;
+  meals: NutritionMealGroup[];
+  habits: NutritionHabitStatus[];
+  insights: NutritionInsight[];
+  activePlan: MealPlanSummary | null;
+};
+
+export type FoodCatalogueItem = {
+  id: string;
+  name: string;
+  category: string;
+  preparation: string | null;
+  defaultUnit: string;
+  defaultServingGrams: number;
+  caloriesPer100g: number;
+  proteinPer100g: number;
+  carbohydratesPer100g: number;
+  fatPer100g: number;
+};
+
+export type FoodSearchPage = {
+  available: boolean;
+  reason: string;
+  items: FoodCatalogueItem[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+};
+
+export type FoodScanCandidate = {
+  detectedName: string;
+  preparation: string | null;
+  foodCategory: string | null;
+  estimatedQuantity: number;
+  unit: string;
+  estimatedWeightGrams: number | null;
+  confidenceLevel: string;
+  requiresConfirmation: boolean;
+  notes: string | null;
+  matchStatus: string;
+  matchedFoodId: string | null;
+  matchedFoodName: string | null;
+  candidates: FoodCatalogueItem[];
+  calories: number | null;
+  protein: number | null;
+  carbohydrates: number | null;
+  fat: number | null;
+  nutritionFromCatalogue: boolean;
+};
+
+export type FoodScanAnalyzeResult = {
+  analysisStatus: string;
+  detectedFoods: FoodScanCandidate[];
+  clarificationRequired: boolean;
+  clarificationQuestions: { question: string; relatedFoodIndex: number | null }[];
+  generalNotes: string[];
+  totalCalories: number | null;
+  totalProtein: number | null;
+  totalCarbohydrates: number | null;
+  totalFat: number | null;
+};
+
+export type FoodScanConfirmItem = {
+  foodName: string;
+  foodId?: string | null;
+  quantity: number;
+  unit: string;
+  weightGrams?: number | null;
+  calories: number;
+  protein: number;
+  carbohydrates: number;
+  fat: number;
+  notes?: string | null;
+};
+
+export type NutritionLogInput = {
+  logDate: string;
+  mealType: MealType;
+  foodName: string;
+  quantity: number;
+  unit: string;
+  calories: number;
+  protein: number;
+  carbohydrates: number;
+  fat: number;
+  source?: NutritionLogSource;
+  notes?: string | null;
+  clientRequestId?: string | null;
+};
+
 export type NutritionProfileInput = Omit<NutritionProfile, 'id'>;

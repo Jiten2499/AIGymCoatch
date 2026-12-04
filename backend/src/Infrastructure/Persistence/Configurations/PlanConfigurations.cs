@@ -15,6 +15,12 @@ public sealed class PlanDefinitionConfiguration : IEntityTypeConfiguration<PlanD
         builder.Property(entity => entity.Description).HasMaxLength(1000);
         builder.Property(entity => entity.AppliesTo).HasMaxLength(32).IsRequired();
         builder.Property(entity => entity.Status).HasConversion<string>().HasMaxLength(32);
+        builder.Property(entity => entity.DisplayName).HasMaxLength(200);
+        builder.Property(entity => entity.ShortDescription).HasMaxLength(500);
+        builder.Property(entity => entity.BadgeText).HasMaxLength(64);
+        builder.Property(entity => entity.PurchaseType).HasMaxLength(32).IsRequired();
+        builder.Property(entity => entity.GooglePlayProductId).HasMaxLength(128);
+        builder.Property(entity => entity.GooglePlayBasePlanId).HasMaxLength(128);
         builder.Property(entity => entity.RowVersion).IsRowVersion();
         builder.HasQueryFilter(entity => entity.DeletedAt == null);
     }

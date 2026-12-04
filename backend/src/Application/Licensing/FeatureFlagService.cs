@@ -12,9 +12,9 @@ public interface IFeatureFlagService
 /// <summary>
 /// Computes entitlements from the active subscription and its plan features.
 /// Personal members on the platform tenant use their user subscription when one exists;
-/// business workspaces continue to use the tenant subscription. User-scoped features
-/// require a seat on multi-seat business plans, while personal plan owners and
-/// capacity-less plans are entitled without a seat row.
+/// business workspaces continue to use the tenant subscription. User-scoped features that
+/// consume a license require an active seat, except personal plan owners on a user-scoped
+/// subscription (SubscriberType.User). Capacity of zero never unlocks seat-required features.
 /// </summary>
 public sealed class FeatureFlagService : IFeatureFlagService
 {
@@ -70,11 +70,6 @@ public sealed class FeatureFlagService : IFeatureFlagService
         }
 
         if (subscription.SubscriberType == SubscriberType.User && subscription.UserId == userId)
-        {
-            return true;
-        }
-
-        if (subscription.Seats <= 0)
         {
             return true;
         }

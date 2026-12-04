@@ -30,11 +30,111 @@ public sealed record MeasurementResponse(Guid Id, UnitSystem UnitSystem, DateOnl
 
 public sealed record PersonalRecordResponse(Guid ExerciseId, string ExerciseName, decimal? MaxWeight, int? MaxReps, int? MaxDurationSeconds, decimal? MaxDistance, decimal? EstimatedOneRepMax);
 
-public sealed record NutritionProfileResponse(Guid Id, decimal DailyCalorieTarget, decimal ProteinTarget, decimal CarbTarget, decimal FatTarget, DietaryPreference DietaryPreference, int MealFrequency);
+public sealed record NutritionProfileResponse(Guid Id, decimal DailyCalorieTarget, decimal ProteinTarget, decimal CarbTarget, decimal FatTarget, DietaryPreference DietaryPreference, int MealFrequency, int WaterTargetMl);
 
-public sealed record NutritionLogResponse(Guid Id, DateOnly LogDate, MealType MealType, string FoodName, decimal Quantity, string Unit, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat);
+public sealed record NutritionLogResponse(Guid Id, DateOnly LogDate, MealType MealType, string FoodName, decimal Quantity, string Unit, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat, NutritionLogSource Source, string? Notes);
 
-public sealed record NutritionSummaryResponse(DateOnly Date, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat, decimal CalorieTarget, decimal ProteinTarget, decimal CarbTarget, decimal FatTarget);
+public sealed record NutritionSummaryResponse(DateOnly Date, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat, decimal CalorieTarget, decimal ProteinTarget, decimal CarbTarget, decimal FatTarget, decimal CaloriesRemaining, decimal CaloriesExceeded, decimal ProteinRemaining, decimal CarbRemaining, decimal FatRemaining, decimal ProgressPercent);
+
+public sealed record NutritionInsightResponse(string Code, string Message);
+
+public sealed record NutritionMealGroupResponse(MealType MealType, decimal LoggedCalories, decimal? PlannedCalories, int LoggedItemCount, bool HasPlan, IReadOnlyList<NutritionLogResponse> Logs);
+
+public sealed record NutritionWaterSummaryResponse(int ConsumedMl, int TargetMl, int RemainingMl, IReadOnlyList<WaterLogResponse> Entries);
+
+public sealed record WaterLogResponse(Guid Id, DateOnly LogDate, int AmountMillilitres, DateTime LoggedAt);
+
+public sealed record NutritionHabitStatusResponse(Guid HabitId, string Code, string Name, string? Description, bool IsCompleted);
+
+public sealed record NutritionDashboardResponse(
+    DateOnly Date,
+    NutritionSummaryResponse Summary,
+    NutritionWaterSummaryResponse Water,
+    IReadOnlyList<NutritionMealGroupResponse> Meals,
+    IReadOnlyList<NutritionHabitStatusResponse> Habits,
+    IReadOnlyList<NutritionInsightResponse> Insights,
+    MealPlanSummaryResponse? ActivePlan);
+
+public sealed record MealPlanSummaryResponse(Guid Id, string Name, decimal CalorieTarget, decimal ProteinTarget, decimal CarbTarget, decimal FatTarget, DateOnly StartDate, IReadOnlyList<PlannedMealResponse> Meals);
+
+public sealed record PlannedMealResponse(Guid Id, MealType MealType, string MealName, string? ScheduledTime, int DisplayOrder, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat, IReadOnlyList<PlannedMealItemResponse> Items);
+
+public sealed record PlannedMealItemResponse(Guid Id, string FoodName, decimal Quantity, string Unit, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat, string? SubstitutionGroup, int DisplayOrder);
+
+public sealed record MealPlanShoppingItemResponse(Guid Id, string Name, string QuantityLabel, string? Category, bool IsPurchased, bool IsManual, int DisplayOrder);
+
+public sealed record RecipeListItemResponse(Guid Id, string Name, string? Description, string? Category, string? Tags, int PreparationTimeMinutes, int CookingTimeMinutes, int Servings, decimal CaloriesPerServing, decimal ProteinPerServing, decimal CarbPerServing, decimal FatPerServing, bool IsFavorite);
+
+public sealed record RecipeDetailResponse(Guid Id, string Name, string? Description, string? Category, string? Tags, int PreparationTimeMinutes, int CookingTimeMinutes, int Servings, decimal CaloriesPerServing, decimal ProteinPerServing, decimal CarbPerServing, decimal FatPerServing, string Instructions, bool IsFavorite, IReadOnlyList<RecipeIngredientResponse> Ingredients);
+
+public sealed record RecipeIngredientResponse(Guid Id, string Name, decimal Quantity, string Unit, int DisplayOrder);
+
+public sealed record NutritionProgressDayResponse(DateOnly Date, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat, decimal CalorieTarget, int WaterMl, int WaterTargetMl, int LoggedMealCount, int PlannedMealCount);
+
+public sealed record NutritionProgressResponse(DateOnly From, DateOnly To, IReadOnlyList<NutritionProgressDayResponse> Days, decimal AverageCalories, decimal AverageProtein, decimal AverageCarbs, decimal AverageFat);
+
+public sealed record FoodCatalogueItemResponse(
+    Guid Id,
+    string Name,
+    string Category,
+    string? Preparation,
+    string DefaultUnit,
+    decimal DefaultServingGrams,
+    decimal CaloriesPer100g,
+    decimal ProteinPer100g,
+    decimal CarbohydratesPer100g,
+    decimal FatPer100g);
+
+public sealed record FoodSearchPageResponse(bool Available, string Reason, IReadOnlyList<FoodCatalogueItemResponse> Items, int Page, int PageSize, int TotalCount);
+
+public sealed record FoodScanClarificationResponse(string Question, int? RelatedFoodIndex);
+
+public sealed record FoodScanCandidateResponse(
+    string DetectedName,
+    string? Preparation,
+    string? FoodCategory,
+    decimal EstimatedQuantity,
+    string Unit,
+    decimal? EstimatedWeightGrams,
+    string ConfidenceLevel,
+    bool RequiresConfirmation,
+    string? Notes,
+    string MatchStatus,
+    Guid? MatchedFoodId,
+    string? MatchedFoodName,
+    IReadOnlyList<FoodCatalogueItemResponse> Candidates,
+    decimal? Calories,
+    decimal? Protein,
+    decimal? Carbohydrates,
+    decimal? Fat,
+    bool NutritionFromCatalogue);
+
+public sealed record FoodScanAnalyzeResponse(
+    string AnalysisStatus,
+    IReadOnlyList<FoodScanCandidateResponse> DetectedFoods,
+    bool ClarificationRequired,
+    IReadOnlyList<FoodScanClarificationResponse> ClarificationQuestions,
+    IReadOnlyList<string> GeneralNotes,
+    decimal? TotalCalories,
+    decimal? TotalProtein,
+    decimal? TotalCarbohydrates,
+    decimal? TotalFat);
+
+public sealed record FoodScanConfirmItemRequest(
+    string FoodName,
+    Guid? FoodId,
+    decimal Quantity,
+    string Unit,
+    decimal? WeightGrams,
+    decimal Calories,
+    decimal Protein,
+    decimal Carbohydrates,
+    decimal Fat,
+    string? Notes);
+
+public sealed record FoodScanConfirmRequest(DateOnly LogDate, MealType MealType, string? ClientRequestId, IReadOnlyList<FoodScanConfirmItemRequest> Items);
+
+public sealed record SuggestedTargetsResponse(decimal DailyCalories, decimal ProteinGrams, decimal CarbGrams, decimal FatGrams, int WaterTargetMl, string Methodology);
 
 public sealed record ChallengeResponse(Guid Id, string Name, string? Description, ChallengeType ChallengeType, DateOnly StartDate, DateOnly EndDate, decimal TargetValue, ChallengeStatus Status, bool IsSystem, decimal? CurrentValue, DateTime? CompletedAt);
 

@@ -13,7 +13,25 @@ public sealed record FeatureCatalogResponse(string Code, string Name, string Cat
 
 public sealed record PlanFeatureState(string FeatureCode, bool Enabled);
 
-public sealed record PlanDetailResponse(Guid Id, string Code, string Name, string? Description, string Status, string AppliesTo, int SortOrder, int BaseCapacity, IReadOnlyList<PlanFeatureState> Features);
+public sealed record PlanDetailResponse(
+    Guid Id,
+    string Code,
+    string Name,
+    string? Description,
+    string Status,
+    string AppliesTo,
+    int SortOrder,
+    int BaseCapacity,
+    IReadOnlyList<PlanFeatureState> Features,
+    bool ShowInGrowFit = false,
+    string? DisplayName = null,
+    string? ShortDescription = null,
+    string? BadgeText = null,
+    bool HighlightRecommended = false,
+    string PurchaseType = "Free",
+    string? GooglePlayProductId = null,
+    string? GooglePlayBasePlanId = null,
+    int? ValidityDays = null);
 
 public sealed record TenantLicenseAdminResponse(Guid LicenseId, Guid TenantId, string TenantName, string PlanCode, string Status, DateTime StartsAt, DateTime? ExpiresAt, int BaseCapacity, int ExtraCapacity, int Assigned, int Available, bool Usable, DateTime? RevokedAt);
 

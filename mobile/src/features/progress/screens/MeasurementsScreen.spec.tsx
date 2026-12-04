@@ -26,16 +26,40 @@ describe('MeasurementsScreen', () => {
     expect(await view.findByText('No measurements recorded yet.')).toBeTruthy();
   });
 
-  it('saves a weight and rejects a negative value', async () => {
+  it('saves body measurements and rejects invalid weight', async () => {
     jest.mocked(listMeasurements).mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0 });
-    jest.mocked(recordMeasurement).mockResolvedValue({ id: 'm1', unitSystem: 'Metric', measurementDate: '2026-10-03', weight: 70, bodyFatPercentage: null, chest: null, waist: null, hip: null, arm: null, thigh: null, notes: null });
+    jest.mocked(recordMeasurement).mockResolvedValue({
+      id: 'm1',
+      unitSystem: 'Metric',
+      measurementDate: '2026-10-03',
+      weight: 70,
+      bodyFatPercentage: null,
+      chest: 98,
+      waist: 82,
+      hip: null,
+      arm: 34,
+      thigh: 56,
+      notes: null,
+    });
     const view = await renderWithProviders(<MeasurementsScreen />);
     await fireEvent.changeText(await view.findByLabelText('Weight'), '-1');
-    await fireEvent.press(view.getByRole('button', { name: 'Save weight' }));
+    await fireEvent.press(view.getByRole('button', { name: 'Save measurements' }));
     expect(await view.findByText('Enter a valid number')).toBeTruthy();
     expect(recordMeasurement).not.toHaveBeenCalled();
+
     await fireEvent.changeText(view.getByLabelText('Weight'), '70');
-    await fireEvent.press(view.getByRole('button', { name: 'Save weight' }));
-    await waitFor(() => expect(recordMeasurement).toHaveBeenCalledWith(expect.objectContaining({ weight: 70, unitSystem: 'Metric' })));
+    await fireEvent.changeText(view.getByLabelText('Chest'), '98');
+    await fireEvent.changeText(view.getByLabelText('Waist'), '82');
+    await fireEvent.changeText(view.getByLabelText('Arm'), '34');
+    await fireEvent.changeText(view.getByLabelText('Thigh'), '56');
+    await fireEvent.press(view.getByRole('button', { name: 'Save measurements' }));
+    await waitFor(() => expect(recordMeasurement).toHaveBeenCalledWith(expect.objectContaining({
+      weight: 70,
+      chest: 98,
+      waist: 82,
+      arm: 34,
+      thigh: 56,
+      unitSystem: 'Metric',
+    })));
   });
 });

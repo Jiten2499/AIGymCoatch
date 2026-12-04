@@ -8,7 +8,22 @@ using MediatR;
 
 namespace LifeFitAI.Application.Licensing;
 
-public sealed record UpdatePlanCommand(Guid PlanId, string Name, string? Description, string AppliesTo, int SortOrder, int BaseCapacity) : IRequest<Result>;
+public sealed record UpdatePlanCommand(
+    Guid PlanId,
+    string Name,
+    string? Description,
+    string AppliesTo,
+    int SortOrder,
+    int BaseCapacity,
+    bool ShowInGrowFit = false,
+    string? DisplayName = null,
+    string? ShortDescription = null,
+    string? BadgeText = null,
+    bool HighlightRecommended = false,
+    string PurchaseType = "Free",
+    string? GooglePlayProductId = null,
+    string? GooglePlayBasePlanId = null,
+    int? ValidityDays = null) : IRequest<Result>;
 
 public sealed record ActivatePlanCommand(Guid PlanId) : IRequest<Result>;
 
@@ -49,6 +64,7 @@ public sealed class PlanLifecycleHandler :
         ChangePlanAsync(request.PlanId, "PlanUpdated", plan =>
         {
             plan.Update(request.Name, request.Description, request.AppliesTo, request.SortOrder, request.BaseCapacity);
+            plan.ConfigureCatalogue(request.ShowInGrowFit, request.DisplayName, request.ShortDescription, request.BadgeText, request.HighlightRecommended, request.PurchaseType, request.GooglePlayProductId, request.GooglePlayBasePlanId, request.ValidityDays);
             return true;
         }, cancellationToken);
 

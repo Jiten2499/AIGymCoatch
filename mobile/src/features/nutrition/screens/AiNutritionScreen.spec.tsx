@@ -20,7 +20,7 @@ describe('AiNutritionScreen', () => {
       currentTenant: { id: 'tenant-a', name: 'Ada Personal', type: 'Personal', status: 'Active' },
     });
     jest.mocked(nutritionAdvice).mockReset();
-    jest.mocked(getNutritionSummary).mockResolvedValue({ date: '2026-10-03', calories: 500, protein: 30, carbohydrates: 40, fat: 10, calorieTarget: 2000, proteinTarget: 120, carbTarget: 180, fatTarget: 50 });
+    jest.mocked(getNutritionSummary).mockResolvedValue({ date: '2026-10-03', calories: 500, protein: 30, carbohydrates: 40, fat: 10, calorieTarget: 2000, proteinTarget: 120, carbTarget: 180, fatTarget: 50, caloriesRemaining: 1500, caloriesExceeded: 0, proteinRemaining: 90, carbRemaining: 140, fatRemaining: 40, progressPercent: 25 });
   });
 
   it('blocks guidance when the feature is disabled', async () => {

@@ -37,6 +37,10 @@ describe('destinationForPush', () => {
     expect(destinationForPush({ type: 'progress.milestone' })?.name).toBe('Challenges');
   });
 
+  it('opens Water & Habits for a water reminder', () => {
+    expect(destinationForPush({ type: 'water.reminder' })).toEqual({ name: 'NutritionWaterHabits' });
+  });
+
   it('does not invent a route when the payload has no destination', () => {
     expect(destinationForPush({})).toBeNull();
   });

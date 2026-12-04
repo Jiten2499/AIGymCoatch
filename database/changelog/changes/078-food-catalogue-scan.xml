@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0098" author="lifefit-architecture">
+        <comment>Ticket: LF-0098. Verified food catalogue for AI Food Scan matching. Index review: UX_Foods_NormalizedName and UX_FoodAliases_NormalizedAlias support exact/alias lookup; IX_FoodAliases_FoodId supports food detail joins. Performance note: catalogue is global and soft-deleted filtered. Also widens NutritionLogs.Source for FoodScan.</comment>
+
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF OBJECT_ID(N'app.Foods', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.Foods
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_Foods PRIMARY KEY,
+                    Name NVARCHAR(200) NOT NULL,
+                    NormalizedName NVARCHAR(200) NOT NULL,
+                    Category NVARCHAR(64) NOT NULL,
+                    Preparation NVARCHAR(64) NULL,
+                    DefaultUnit NVARCHAR(32) NOT NULL CONSTRAINT DF_Foods_DefaultUnit DEFAULT (N'g'),
+                    DefaultServingGrams DECIMAL(10,2) NOT NULL CONSTRAINT DF_Foods_DefaultServingGrams DEFAULT (100),
+                    CaloriesPer100g DECIMAL(10,2) NOT NULL,
+                    ProteinPer100g DECIMAL(10,2) NOT NULL,
+                    CarbohydratesPer100g DECIMAL(10,2) NOT NULL,
+                    FatPer100g DECIMAL(10,2) NOT NULL,
+                    IsActive BIT NOT NULL CONSTRAINT DF_Foods_IsActive DEFAULT (1),
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT CK_Foods_Macros CHECK (CaloriesPer100g >= 0 AND ProteinPer100g >= 0 AND CarbohydratesPer100g >= 0 AND FatPer100g >= 0 AND DefaultServingGrams > 0)
+                );
+            END
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Foods_NormalizedName' AND object_id = OBJECT_ID(N'app.Foods'))
+                CREATE UNIQUE INDEX UX_Foods_NormalizedName ON app.Foods (NormalizedName) WHERE DeletedAt IS NULL;
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Foods_Category' AND object_id = OBJECT_ID(N'app.Foods'))
+                CREATE INDEX IX_Foods_Category ON app.Foods (Category) WHERE DeletedAt IS NULL AND IsActive = 1;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF OBJECT_ID(N'app.FoodAliases', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.FoodAliases
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_FoodAliases PRIMARY KEY,
+                    FoodId UNIQUEIDENTIFIER NOT NULL CONSTRAINT FK_FoodAliases_Foods REFERENCES app.Foods (Id),
+                    Alias NVARCHAR(200) NOT NULL,
+                    NormalizedAlias NVARCHAR(200) NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL
+                );
+            END
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_FoodAliases_NormalizedAlias' AND object_id = OBJECT_ID(N'app.FoodAliases'))
+                CREATE UNIQUE INDEX UX_FoodAliases_NormalizedAlias ON app.FoodAliases (NormalizedAlias) WHERE DeletedAt IS NULL;
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_FoodAliases_FoodId' AND object_id = OBJECT_ID(N'app.FoodAliases'))
+                CREATE INDEX IX_FoodAliases_FoodId ON app.FoodAliases (FoodId) WHERE DeletedAt IS NULL;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_NutritionLogs_Source' AND parent_object_id = OBJECT_ID(N'app.NutritionLogs'))
+                ALTER TABLE app.NutritionLogs DROP CONSTRAINT CK_NutritionLogs_Source;
+            ALTER TABLE app.NutritionLogs ADD CONSTRAINT CK_NutritionLogs_Source CHECK (Source IN (N'QuickAdd', N'MealPlan', N'Recipe', N'Manual', N'FoodScan'));
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_AiUsageRecords_Type' AND parent_object_id = OBJECT_ID(N'app.AiUsageRecords'))
+                ALTER TABLE app.AiUsageRecords DROP CONSTRAINT CK_AiUsageRecords_Type;
+            ALTER TABLE app.AiUsageRecords ADD CONSTRAINT CK_AiUsageRecords_Type CHECK (RequestType IN (N'Coach', N'WorkoutGeneration', N'NutritionAdvice', N'ProgressInsight', N'BusinessInsights', N'FoodScan'));
+        ]]></sql>
+
+        <rollback>
+            <sql><![CDATA[
+                IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_AiUsageRecords_Type') ALTER TABLE app.AiUsageRecords DROP CONSTRAINT CK_AiUsageRecords_Type;
+                ALTER TABLE app.AiUsageRecords ADD CONSTRAINT CK_AiUsageRecords_Type CHECK (RequestType IN (N'Coach', N'WorkoutGeneration', N'NutritionAdvice', N'ProgressInsight'));
+                IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_NutritionLogs_Source') ALTER TABLE app.NutritionLogs DROP CONSTRAINT CK_NutritionLogs_Source;
+                ALTER TABLE app.NutritionLogs ADD CONSTRAINT CK_NutritionLogs_Source CHECK (Source IN (N'QuickAdd', N'MealPlan', N'Recipe', N'Manual'));
+                DROP TABLE IF EXISTS app.FoodAliases;
+                DROP TABLE IF EXISTS app.Foods;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="LF-0098-seed" author="lifefit-architecture">
+        <comment>Ticket: LF-0098. Seed common Indian and international foods with per-100g macros for catalogue matching. Values are approximate verified reference ranges, not AI estimates.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET NOCOUNT ON;
+            DECLARE @now DATETIME2 = SYSUTCDATETIME();
+
+            IF NOT EXISTS (SELECT 1 FROM app.Foods WHERE NormalizedName = N'roti')
+            INSERT INTO app.Foods (Id, Name, NormalizedName, Category, Preparation, DefaultUnit, DefaultServingGrams, CaloriesPer100g, ProteinPer100g, CarbohydratesPer100g, FatPer100g, IsActive, CreatedAt, UpdatedAt)
+            VALUES
+            ('A1000001-0000-4000-8000-000000000001', N'Roti', N'roti', N'Grain', N'Whole Wheat', N'piece', 40, 297, 11.0, 51.0, 4.5, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000002', N'Cooked White Rice', N'cooked white rice', N'Grain', N'Boiled', N'bowl', 150, 130, 2.7, 28.0, 0.3, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000003', N'Cooked Brown Rice', N'cooked brown rice', N'Grain', N'Boiled', N'bowl', 150, 123, 2.7, 25.6, 1.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000004', N'Cooked Yellow Dal', N'cooked yellow dal', N'Pulse', N'Boiled', N'bowl', 150, 116, 7.8, 17.0, 1.8, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000005', N'Paneer', N'paneer', N'Dairy', N'Fresh', N'g', 100, 265, 18.3, 1.2, 20.8, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000006', N'Curd', N'curd', N'Dairy', N'Plain', N'bowl', 150, 98, 3.5, 4.7, 4.3, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000007', N'Mixed Vegetable Curry', N'mixed vegetable curry', N'Vegetable', N'Homemade Light Oil', N'bowl', 150, 85, 2.5, 10.0, 4.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000008', N'Salad', N'salad', N'Vegetable', N'Raw', N'bowl', 100, 25, 1.2, 4.5, 0.2, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000009', N'Chicken Curry', N'chicken curry', N'Meat', N'Homemade Regular Oil', N'bowl', 180, 145, 16.0, 4.0, 7.5, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000000A', N'Boiled Egg', N'boiled egg', N'Egg', N'Boiled', N'piece', 50, 155, 12.6, 1.1, 10.6, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000000B', N'Banana', N'banana', N'Fruit', N'Raw', N'piece', 120, 89, 1.1, 22.8, 0.3, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000000C', N'Apple', N'apple', N'Fruit', N'Raw', N'piece', 150, 52, 0.3, 13.8, 0.2, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000000D', N'Oats Cooked', N'oats cooked', N'Grain', N'Boiled', N'bowl', 200, 71, 2.5, 12.0, 1.5, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000000E', N'Milk', N'milk', N'Dairy', N'Whole', N'cup', 240, 61, 3.2, 4.8, 3.3, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000000F', N'Greek Yogurt', N'greek yogurt', N'Dairy', N'Plain', N'cup', 170, 97, 9.0, 3.6, 5.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000010', N'Idli', N'idli', N'Grain', N'Steamed', N'piece', 40, 135, 4.0, 26.0, 1.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000011', N'Dosa', N'dosa', N'Grain', N'Light Oil', N'piece', 80, 168, 4.0, 28.0, 4.5, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000012', N'Poha', N'poha', N'Grain', N'Light Oil', N'bowl', 150, 130, 2.5, 24.0, 3.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000013', N'Upma', N'upma', N'Grain', N'Light Oil', N'bowl', 150, 120, 3.0, 20.0, 3.5, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000014', N'Sambar', N'sambar', N'Pulse', N'Cooked', N'bowl', 150, 70, 3.5, 10.0, 1.5, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000015', N'Chutney', N'chutney', N'Condiment', N'Mixed', N'tbsp', 15, 80, 1.5, 8.0, 4.5, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000016', N'Pickle', N'pickle', N'Condiment', N'Oil', N'tbsp', 15, 120, 0.8, 6.0, 10.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000017', N'Paratha', N'paratha', N'Grain', N'Pan Fried', N'piece', 70, 300, 7.0, 40.0, 12.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000018', N'Chickpea Curry', N'chickpea curry', N'Pulse', N'Homemade Regular Oil', N'bowl', 160, 140, 7.0, 18.0, 5.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000019', N'Tofu', N'tofu', N'Plant Protein', N'Firm', N'g', 100, 144, 17.0, 3.0, 8.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000001A', N'Grilled Chicken Breast', N'grilled chicken breast', N'Meat', N'Grilled', N'g', 120, 165, 31.0, 0.0, 3.6, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000001B', N'Salmon', N'salmon', N'Fish', N'Cooked', N'g', 120, 208, 20.0, 0.0, 13.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000001C', N'Potato', N'potato', N'Vegetable', N'Boiled', N'piece', 150, 87, 1.9, 20.0, 0.1, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000001D', N'Bread', N'bread', N'Grain', N'Wheat', N'slice', 30, 265, 9.0, 49.0, 3.2, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000001E', N'Peanut Butter', N'peanut butter', N'Spread', N'Smooth', N'tbsp', 16, 588, 25.0, 20.0, 50.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-00000000001F', N'Almonds', N'almonds', N'Nuts', N'Raw', N'g', 28, 579, 21.0, 22.0, 50.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000020', N'Orange', N'orange', N'Fruit', N'Raw', N'piece', 130, 47, 0.9, 12.0, 0.1, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000021', N'Spinach Cooked', N'spinach cooked', N'Vegetable', N'Boiled', N'bowl', 100, 23, 2.9, 3.6, 0.4, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000022', N'Rajma', N'rajma', N'Pulse', N'Cooked', N'bowl', 160, 127, 8.0, 18.0, 2.5, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000023', N'Khichdi', N'khichdi', N'Grain', N'Boiled', N'bowl', 180, 110, 4.0, 18.0, 2.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000024', N'Whey Protein Shake', N'whey protein shake', N'Supplement', N'Prepared', N'scoop', 30, 380, 75.0, 8.0, 5.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000025', N'Coffee Black', N'coffee black', N'Beverage', N'Brewed', N'cup', 240, 2, 0.3, 0.0, 0.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000026', N'Tea With Milk', N'tea with milk', N'Beverage', N'Prepared', N'cup', 180, 40, 1.5, 5.0, 1.5, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000027', N'Fish Curry', N'fish curry', N'Fish', N'Homemade Regular Oil', N'bowl', 180, 130, 15.0, 3.0, 6.0, 1, @now, @now),
+            ('A1000001-0000-4000-8000-000000000028', N'Paneer Curry', N'paneer curry', N'Dairy', N'Homemade Regular Oil', N'bowl', 180, 180, 10.0, 8.0, 12.0, 1, @now, @now);
+
+            IF NOT EXISTS (SELECT 1 FROM app.FoodAliases WHERE NormalizedAlias = N'chapati')
+            INSERT INTO app.FoodAliases (Id, FoodId, Alias, NormalizedAlias, CreatedAt, UpdatedAt)
+            VALUES
+            ('B1000001-0000-4000-8000-000000000001', 'A1000001-0000-4000-8000-000000000001', N'Chapati', N'chapati', @now, @now),
+            ('B1000001-0000-4000-8000-000000000002', 'A1000001-0000-4000-8000-000000000001', N'Whole Wheat Chapati', N'whole wheat chapati', @now, @now),
+            ('B1000001-0000-4000-8000-000000000003', 'A1000001-0000-4000-8000-000000000002', N'Rice', N'rice', @now, @now),
+            ('B1000001-0000-4000-8000-000000000004', 'A1000001-0000-4000-8000-000000000002', N'Steamed Rice', N'steamed rice', @now, @now),
+            ('B1000001-0000-4000-8000-000000000005', 'A1000001-0000-4000-8000-000000000004', N'Dal', N'dal', @now, @now),
+            ('B1000001-0000-4000-8000-000000000006', 'A1000001-0000-4000-8000-000000000004', N'Cooked Lentils', N'cooked lentils', @now, @now),
+            ('B1000001-0000-4000-8000-000000000007', 'A1000001-0000-4000-8000-000000000006', N'Yogurt', N'yogurt', @now, @now),
+            ('B1000001-0000-4000-8000-000000000008', 'A1000001-0000-4000-8000-000000000006', N'Dahi', N'dahi', @now, @now),
+            ('B1000001-0000-4000-8000-000000000009', 'A1000001-0000-4000-8000-00000000000A', N'Egg', N'egg', @now, @now),
+            ('B1000001-0000-4000-8000-00000000000A', 'A1000001-0000-4000-8000-000000000018', N'Chole', N'chole', @now, @now),
+            ('B1000001-0000-4000-8000-00000000000B', 'A1000001-0000-4000-8000-00000000001A', N'Chicken Breast', N'chicken breast', @now, @now),
+            ('B1000001-0000-4000-8000-00000000000C', 'A1000001-0000-4000-8000-00000000000D', N'Oatmeal', N'oatmeal', @now, @now),
+            ('B1000001-0000-4000-8000-00000000000D', 'A1000001-0000-4000-8000-000000000007', N'Sabzi', N'sabzi', @now, @now),
+            ('B1000001-0000-4000-8000-00000000000E', 'A1000001-0000-4000-8000-000000000007', N'Vegetable Curry', N'vegetable curry', @now, @now);
+        ]]></sql>
+        <rollback>
+            <sql><![CDATA[
+                DELETE FROM app.FoodAliases WHERE Id LIKE 'B1000001-%';
+                DELETE FROM app.Foods WHERE Id LIKE 'A1000001-%';
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

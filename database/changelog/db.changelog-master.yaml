@@ -226,3 +226,18 @@ databaseChangeLog:
   - include:
       file: changes/074-exercise-catalog-import.xml
       relativeToChangelogFile: true
+  - include:
+      file: changes/075-nutrition-module-core.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/076-nutrition-meal-plans.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/077-nutrition-engagement.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/078-food-catalogue-scan.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/079-growfit-plan-catalogue.xml
+      relativeToChangelogFile: true

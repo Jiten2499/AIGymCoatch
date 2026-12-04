@@ -67,7 +67,7 @@ export function DashboardScreen() {
       return;
     }
     if (today && activePlan) {
-      navigation.navigate('WorkoutDay', { programId: activePlan.id, dayId: today.id });
+      navigation.navigate('WorkoutDay', { programId: activePlan.id, dayId: today.id, dayNumber: today.dayNumber });
       return;
     }
     navigation.navigate('PlanGenerate');

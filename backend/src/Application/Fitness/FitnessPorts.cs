@@ -29,6 +29,8 @@ public static class AiErrors
     public static readonly Error FrequencyMismatch = new("ai.invalid_output", "The workout plan did not match the weekly training frequency from the assessment.");
     public static readonly Error RestrictedExercise = new("ai.invalid_output", "The workout plan included an exercise the assessment says to avoid.");
     public static readonly Error NoProgression = new("ai.invalid_output", "The workout plan repeated the same sessions without weekly progression.");
+    public static readonly Error VisionUnsupported = new("ai.vision_unsupported", "The configured AI model does not support food image analysis. Set Ai:VisionModel to a vision-capable model such as qwen/qwen3.8-27b.");
+    public static readonly Error InvalidImage = new("ai.invalid_image", "The food image could not be processed. Use a clear JPEG or PNG photo under the size limit.");
 }
 
 public interface IAiLimits
@@ -36,6 +38,8 @@ public interface IAiLimits
     string Provider { get; }
 
     string Model { get; }
+
+    string VisionModel { get; }
 
     int MaxTokens { get; }
 
@@ -57,9 +61,19 @@ public interface IAiProvider
     Task<AiCompletionResult> CompleteAsync(AiCompletionRequest request, CancellationToken cancellationToken);
 }
 
-public sealed record AiCompletionRequest(string Model, IReadOnlyList<AiPromptMessage> Messages, int MaxTokens);
+public sealed record AiCompletionRequest(string Model, IReadOnlyList<AiPromptMessage> Messages, int MaxTokens, bool JsonObjectResponse = false);
 
-public sealed record AiPromptMessage(string Role, string Content);
+public sealed record AiContentPart(string Type, string? Text = null, string? ImageUrl = null);
+
+public sealed record AiPromptMessage(string Role, string Content, IReadOnlyList<AiContentPart>? Parts = null)
+{
+    public bool HasImages => Parts?.Any(part => string.Equals(part.Type, "image_url", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(part.ImageUrl)) == true;
+
+    public static AiPromptMessage Text(string role, string content) => new(role, content);
+
+    public static AiPromptMessage WithImage(string role, string text, string imageDataUrl) =>
+        new(role, text, [new AiContentPart("text", Text: text), new AiContentPart("image_url", ImageUrl: imageDataUrl)]);
+}
 
 public sealed record AiCompletionResult(bool Succeeded, string? Content, int InputTokens, int OutputTokens, string FailureCode, string? Provider = null, string? Model = null);
 
@@ -78,7 +92,7 @@ public interface IAiContextBuilder
     Task<AiUserContext> BuildAsync(Guid userId, Guid tenantId, CancellationToken cancellationToken);
 }
 
-public sealed record AiUserContext(string Goal, string FitnessLevel, string ActivityLevel, string UnitSystem, int PreferredDays, int PreferredMinutes, IReadOnlyList<string> RecentWorkoutDates, decimal Calories, decimal CalorieTarget, decimal Protein, decimal ProteinTarget, string? ActiveChallenge);
+public sealed record AiUserContext(string Goal, string FitnessLevel, string ActivityLevel, string UnitSystem, int PreferredDays, int PreferredMinutes, IReadOnlyList<string> RecentWorkoutDates, decimal Calories, decimal CalorieTarget, decimal Protein, decimal ProteinTarget, string? ActiveChallenge, string? DietaryPreference = null, int? MealFrequency = null, decimal? ProteinRemaining = null, string? ActiveMealPlan = null);
 
 public interface IFitnessRepository
 {
@@ -170,9 +184,85 @@ public interface INutritionRepository
 
     Task<PageResult<NutritionLog>> ListLogsAsync(Guid tenantId, Guid userId, DateOnly? date, PageQuery page, CancellationToken cancellationToken);
 
+    Task<NutritionLog?> GetLogAsync(Guid tenantId, Guid userId, Guid id, CancellationToken cancellationToken);
+
+    Task<NutritionLog?> FindLogByClientRequestAsync(Guid tenantId, Guid userId, string clientRequestId, CancellationToken cancellationToken);
+
     Task AddLogAsync(NutritionLog log, CancellationToken cancellationToken);
 
     Task<NutritionSummaryResponse> SummarizeDayAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<NutritionLog>> ListLogsForDateAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken);
+
+    Task<MealPlan?> GetActiveMealPlanAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
+
+    Task<MealPlan?> GetMealPlanAsync(Guid tenantId, Guid userId, Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MealPlanTemplate>> ListTemplatesAsync(CancellationToken cancellationToken);
+
+    Task<MealPlanTemplate?> GetTemplateAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MealPlanTemplateMeal>> ListTemplateMealsAsync(Guid templateId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MealPlanTemplateItem>> ListTemplateItemsAsync(IReadOnlyList<Guid> mealIds, CancellationToken cancellationToken);
+
+    Task AddMealPlanAsync(MealPlan plan, CancellationToken cancellationToken);
+
+    Task AddPlannedMealAsync(PlannedMeal meal, CancellationToken cancellationToken);
+
+    Task AddPlannedMealItemAsync(PlannedMealItem item, CancellationToken cancellationToken);
+
+    Task AddShoppingItemAsync(MealPlanShoppingItem item, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<PlannedMeal>> ListPlannedMealsAsync(Guid planId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<PlannedMealItem>> ListPlannedItemsAsync(IReadOnlyList<Guid> mealIds, CancellationToken cancellationToken);
+
+    Task<PlannedMealItem?> GetPlannedItemAsync(Guid tenantId, Guid userId, Guid itemId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MealPlanShoppingItem>> ListShoppingItemsAsync(Guid planId, CancellationToken cancellationToken);
+
+    Task<MealPlanShoppingItem?> GetShoppingItemAsync(Guid tenantId, Guid userId, Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<WaterLog>> ListWaterLogsAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken);
+
+    Task AddWaterLogAsync(WaterLog log, CancellationToken cancellationToken);
+
+    Task<WaterLog?> GetWaterLogAsync(Guid tenantId, Guid userId, Guid id, CancellationToken cancellationToken);
+
+    Task<int> SumWaterAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<NutritionHabit>> ListHabitsAsync(CancellationToken cancellationToken);
+
+    Task<NutritionHabitLog?> GetHabitLogAsync(Guid tenantId, Guid userId, Guid habitId, DateOnly date, CancellationToken cancellationToken);
+
+    Task AddHabitLogAsync(NutritionHabitLog log, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<NutritionHabitLog>> ListHabitLogsAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken);
+
+    Task<PageResult<Recipe>> ListRecipesAsync(string? search, string? tag, PageQuery page, CancellationToken cancellationToken);
+
+    Task<Recipe?> GetRecipeAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<RecipeIngredient>> ListRecipeIngredientsAsync(Guid recipeId, CancellationToken cancellationToken);
+
+    Task<bool> IsRecipeFavoriteAsync(Guid tenantId, Guid userId, Guid recipeId, CancellationToken cancellationToken);
+
+    Task AddRecipeFavoriteAsync(RecipeFavorite favorite, CancellationToken cancellationToken);
+
+    Task RemoveRecipeFavoriteAsync(Guid tenantId, Guid userId, Guid recipeId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<(DateOnly Date, decimal Calories, decimal Protein, decimal Carbs, decimal Fat, int MealCount)>> SummarizeRangeAsync(Guid tenantId, Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<(DateOnly Date, int Ml)>> WaterRangeAsync(Guid tenantId, Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
+    Task<PageResult<FoodCatalogueItem>> SearchFoodsAsync(string? term, PageQuery page, CancellationToken cancellationToken);
+
+    Task<FoodCatalogueItem?> GetFoodAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<FoodCatalogueItem>> ListFoodsByNormalizedNamesAsync(IReadOnlyList<string> normalizedNames, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<FoodAlias>> ListAliasesForNamesAsync(IReadOnlyList<string> normalizedAliases, CancellationToken cancellationToken);
 }
 
 public interface IAiRepository

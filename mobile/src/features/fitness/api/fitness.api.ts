@@ -52,6 +52,36 @@ export async function getProgram(id: string, signal?: AbortSignal): Promise<Work
   return response.data;
 }
 
+export type ProgramUpdate = {
+  name: string;
+  description: string | null;
+  goalType: string;
+  difficulty: string;
+  durationWeeks: number;
+  frequencyPerWeek: number;
+  days: {
+    dayNumber: number;
+    name: string;
+    description: string | null;
+    restDay: boolean;
+    exercises: {
+      exerciseId: string;
+      sets: number | null;
+      targetReps: number | null;
+      targetDurationSeconds: number | null;
+      targetDistance: number | null;
+      targetWeight: number | null;
+      restSeconds: number | null;
+      notes: string | null;
+    }[];
+  }[];
+};
+
+export async function updateProgram(id: string, body: ProgramUpdate, signal?: AbortSignal): Promise<WorkoutProgram> {
+  const response = await apiClient.put<WorkoutProgram>(`/workouts/${id}`, body, { signal });
+  return response.data;
+}
+
 export async function startProgram(id: string, dayId: string | null, signal?: AbortSignal): Promise<WorkoutSession> {
   const response = await apiClient.post<WorkoutSession>(`/workouts/${id}/start`, null, { params: dayId ? { dayId } : undefined, signal });
   return response.data;
@@ -78,8 +108,26 @@ export async function getExercise(id: string, signal?: AbortSignal): Promise<Exe
 }
 
 export async function listExercises(search: string, signal?: AbortSignal): Promise<PageResult<ExerciseDetail>> {
-  const response = await apiClient.get<PageResult<ExerciseDetail>>('/exercises', { params: { search, page: 1, pageSize: 40 }, signal });
-  return response.data;
+  const pageSize = 100;
+  const first = await apiClient.get<PageResult<ExerciseDetail>>('/exercises', {
+    params: { search: search || undefined, page: 1, pageSize },
+    signal,
+  });
+  const items = [...first.data.items];
+  const totalCount = first.data.totalCount;
+  let page = 2;
+  while (items.length < totalCount) {
+    const next = await apiClient.get<PageResult<ExerciseDetail>>('/exercises', {
+      params: { search: search || undefined, page, pageSize },
+      signal,
+    });
+    if (next.data.items.length === 0) {
+      break;
+    }
+    items.push(...next.data.items);
+    page += 1;
+  }
+  return { items, page: 1, pageSize: items.length || pageSize, totalCount };
 }
 
 export async function listRecords(signal?: AbortSignal): Promise<PersonalRecord[]> {

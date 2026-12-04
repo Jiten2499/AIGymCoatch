@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { useSessionStore } from '../../../store/sessionStore';
 import { renderWithProviders } from '../../../test/render';
-import { getDashboard, listMeasurements, listRecords } from '../../fitness/api/fitness.api';
+import { getDashboard, getProfile, listMeasurements, listPrograms, listRecords, listSessions } from '../../fitness/api/fitness.api';
 import { listFeatureFlags } from '../../licensing/api/licenses.api';
 import { ProgressScreen } from './ProgressScreen';
 
@@ -14,10 +14,11 @@ jest.mock('@react-navigation/native', () => {
 
 jest.mock('../../fitness/api/fitness.api', () => ({
   getDashboard: jest.fn(),
+  getProfile: jest.fn(),
   listMeasurements: jest.fn(),
   listRecords: jest.fn(),
-  listPrograms: jest.fn(async () => ({ items: [], page: 1, pageSize: 20, totalCount: 0 })),
-  listSessions: jest.fn(async () => ({ items: [], page: 1, pageSize: 20, totalCount: 0 })),
+  listPrograms: jest.fn(),
+  listSessions: jest.fn(),
 }));
 
 const emptyDashboard = {
@@ -40,18 +41,35 @@ describe('ProgressScreen', () => {
       currentTenant: { id: 'tenant-a', name: 'Ada Personal', type: 'Personal', status: 'Active' },
     });
     jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'AI_COACH', enabled: false }]);
+    jest.mocked(getProfile).mockResolvedValue({
+      id: 'profile-1',
+      unitSystem: 'Metric',
+      height: 170,
+      weight: 70,
+      fitnessLevel: 'Beginner',
+      primaryGoal: 'GeneralFitness',
+      activityLevel: 'Moderate',
+      trainingExperience: null,
+      preferredWorkoutDays: 3,
+      preferredWorkoutDuration: 45,
+      preferredTrainingLocation: null,
+    });
+    jest.mocked(listPrograms).mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0 });
+    jest.mocked(listSessions).mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0 });
   });
 
-  it('stays empty until there is real progress', async () => {
+  it('shows a simple progress shell for a new member', async () => {
     jest.mocked(getDashboard).mockResolvedValue(emptyDashboard);
     jest.mocked(listMeasurements).mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0 });
     jest.mocked(listRecords).mockResolvedValue([]);
     const view = await renderWithProviders(<ProgressScreen />);
-    expect(await view.findByText('Complete a workout or log a measurement to see progress.')).toBeTruthy();
+    expect(await view.findByText('Progress')).toBeTruthy();
+    expect(view.getByText('Overview')).toBeTruthy();
+    expect(view.getByText('Choose a workout program to track your training journey.')).toBeTruthy();
   });
 
-  it('draws a weight trend only after two weigh-ins', async () => {
-    jest.mocked(getDashboard).mockResolvedValue({ ...emptyDashboard, weeklyWorkouts: 1, monthlyWorkouts: 1, streakDays: 1 });
+  it('shows a clear weight summary when weigh-ins exist', async () => {
+    jest.mocked(getDashboard).mockResolvedValue({ ...emptyDashboard, weeklyWorkouts: 2, monthlyWorkouts: 2, streakDays: 2 });
     jest.mocked(listMeasurements).mockResolvedValue({
       items: [
         { id: 'm2', unitSystem: 'Metric', measurementDate: '2026-10-02', weight: 69, bodyFatPercentage: null, chest: null, waist: null, hip: null, arm: null, thigh: null, notes: null },
@@ -59,10 +77,10 @@ describe('ProgressScreen', () => {
       ],
       page: 1, pageSize: 20, totalCount: 2,
     });
-    jest.mocked(listRecords).mockResolvedValue([{ exerciseId: 'exercise-1', exerciseName: 'Squat', maxWeight: 60, maxReps: 5, maxDurationSeconds: null, maxDistance: null, estimatedOneRepMax: 70 }]);
+    jest.mocked(listRecords).mockResolvedValue([]);
+    jest.mocked(listSessions).mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0 });
     const view = await renderWithProviders(<ProgressScreen />);
-    expect(await view.findByText('Squat · 60 · 5')).toBeTruthy();
-    expect(view.getByText('2026-09-02 · 71')).toBeTruthy();
-    expect(view.getByText('2026-10-02 · 69')).toBeTruthy();
+    expect(await view.findByText('69 kg')).toBeTruthy();
+    expect(view.getByText('Consistency')).toBeTruthy();
   });
 });

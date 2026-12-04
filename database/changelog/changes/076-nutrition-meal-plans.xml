@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0096" author="lifefit-architecture">
+        <comment>Ticket: LF-0096. Meal plan templates and member meal plans with shopping list lines. Index review: UX_MealPlans_User_Active one active plan; IX_PlannedMeals_Plan_Order; IX_ShoppingListItems_Plan. Performance note: active plan filtered unique; template lookup by preference and calorie band.</comment>
+
+        <sql splitStatements="false"><![CDATA[
+            IF OBJECT_ID(N'app.MealPlanTemplates', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.MealPlanTemplates
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    Code NVARCHAR(64) NOT NULL,
+                    Name NVARCHAR(200) NOT NULL,
+                    DietaryPreference NVARCHAR(32) NOT NULL,
+                    CalorieTarget DECIMAL(8,2) NOT NULL,
+                    ProteinTarget DECIMAL(8,2) NOT NULL,
+                    CarbTarget DECIMAL(8,2) NOT NULL,
+                    FatTarget DECIMAL(8,2) NOT NULL,
+                    IsActive BIT NOT NULL CONSTRAINT DF_MealPlanTemplates_IsActive DEFAULT (1),
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_MealPlanTemplates PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT CK_MealPlanTemplates_Diet CHECK (DietaryPreference IN (N'Vegetarian', N'Vegan', N'NonVegetarian', N'Custom'))
+                );
+                CREATE UNIQUE INDEX UX_MealPlanTemplates_Code ON app.MealPlanTemplates (Code) WHERE DeletedAt IS NULL;
+            END;
+
+            IF OBJECT_ID(N'app.MealPlanTemplateMeals', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.MealPlanTemplateMeals
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    TemplateId UNIQUEIDENTIFIER NOT NULL,
+                    MealType NVARCHAR(32) NOT NULL,
+                    MealName NVARCHAR(120) NOT NULL,
+                    ScheduledTime NVARCHAR(32) NULL,
+                    DisplayOrder INT NOT NULL,
+                    CONSTRAINT PK_MealPlanTemplateMeals PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_MealPlanTemplateMeals_Templates FOREIGN KEY (TemplateId) REFERENCES app.MealPlanTemplates (Id),
+                    CONSTRAINT CK_MealPlanTemplateMeals_Meal CHECK (MealType IN (N'Breakfast', N'MidMorning', N'Lunch', N'EveningSnack', N'Dinner', N'Snack'))
+                );
+                CREATE INDEX IX_MealPlanTemplateMeals_Template ON app.MealPlanTemplateMeals (TemplateId, DisplayOrder);
+            END;
+
+            IF OBJECT_ID(N'app.MealPlanTemplateItems', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.MealPlanTemplateItems
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    TemplateMealId UNIQUEIDENTIFIER NOT NULL,
+                    FoodName NVARCHAR(200) NOT NULL,
+                    Quantity DECIMAL(8,2) NOT NULL,
+                    Unit NVARCHAR(32) NOT NULL,
+                    Calories DECIMAL(8,2) NOT NULL,
+                    Protein DECIMAL(8,2) NOT NULL,
+                    Carbohydrates DECIMAL(8,2) NOT NULL,
+                    Fat DECIMAL(8,2) NOT NULL,
+                    SubstitutionGroup NVARCHAR(64) NULL,
+                    DisplayOrder INT NOT NULL,
+                    CONSTRAINT PK_MealPlanTemplateItems PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_MealPlanTemplateItems_Meals FOREIGN KEY (TemplateMealId) REFERENCES app.MealPlanTemplateMeals (Id)
+                );
+                CREATE INDEX IX_MealPlanTemplateItems_Meal ON app.MealPlanTemplateItems (TemplateMealId, DisplayOrder);
+            END;
+
+            IF OBJECT_ID(N'app.MealPlans', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.MealPlans
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    UserId UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NOT NULL,
+                    TemplateId UNIQUEIDENTIFIER NULL,
+                    Name NVARCHAR(200) NOT NULL,
+                    Status NVARCHAR(32) NOT NULL,
+                    CalorieTarget DECIMAL(8,2) NOT NULL,
+                    ProteinTarget DECIMAL(8,2) NOT NULL,
+                    CarbTarget DECIMAL(8,2) NOT NULL,
+                    FatTarget DECIMAL(8,2) NOT NULL,
+                    StartDate DATE NOT NULL,
+                    EndDate DATE NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_MealPlans PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_MealPlans_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id),
+                    CONSTRAINT FK_MealPlans_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                    CONSTRAINT FK_MealPlans_Templates FOREIGN KEY (TemplateId) REFERENCES app.MealPlanTemplates (Id),
+                    CONSTRAINT CK_MealPlans_Status CHECK (Status IN (N'Active', N'Archived'))
+                );
+                CREATE UNIQUE INDEX UX_MealPlans_User_Active ON app.MealPlans (TenantId, UserId) WHERE Status = N'Active' AND DeletedAt IS NULL;
+            END;
+
+            IF OBJECT_ID(N'app.PlannedMeals', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.PlannedMeals
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    MealPlanId UNIQUEIDENTIFIER NOT NULL,
+                    MealType NVARCHAR(32) NOT NULL,
+                    MealName NVARCHAR(120) NOT NULL,
+                    ScheduledTime NVARCHAR(32) NULL,
+                    DisplayOrder INT NOT NULL,
+                    CONSTRAINT PK_PlannedMeals PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_PlannedMeals_Plans FOREIGN KEY (MealPlanId) REFERENCES app.MealPlans (Id),
+                    CONSTRAINT CK_PlannedMeals_Meal CHECK (MealType IN (N'Breakfast', N'MidMorning', N'Lunch', N'EveningSnack', N'Dinner', N'Snack'))
+                );
+                CREATE INDEX IX_PlannedMeals_Plan_Order ON app.PlannedMeals (MealPlanId, DisplayOrder);
+            END;
+
+            IF OBJECT_ID(N'app.PlannedMealItems', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.PlannedMealItems
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    PlannedMealId UNIQUEIDENTIFIER NOT NULL,
+                    FoodName NVARCHAR(200) NOT NULL,
+                    Quantity DECIMAL(8,2) NOT NULL,
+                    Unit NVARCHAR(32) NOT NULL,
+                    Calories DECIMAL(8,2) NOT NULL,
+                    Protein DECIMAL(8,2) NOT NULL,
+                    Carbohydrates DECIMAL(8,2) NOT NULL,
+                    Fat DECIMAL(8,2) NOT NULL,
+                    SubstitutionGroup NVARCHAR(64) NULL,
+                    DisplayOrder INT NOT NULL,
+                    CONSTRAINT PK_PlannedMealItems PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_PlannedMealItems_Meals FOREIGN KEY (PlannedMealId) REFERENCES app.PlannedMeals (Id)
+                );
+                CREATE INDEX IX_PlannedMealItems_Meal ON app.PlannedMealItems (PlannedMealId, DisplayOrder);
+            END;
+
+            IF OBJECT_ID(N'app.MealPlanShoppingItems', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.MealPlanShoppingItems
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    MealPlanId UNIQUEIDENTIFIER NOT NULL,
+                    Name NVARCHAR(200) NOT NULL,
+                    QuantityLabel NVARCHAR(64) NOT NULL,
+                    Category NVARCHAR(64) NULL,
+                    IsPurchased BIT NOT NULL CONSTRAINT DF_MealPlanShoppingItems_IsPurchased DEFAULT (0),
+                    IsManual BIT NOT NULL CONSTRAINT DF_MealPlanShoppingItems_IsManual DEFAULT (0),
+                    DisplayOrder INT NOT NULL,
+                    CONSTRAINT PK_MealPlanShoppingItems PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_MealPlanShoppingItems_Plans FOREIGN KEY (MealPlanId) REFERENCES app.MealPlans (Id)
+                );
+                CREATE INDEX IX_ShoppingListItems_Plan ON app.MealPlanShoppingItems (MealPlanId, DisplayOrder);
+            END;
+        ]]></sql>
+
+        <sql splitStatements="false"><![CDATA[
+            DECLARE @now DATETIME2 = SYSUTCDATETIME();
+            DECLARE @t1 UNIQUEIDENTIFIER = 'A1000000-0000-4000-8000-000000000001';
+            DECLARE @t2 UNIQUEIDENTIFIER = 'A1000000-0000-4000-8000-000000000002';
+            DECLARE @t3 UNIQUEIDENTIFIER = 'A1000000-0000-4000-8000-000000000003';
+
+            IF NOT EXISTS (SELECT 1 FROM app.MealPlanTemplates WHERE Id = @t1)
+            BEGIN
+                INSERT INTO app.MealPlanTemplates (Id, Code, Name, DietaryPreference, CalorieTarget, ProteinTarget, CarbTarget, FatTarget, IsActive, CreatedAt, UpdatedAt)
+                VALUES
+                    (@t1, N'veg-2200', N'Muscle Gain Vegetarian', N'Vegetarian', 2200, 140, 250, 70, 1, @now, @now),
+                    (@t2, N'nonveg-2200', N'Muscle Gain Plan', N'NonVegetarian', 2200, 150, 240, 70, 1, @now, @now),
+                    (@t3, N'vegan-1800', N'Balanced Vegan', N'Vegan', 1800, 110, 220, 55, 1, @now, @now);
+
+                -- Template 1 vegetarian meals
+                DECLARE @m1 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000011';
+                DECLARE @m2 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000012';
+                DECLARE @m3 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000013';
+                DECLARE @m4 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000014';
+                DECLARE @m5 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000015';
+                INSERT INTO app.MealPlanTemplateMeals (Id, TemplateId, MealType, MealName, ScheduledTime, DisplayOrder) VALUES
+                    (@m1, @t1, N'Breakfast', N'Breakfast', N'7:00-8:00 AM', 1),
+                    (@m2, @t1, N'MidMorning', N'Mid-Morning', N'10:30 AM', 2),
+                    (@m3, @t1, N'Lunch', N'Lunch', N'1:00-2:00 PM', 3),
+                    (@m4, @t1, N'EveningSnack', N'Evening Snack', N'5:00 PM', 4),
+                    (@m5, @t1, N'Dinner', N'Dinner', N'8:00-9:00 PM', 5);
+                INSERT INTO app.MealPlanTemplateItems (Id, TemplateMealId, FoodName, Quantity, Unit, Calories, Protein, Carbohydrates, Fat, SubstitutionGroup, DisplayOrder) VALUES
+                    ('C1000000-0000-4000-8000-000000000101', @m1, N'Oats with milk', 1, N'serving', 320, 14, 48, 8, N'breakfast-base', 1),
+                    ('C1000000-0000-4000-8000-000000000102', @m1, N'Banana', 1, N'medium', 105, 1, 27, 0, N'fruit', 2),
+                    ('C1000000-0000-4000-8000-000000000103', @m1, N'Mixed nuts', 10, N'g', 60, 2, 2, 5, N'nuts', 3),
+                    ('C1000000-0000-4000-8000-000000000104', @m2, N'Greek yogurt with berries', 1, N'serving', 220, 18, 20, 6, N'snack-dairy', 1),
+                    ('C1000000-0000-4000-8000-000000000105', @m3, N'Paneer', 100, N'g', 265, 18, 4, 20, N'protein', 1),
+                    ('C1000000-0000-4000-8000-000000000106', @m3, N'Brown rice', 150, N'g cooked', 170, 4, 36, 1, N'carb', 2),
+                    ('C1000000-0000-4000-8000-000000000107', @m3, N'Garden salad', 1, N'bowl', 80, 3, 12, 2, N'veggie', 3),
+                    ('C1000000-0000-4000-8000-000000000108', @m4, N'Sprouts chaat', 1, N'bowl', 180, 12, 22, 4, N'snack', 1),
+                    ('C1000000-0000-4000-8000-000000000109', @m5, N'Dal', 1, N'bowl', 200, 12, 28, 4, N'protein', 1),
+                    ('C1000000-0000-4000-8000-000000000110', @m5, N'Roti', 2, N'piece', 180, 6, 32, 4, N'carb', 2),
+                    ('C1000000-0000-4000-8000-000000000111', @m5, N'Mixed vegetables', 1, N'bowl', 120, 4, 16, 4, N'veggie', 3);
+
+                -- Template 2 non-veg
+                DECLARE @n1 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000021';
+                DECLARE @n2 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000022';
+                DECLARE @n3 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000023';
+                DECLARE @n4 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000024';
+                DECLARE @n5 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000025';
+                INSERT INTO app.MealPlanTemplateMeals (Id, TemplateId, MealType, MealName, ScheduledTime, DisplayOrder) VALUES
+                    (@n1, @t2, N'Breakfast', N'Breakfast', N'7:00-8:00 AM', 1),
+                    (@n2, @t2, N'MidMorning', N'Mid-Morning', N'10:30 AM', 2),
+                    (@n3, @t2, N'Lunch', N'Lunch', N'1:00-2:00 PM', 3),
+                    (@n4, @t2, N'EveningSnack', N'Evening Snack', N'5:00 PM', 4),
+                    (@n5, @t2, N'Dinner', N'Dinner', N'8:00-9:00 PM', 5);
+                INSERT INTO app.MealPlanTemplateItems (Id, TemplateMealId, FoodName, Quantity, Unit, Calories, Protein, Carbohydrates, Fat, SubstitutionGroup, DisplayOrder) VALUES
+                    ('C1000000-0000-4000-8000-000000000201', @n1, N'Egg omelette', 2, N'eggs', 180, 14, 2, 12, N'breakfast-base', 1),
+                    ('C1000000-0000-4000-8000-000000000202', @n1, N'Whole wheat toast', 2, N'slice', 160, 6, 28, 2, N'carb', 2),
+                    ('C1000000-0000-4000-8000-000000000203', @n2, N'Boiled eggs', 2, N'piece', 140, 12, 1, 10, N'snack', 1),
+                    ('C1000000-0000-4000-8000-000000000204', @n3, N'Grilled chicken', 150, N'g', 250, 40, 0, 8, N'protein', 1),
+                    ('C1000000-0000-4000-8000-000000000205', @n3, N'Brown rice', 150, N'g cooked', 170, 4, 36, 1, N'carb', 2),
+                    ('C1000000-0000-4000-8000-000000000206', @n3, N'Garden salad', 1, N'bowl', 80, 3, 12, 2, N'veggie', 3),
+                    ('C1000000-0000-4000-8000-000000000207', @n4, N'Greek yogurt', 150, N'g', 150, 15, 8, 4, N'snack-dairy', 1),
+                    ('C1000000-0000-4000-8000-000000000208', @n5, N'Fish curry', 1, N'serving', 280, 28, 8, 14, N'protein', 1),
+                    ('C1000000-0000-4000-8000-000000000209', @n5, N'Roti', 2, N'piece', 180, 6, 32, 4, N'carb', 2),
+                    ('C1000000-0000-4000-8000-000000000210', @n5, N'Stir-fried vegetables', 1, N'bowl', 120, 4, 14, 5, N'veggie', 3);
+
+                -- Template 3 vegan
+                DECLARE @v1 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000031';
+                DECLARE @v2 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000032';
+                DECLARE @v3 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000033';
+                DECLARE @v4 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000034';
+                DECLARE @v5 UNIQUEIDENTIFIER = 'B1000000-0000-4000-8000-000000000035';
+                INSERT INTO app.MealPlanTemplateMeals (Id, TemplateId, MealType, MealName, ScheduledTime, DisplayOrder) VALUES
+                    (@v1, @t3, N'Breakfast', N'Breakfast', N'7:00-8:00 AM', 1),
+                    (@v2, @t3, N'MidMorning', N'Mid-Morning', N'10:30 AM', 2),
+                    (@v3, @t3, N'Lunch', N'Lunch', N'1:00-2:00 PM', 3),
+                    (@v4, @t3, N'EveningSnack', N'Evening Snack', N'5:00 PM', 4),
+                    (@v5, @t3, N'Dinner', N'Dinner', N'8:00-9:00 PM', 5);
+                INSERT INTO app.MealPlanTemplateItems (Id, TemplateMealId, FoodName, Quantity, Unit, Calories, Protein, Carbohydrates, Fat, SubstitutionGroup, DisplayOrder) VALUES
+                    ('C1000000-0000-4000-8000-000000000301', @v1, N'Oats with plant milk', 1, N'serving', 300, 10, 50, 6, N'breakfast-base', 1),
+                    ('C1000000-0000-4000-8000-000000000302', @v1, N'Banana', 1, N'medium', 105, 1, 27, 0, N'fruit', 2),
+                    ('C1000000-0000-4000-8000-000000000303', @v2, N'Soy yogurt with berries', 1, N'serving', 180, 10, 22, 4, N'snack', 1),
+                    ('C1000000-0000-4000-8000-000000000304', @v3, N'Tofu stir fry', 1, N'serving', 280, 22, 18, 14, N'protein', 1),
+                    ('C1000000-0000-4000-8000-000000000305', @v3, N'Quinoa', 150, N'g cooked', 180, 6, 32, 3, N'carb', 2),
+                    ('C1000000-0000-4000-8000-000000000306', @v4, N'Roasted chana', 40, N'g', 150, 8, 20, 3, N'snack', 1),
+                    ('C1000000-0000-4000-8000-000000000307', @v5, N'Rajma', 1, N'bowl', 240, 14, 36, 4, N'protein', 1),
+                    ('C1000000-0000-4000-8000-000000000308', @v5, N'Brown rice', 120, N'g cooked', 140, 3, 30, 1, N'carb', 2),
+                    ('C1000000-0000-4000-8000-000000000309', @v5, N'Salad', 1, N'bowl', 70, 2, 10, 2, N'veggie', 3);
+            END;
+        ]]></sql>
+
+        <rollback>
+            <sql>DROP TABLE IF EXISTS app.MealPlanShoppingItems; DROP TABLE IF EXISTS app.PlannedMealItems; DROP TABLE IF EXISTS app.PlannedMeals; DROP TABLE IF EXISTS app.MealPlans; DROP TABLE IF EXISTS app.MealPlanTemplateItems; DROP TABLE IF EXISTS app.MealPlanTemplateMeals; DROP TABLE IF EXISTS app.MealPlanTemplates;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

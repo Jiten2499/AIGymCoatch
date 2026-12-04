@@ -66,22 +66,16 @@ public sealed class GetFeaturesQueryHandler : IRequestHandler<GetFeaturesQuery, 
 {
     private readonly ICurrentActor _actor;
     private readonly ITenantMembershipRepository _members;
-    private readonly ISubscriptionService _subscriptions;
     private readonly IFeatureFlagService _features;
-    private readonly IDateTimeProvider _clock;
 
     public GetFeaturesQueryHandler(
         ICurrentActor actor,
         ITenantMembershipRepository members,
-        ISubscriptionService subscriptions,
-        IFeatureFlagService features,
-        IDateTimeProvider clock)
+        IFeatureFlagService features)
     {
         _actor = actor;
         _members = members;
-        _subscriptions = subscriptions;
         _features = features;
-        _clock = clock;
     }
 
     public async Task<Result<IReadOnlyList<FeatureSummary>>> Handle(GetFeaturesQuery request, CancellationToken cancellationToken)
@@ -96,12 +90,7 @@ public sealed class GetFeaturesQueryHandler : IRequestHandler<GetFeaturesQuery, 
             return Result.Failure<IReadOnlyList<FeatureSummary>>(IdentityErrors.NotMember);
         }
 
-        var subscription = await _subscriptions.GetActiveAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        if (subscription is null || !subscription.IsUsable(_clock.UtcNow))
-        {
-            return Result.Success<IReadOnlyList<FeatureSummary>>(FeatureCodes.All.Select(code => new FeatureSummary(code, false)).ToArray());
-        }
-
+        // Always evaluate through IFeatureFlagService so personal user plans and seat checks stay consistent.
         var summaries = new List<FeatureSummary>();
         foreach (var code in FeatureCodes.All)
         {

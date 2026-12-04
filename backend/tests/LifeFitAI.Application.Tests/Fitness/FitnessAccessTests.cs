@@ -213,12 +213,12 @@ public sealed class FitnessAccessTests
     [Fact]
     public async Task Provider_ReturnsUnavailableWithoutAKeyAndInvalidWhenJsonIsMalformed()
     {
-        var unconfigured = new OpenAiCompatibleAiProvider(Factory(new StubHandler(_ => new HttpResponseMessage(System.Net.HttpStatusCode.OK))), Runtime(null), NullLogger<OpenAiCompatibleAiProvider>.Instance);
+        var unconfigured = new OpenAiCompatibleAiProvider(Factory(new StubHandler(_ => new HttpResponseMessage(System.Net.HttpStatusCode.OK))), Runtime(null), Options(), NullLogger<OpenAiCompatibleAiProvider>.Instance);
         var missing = await unconfigured.CompleteAsync(new AiCompletionRequest("model", [], 10), CancellationToken.None);
         missing.FailureCode.Should().Be("unavailable");
 
         var handler = new StubHandler(_ => new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("{") });
-        var provider = new OpenAiCompatibleAiProvider(Factory(handler), Runtime("test-key"), NullLogger<OpenAiCompatibleAiProvider>.Instance);
+        var provider = new OpenAiCompatibleAiProvider(Factory(handler), Runtime("test-key"), Options(), NullLogger<OpenAiCompatibleAiProvider>.Instance);
         var invalid = await provider.CompleteAsync(new AiCompletionRequest("model", [], 10), CancellationToken.None);
         invalid.FailureCode.Should().Be("unavailable");
     }
@@ -241,7 +241,7 @@ public sealed class FitnessAccessTests
         });
         var runtime = Substitute.For<ILlmRuntime>();
         runtime.ResolveAsync(Arg.Any<CancellationToken>()).Returns(new LlmCallSettings("Groq", "https://example.com/v1", "test-key", "openai/gpt-oss-120b", 20));
-        var recovered = await new OpenAiCompatibleAiProvider(Factory(reasoning), runtime, NullLogger<OpenAiCompatibleAiProvider>.Instance).CompleteAsync(new AiCompletionRequest("openai/gpt-oss-120b", [], 800), CancellationToken.None);
+        var recovered = await new OpenAiCompatibleAiProvider(Factory(reasoning), runtime, Options(), NullLogger<OpenAiCompatibleAiProvider>.Instance).CompleteAsync(new AiCompletionRequest("openai/gpt-oss-120b", [], 800), CancellationToken.None);
         recovered.Succeeded.Should().BeTrue();
         recovered.Content.Should().Be("Train three days.");
 
@@ -250,8 +250,44 @@ public sealed class FitnessAccessTests
         failed.FailureCode.Should().Be("timeout");
     }
 
+    [Fact]
+    public async Task Provider_UsesVisionModelForImageRequests()
+    {
+        string? requestedModel = null;
+        var handler = new StubHandler(request =>
+        {
+            var json = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            using var document = System.Text.Json.JsonDocument.Parse(json);
+            requestedModel = document.RootElement.GetProperty("model").GetString();
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"choices\":[{\"message\":{\"content\":\"{\\\"items\\\":[]}\"}}],\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1}}"),
+            };
+        });
+
+        var result = await new OpenAiCompatibleAiProvider(
+                Factory(handler),
+                Runtime("test-key"),
+                Options(visionModel: "qwen/qwen3.8-27b"),
+                NullLogger<OpenAiCompatibleAiProvider>.Instance)
+            .CompleteAsync(
+                new AiCompletionRequest(
+                    "openai/gpt-oss-120b",
+                    [AiPromptMessage.WithImage("user", "scan", "data:image/jpeg;base64,abc")],
+                    200,
+                    JsonObjectResponse: true),
+                CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        requestedModel.Should().Be("qwen/qwen3.8-27b");
+        result.Model.Should().Be("qwen/qwen3.8-27b");
+    }
+
     private static OpenAiCompatibleAiProvider Provider(HttpMessageHandler handler) =>
-        new(Factory(handler), Runtime("test-key"), NullLogger<OpenAiCompatibleAiProvider>.Instance);
+        new(Factory(handler), Runtime("test-key"), Options(), NullLogger<OpenAiCompatibleAiProvider>.Instance);
+
+    private static Microsoft.Extensions.Options.IOptions<AiOptions> Options(string? visionModel = "qwen/qwen3.8-27b") =>
+        Microsoft.Extensions.Options.Options.Create(new AiOptions { VisionModel = visionModel ?? string.Empty });
 
     private static IHttpClientFactory Factory(HttpMessageHandler handler)
     {
@@ -292,7 +328,7 @@ public sealed class FitnessAccessTests
     }
 
     private static DashboardResponse EmptyDashboard() =>
-        new(null, null, 0, 0, 0, [], new NutritionSummaryResponse(new DateOnly(2026, 10, 1), 0, 0, 0, 0, 0, 0, 0, 0), null, null);
+        new(null, null, 0, 0, 0, [], new NutritionSummaryResponse(new DateOnly(2026, 10, 1), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), null, null);
 
     private FitnessAssessment CompletedAssessment()
     {

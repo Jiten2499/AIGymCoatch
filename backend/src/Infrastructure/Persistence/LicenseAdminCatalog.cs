@@ -22,7 +22,7 @@ public sealed partial class LicenseAdminStore
 
         var features = await _db.PlanFeatures.Where(feature => feature.PlanId == id).OrderBy(feature => feature.FeatureCode)
             .Select(feature => new PlanFeatureState(feature.FeatureCode, feature.Enabled)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return new PlanDetailResponse(plan.Id, plan.Code, plan.Name, plan.Description, plan.Status.ToString(), plan.AppliesTo, plan.SortOrder, plan.BaseCapacity, features);
+        return new PlanDetailResponse(plan.Id, plan.Code, plan.Name, plan.Description, plan.Status.ToString(), plan.AppliesTo, plan.SortOrder, plan.BaseCapacity, features, plan.ShowInGrowFit, plan.DisplayName, plan.ShortDescription, plan.BadgeText, plan.HighlightRecommended, plan.PurchaseType, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays);
     }
 
     public async Task<PageResult<TenantLicenseAdminResponse>> ListLicensesAsync(PageQuery page, DateTime utcNow, CancellationToken cancellationToken)

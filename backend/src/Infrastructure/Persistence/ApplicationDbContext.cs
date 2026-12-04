@@ -210,6 +210,36 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<NutritionLog> NutritionLogs => Set<NutritionLog>();
 
+    public DbSet<MealPlanTemplate> MealPlanTemplates => Set<MealPlanTemplate>();
+
+    public DbSet<MealPlanTemplateMeal> MealPlanTemplateMeals => Set<MealPlanTemplateMeal>();
+
+    public DbSet<MealPlanTemplateItem> MealPlanTemplateItems => Set<MealPlanTemplateItem>();
+
+    public DbSet<MealPlan> MealPlans => Set<MealPlan>();
+
+    public DbSet<PlannedMeal> PlannedMeals => Set<PlannedMeal>();
+
+    public DbSet<PlannedMealItem> PlannedMealItems => Set<PlannedMealItem>();
+
+    public DbSet<MealPlanShoppingItem> MealPlanShoppingItems => Set<MealPlanShoppingItem>();
+
+    public DbSet<WaterLog> WaterLogs => Set<WaterLog>();
+
+    public DbSet<NutritionHabit> NutritionHabits => Set<NutritionHabit>();
+
+    public DbSet<NutritionHabitLog> NutritionHabitLogs => Set<NutritionHabitLog>();
+
+    public DbSet<Recipe> Recipes => Set<Recipe>();
+
+    public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
+
+    public DbSet<RecipeFavorite> RecipeFavorites => Set<RecipeFavorite>();
+
+    public DbSet<FoodCatalogueItem> Foods => Set<FoodCatalogueItem>();
+
+    public DbSet<FoodAlias> FoodAliases => Set<FoodAlias>();
+
     public DbSet<AiConversation> AiConversations => Set<AiConversation>();
 
     public DbSet<AiMessage> AiMessages => Set<AiMessage>();

@@ -7,7 +7,7 @@ import { listFeatureFlags } from '../../licensing/api/licenses.api';
 import { getNutritionProfile, saveNutritionProfile } from '../api/nutrition.api';
 import { NutritionProfileScreen } from './NutritionProfileScreen';
 
-jest.mock('../api/nutrition.api', () => ({ getNutritionProfile: jest.fn(), saveNutritionProfile: jest.fn() }));
+jest.mock('../api/nutrition.api', () => ({ getNutritionProfile: jest.fn(), saveNutritionProfile: jest.fn(), syncNutritionAssessment: jest.fn() }));
 jest.mock('../../licensing/api/licenses.api', () => ({ listFeatureFlags: jest.fn() }));
 
 describe('NutritionProfileScreen', () => {
@@ -30,7 +30,7 @@ describe('NutritionProfileScreen', () => {
   });
 
   it('shows a saved profile and submits once while the request is pending', async () => {
-    jest.mocked(getNutritionProfile).mockResolvedValue({ id: 'profile-1', dailyCalorieTarget: 2000, proteinTarget: 120, carbTarget: 180, fatTarget: 50, dietaryPreference: 'Vegetarian', mealFrequency: 3 });
+    jest.mocked(getNutritionProfile).mockResolvedValue({ id: 'profile-1', dailyCalorieTarget: 2000, proteinTarget: 120, carbTarget: 180, fatTarget: 50, dietaryPreference: 'Vegetarian', mealFrequency: 3, waterTargetMl: 3000 });
     let resolveSave: (value: Awaited<ReturnType<typeof saveNutritionProfile>>) => void = () => undefined;
     jest.mocked(saveNutritionProfile).mockImplementation(() => new Promise((resolve) => { resolveSave = resolve; }));
     const view = await renderWithProviders(<NutritionProfileScreen />);
@@ -39,7 +39,7 @@ describe('NutritionProfileScreen', () => {
     await waitFor(() => expect(saveNutritionProfile).toHaveBeenCalledTimes(1));
     await fireEvent.press(view.getByRole('button', { name: 'Save profile' }));
     expect(saveNutritionProfile).toHaveBeenCalledTimes(1);
-    resolveSave({ id: 'profile-1', dailyCalorieTarget: 2000, proteinTarget: 120, carbTarget: 180, fatTarget: 50, dietaryPreference: 'Vegetarian', mealFrequency: 3 });
+    resolveSave({ id: 'profile-1', dailyCalorieTarget: 2000, proteinTarget: 120, carbTarget: 180, fatTarget: 50, dietaryPreference: 'Vegetarian', mealFrequency: 3, waterTargetMl: 3000 });
     expect(await view.findByText('Saved')).toBeTruthy();
   });
 

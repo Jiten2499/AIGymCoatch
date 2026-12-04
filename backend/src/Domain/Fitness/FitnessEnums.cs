@@ -109,6 +109,23 @@ public enum MealType
     Lunch = 2,
     Dinner = 3,
     Snack = 4,
+    MidMorning = 5,
+    EveningSnack = 6,
+}
+
+public enum NutritionLogSource
+{
+    QuickAdd = 1,
+    MealPlan = 2,
+    Recipe = 3,
+    Manual = 4,
+    FoodScan = 5,
+}
+
+public enum MealPlanStatus
+{
+    Active = 1,
+    Archived = 2,
 }
 
 public enum ChallengeType
@@ -154,6 +171,7 @@ public enum AiRequestType
     NutritionAdvice = 3,
     ProgressInsight = 4,
     BusinessInsights = 5,
+    FoodScan = 6,
 }
 
 public enum BodyScanSource

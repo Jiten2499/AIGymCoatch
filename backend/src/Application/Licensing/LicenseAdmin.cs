@@ -14,7 +14,25 @@ public sealed record LicensePoolResponse(Guid LicenseId, string PlanCode, string
 
 public sealed record LicenseAssignmentResponse(Guid Id, Guid UserId, string Status, DateTime AssignedAt, DateTime? RevokedAt);
 
-public sealed record PlanResponse(Guid Id, string Code, string Name, string Status, string AppliesTo, int BaseCapacity);
+public sealed record PlanResponse(
+    Guid Id,
+    string Code,
+    string Name,
+    string Status,
+    string AppliesTo,
+    int BaseCapacity,
+    string? Description = null,
+    int SortOrder = 0,
+    bool ShowInGrowFit = false,
+    int EnabledFeatures = 0,
+    string PurchaseType = "Free",
+    bool HighlightRecommended = false,
+    string? BadgeText = null,
+    string? DisplayName = null,
+    string? ShortDescription = null,
+    string? GooglePlayProductId = null,
+    string? GooglePlayBasePlanId = null,
+    int? ValidityDays = null);
 
 public sealed record ExpiringLicenseResponse(Guid LicenseId, Guid TenantId, string PlanCode, DateTime? ExpiresAt);
 
@@ -31,6 +49,8 @@ public interface ILicenseAdminStore
     Task<IReadOnlyList<Guid>> TenantsForPlanAsync(Guid planId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<PlanResponse>> ListPlansAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<GrowFitPlanSource>> ListGrowFitSourcesAsync(CancellationToken cancellationToken);
 
     // Subscriptions (the former "tenant licenses").
     Task<Subscription?> GetSubscriptionAsync(Guid id, CancellationToken cancellationToken);
@@ -84,7 +104,23 @@ public interface ILicenseAdminStore
     Task<Subscription?> GetActiveUserSubscriptionAsync(Guid userId, CancellationToken cancellationToken);
 }
 
-public sealed record CreatePlanCommand(string Code, string Name, string? Description, string AppliesTo, int SortOrder, int BaseCapacity) : IRequest<Result<PlanResponse>>;
+public sealed record CreatePlanCommand(
+    string Code,
+    string Name,
+    string? Description,
+    string AppliesTo,
+    int SortOrder,
+    int BaseCapacity,
+    bool ShowInGrowFit = false,
+    string? DisplayName = null,
+    string? ShortDescription = null,
+    string? BadgeText = null,
+    bool HighlightRecommended = false,
+    string PurchaseType = "Free",
+    string? GooglePlayProductId = null,
+    string? GooglePlayBasePlanId = null,
+    int? ValidityDays = null,
+    bool ActivateNow = true) : IRequest<Result<PlanResponse>>;
 
 public sealed class CreatePlanCommandValidator : AbstractValidator<CreatePlanCommand>
 {
@@ -94,6 +130,10 @@ public sealed class CreatePlanCommandValidator : AbstractValidator<CreatePlanCom
         RuleFor(command => command.Name).NotEmpty().MaximumLength(200);
         RuleFor(command => command.AppliesTo).Must(value => value is "Personal" or "Business" or "Any");
         RuleFor(command => command.BaseCapacity).GreaterThanOrEqualTo(0);
+        RuleFor(command => command.PurchaseType).Must(value => value is "Free" or "OneTime" or "Subscription");
+        RuleFor(command => command.ValidityDays).GreaterThan(0).When(command => command.ValidityDays is not null);
+        RuleFor(command => command.GooglePlayProductId).NotEmpty().When(command => (command.PurchaseType is "OneTime" or "Subscription") && command.AppliesTo == "Personal");
+        RuleFor(command => command.GooglePlayBasePlanId).NotEmpty().When(command => command.PurchaseType == "Subscription" && command.AppliesTo == "Personal");
     }
 }
 
@@ -165,11 +205,15 @@ public sealed class LicenseAdminHandler :
         }
 
         var plan = PlanDefinition.Create(Guid.NewGuid(), request.Code, request.Name, request.Description, request.AppliesTo, request.SortOrder, request.BaseCapacity);
-        plan.Activate();
+        plan.ConfigureCatalogue(request.ShowInGrowFit, request.DisplayName, request.ShortDescription, request.BadgeText, request.HighlightRecommended, request.PurchaseType, request.GooglePlayProductId, request.GooglePlayBasePlanId, request.ValidityDays);
+        if (request.ActivateNow)
+        {
+            plan.Activate();
+        }
         await _store.AddPlanAsync(plan, cancellationToken).ConfigureAwait(false);
         await AuditAsync(null, "PlanCreated", "Plan", plan.Id, plan.Code, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Result.Success(new PlanResponse(plan.Id, plan.Code, plan.Name, plan.Status.ToString(), plan.AppliesTo, plan.BaseCapacity));
+        return Result.Success(new PlanResponse(plan.Id, plan.Code, plan.Name, plan.Status.ToString(), plan.AppliesTo, plan.BaseCapacity, plan.Description, plan.SortOrder, plan.ShowInGrowFit, 0, plan.PurchaseType, plan.HighlightRecommended, plan.BadgeText, plan.DisplayName, plan.ShortDescription, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays));
     }
 
     public async Task<Result> Handle(SetPlanFeatureCommand request, CancellationToken cancellationToken)

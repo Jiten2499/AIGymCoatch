@@ -14,7 +14,7 @@ import { AppTextInput } from '../../../components/ui/AppTextInput';
 import { featureCodes } from '../../../constants/access';
 import { errorText, isNotFound } from '../../../services/api/problem';
 import { ChoiceList } from '../components/ChoiceList';
-import { useNutritionProfile, useSaveNutritionProfile } from '../api/queries';
+import { useNutritionProfile, useSaveNutritionProfile, useSyncNutritionAssessment } from '../api/queries';
 import { dietaryPreferences, type DietaryPreference } from '../types';
 
 type ProfileValues = {
@@ -24,6 +24,7 @@ type ProfileValues = {
   fatTarget: string;
   mealFrequency: string;
   dietaryPreference: string;
+  waterTargetMl: string;
 };
 
 const emptyValues: ProfileValues = {
@@ -33,6 +34,7 @@ const emptyValues: ProfileValues = {
   fatTarget: '',
   mealFrequency: '',
   dietaryPreference: '',
+  waterTargetMl: '3000',
 };
 
 function inRange(value: string, min: number, max: number | null): boolean {
@@ -45,6 +47,7 @@ export function NutritionProfileScreen() {
   const { t } = useTranslation();
   const profile = useNutritionProfile();
   const save = useSaveNutritionProfile();
+  const sync = useSyncNutritionAssessment();
   const schema = useMemo(() => z.object({
     dailyCalorieTarget: z.string().refine((value) => inRange(value, 800, 6000), t('nutrition.rangeCalories')),
     proteinTarget: z.string().refine((value) => inRange(value, 0, null), t('journey.invalidNumber')),
@@ -52,6 +55,7 @@ export function NutritionProfileScreen() {
     fatTarget: z.string().refine((value) => inRange(value, 0, null), t('journey.invalidNumber')),
     mealFrequency: z.string().refine((value) => inRange(value, 1, 8) && Number.isInteger(Number(value)), t('nutrition.mealsRange')),
     dietaryPreference: z.string().refine((value): value is DietaryPreference => dietaryPreferences.includes(value as DietaryPreference), t('nutrition.preferenceRequired')),
+    waterTargetMl: z.string().refine((value) => inRange(value, 500, 8000) && Number.isInteger(Number(value)), t('journey.invalidNumber')),
   }), [t]);
   const form = useForm<ProfileValues>({ resolver: zodResolver(schema), defaultValues: emptyValues });
   const missing = profile.isError && isNotFound(profile.error);
@@ -67,6 +71,7 @@ export function NutritionProfileScreen() {
       fatTarget: String(profile.data.fatTarget),
       mealFrequency: String(profile.data.mealFrequency),
       dietaryPreference: profile.data.dietaryPreference,
+      waterTargetMl: String(profile.data.waterTargetMl ?? 3000),
     });
   }, [form, profile.data]);
 
@@ -78,6 +83,7 @@ export function NutritionProfileScreen() {
       fatTarget: Number(values.fatTarget),
       mealFrequency: Number(values.mealFrequency),
       dietaryPreference: values.dietaryPreference as DietaryPreference,
+      waterTargetMl: Number(values.waterTargetMl),
     });
   });
 
@@ -91,6 +97,7 @@ export function NutritionProfileScreen() {
           <NumberField form={form} label={t('nutrition.carbTarget')} name="carbTarget" />
           <NumberField form={form} label={t('nutrition.fatTarget')} name="fatTarget" />
           <NumberField form={form} label={t('nutrition.mealsPerDay')} name="mealFrequency" />
+          <NumberField form={form} label={t('nutrition.waterTargetMl')} name="waterTargetMl" />
           <FormField error={form.formState.errors.dietaryPreference?.message} label={t('nutrition.preference')} required>
             <ChoiceList
               onChange={(value) => form.setValue('dietaryPreference', value, { shouldValidate: true })}
@@ -101,6 +108,8 @@ export function NutritionProfileScreen() {
           {save.isError ? <AppText accessibilityRole="alert" tone="danger">{errorText(save.error, t('common.offline'))}</AppText> : null}
           {save.isSuccess ? <AppText tone="accent">{t('nutrition.saved')}</AppText> : null}
           <AppButton label={t('nutrition.saveProfile')} loading={save.isPending} onPress={() => { void submit(); }} />
+          <AppButton label={t('nutrition.syncAssessment')} loading={sync.isPending} onPress={() => sync.mutate(true)} variant="secondary" />
+          {sync.isError ? <AppText tone="danger">{errorText(sync.error, t('common.offline'))}</AppText> : null}
         </ScrollView>
       </ScreenState>
     </FeatureGate>

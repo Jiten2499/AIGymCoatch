@@ -1,4 +1,5 @@
 using LifeFitAI.Application.Fitness;
+using LifeFitAI.Application.Fitness.Nutrition;
 using LifeFitAI.Application.Gym;
 using LifeFitAI.Domain.Fitness;
 using Microsoft.EntityFrameworkCore;
@@ -54,7 +55,6 @@ public sealed class FitnessRepository : IFitnessRepository
         var rows = await _db.Exercises.AsNoTracking()
             .Where(exercise => exercise.IsActive && (exercise.TenantId == null || exercise.TenantId == tenantId))
             .OrderBy(exercise => exercise.Name)
-            .Take(40)
             .Select(exercise => new { exercise.Id, exercise.Name, exercise.ExerciseType })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -66,7 +66,6 @@ public sealed class FitnessRepository : IFitnessRepository
         var rows = await _db.Exercises.AsNoTracking()
             .Where(exercise => exercise.IsActive && (exercise.TenantId == null || exercise.TenantId == tenantId))
             .OrderBy(exercise => exercise.Name)
-            .Take(120)
             .Select(exercise => new { exercise.Id, exercise.Name, exercise.ExerciseType, exercise.MuscleGroup, exercise.Equipment, exercise.Difficulty })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -115,12 +114,25 @@ public sealed class NutritionRepository : INutritionRepository
         }
 
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
-        var items = await query.OrderByDescending(log => log.LogDate).Skip(page.Skip).Take(page.NormalizedSize).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var items = await query.OrderByDescending(log => log.LogDate).ThenByDescending(log => log.CreatedAt).Skip(page.Skip).Take(page.NormalizedSize).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new PageResult<NutritionLog>(items, page.NormalizedPage, page.NormalizedSize, total);
     }
 
+    public Task<NutritionLog?> GetLogAsync(Guid tenantId, Guid userId, Guid id, CancellationToken cancellationToken) =>
+        _db.NutritionLogs.FirstOrDefaultAsync(log => log.TenantId == tenantId && log.UserId == userId && log.Id == id, cancellationToken);
+
+    public Task<NutritionLog?> FindLogByClientRequestAsync(Guid tenantId, Guid userId, string clientRequestId, CancellationToken cancellationToken) =>
+        _db.NutritionLogs.FirstOrDefaultAsync(log => log.TenantId == tenantId && log.UserId == userId && log.ClientRequestId == clientRequestId, cancellationToken);
+
     public Task AddLogAsync(NutritionLog log, CancellationToken cancellationToken) =>
         _db.NutritionLogs.AddAsync(log, cancellationToken).AsTask();
+
+    public async Task<IReadOnlyList<NutritionLog>> ListLogsForDateAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken) =>
+        await _db.NutritionLogs.AsNoTracking()
+            .Where(log => log.TenantId == tenantId && log.UserId == userId && log.LogDate == date)
+            .OrderBy(log => log.CreatedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
     public async Task<NutritionSummaryResponse> SummarizeDayAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken)
     {
@@ -137,6 +149,217 @@ public sealed class NutritionRepository : INutritionRepository
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
         var profile = await _db.NutritionProfiles.AsNoTracking().FirstOrDefaultAsync(item => item.TenantId == tenantId && item.UserId == userId, cancellationToken).ConfigureAwait(false);
-        return new NutritionSummaryResponse(date, totals?.Calories ?? 0, totals?.Protein ?? 0, totals?.Carbohydrates ?? 0, totals?.Fat ?? 0, profile?.DailyCalorieTarget ?? 0, profile?.ProteinTarget ?? 0, profile?.CarbTarget ?? 0, profile?.FatTarget ?? 0);
+        var calories = totals?.Calories ?? 0;
+        var protein = totals?.Protein ?? 0;
+        var carbs = totals?.Carbohydrates ?? 0;
+        var fat = totals?.Fat ?? 0;
+        var calorieTarget = profile?.DailyCalorieTarget ?? 0;
+        var proteinTarget = profile?.ProteinTarget ?? 0;
+        var carbTarget = profile?.CarbTarget ?? 0;
+        var fatTarget = profile?.FatTarget ?? 0;
+        return new NutritionSummaryResponse(
+            date,
+            calories,
+            protein,
+            carbs,
+            fat,
+            calorieTarget,
+            proteinTarget,
+            carbTarget,
+            fatTarget,
+            NutritionMath.RemainingOrZero(calorieTarget, calories),
+            NutritionMath.ExcessOrZero(calorieTarget, calories),
+            NutritionMath.RemainingOrZero(proteinTarget, protein),
+            NutritionMath.RemainingOrZero(carbTarget, carbs),
+            NutritionMath.RemainingOrZero(fatTarget, fat),
+            NutritionMath.ProgressPercent(calorieTarget, calories));
+    }
+
+    public Task<MealPlan?> GetActiveMealPlanAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken) =>
+        _db.MealPlans.FirstOrDefaultAsync(plan => plan.TenantId == tenantId && plan.UserId == userId && plan.Status == MealPlanStatus.Active, cancellationToken);
+
+    public Task<MealPlan?> GetMealPlanAsync(Guid tenantId, Guid userId, Guid id, CancellationToken cancellationToken) =>
+        _db.MealPlans.FirstOrDefaultAsync(plan => plan.TenantId == tenantId && plan.UserId == userId && plan.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<MealPlanTemplate>> ListTemplatesAsync(CancellationToken cancellationToken) =>
+        await _db.MealPlanTemplates.AsNoTracking().Where(template => template.IsActive).OrderBy(template => template.CalorieTarget).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<MealPlanTemplate?> GetTemplateAsync(Guid id, CancellationToken cancellationToken) =>
+        _db.MealPlanTemplates.AsNoTracking().FirstOrDefaultAsync(template => template.Id == id && template.IsActive, cancellationToken);
+
+    public async Task<IReadOnlyList<MealPlanTemplateMeal>> ListTemplateMealsAsync(Guid templateId, CancellationToken cancellationToken) =>
+        await _db.MealPlanTemplateMeals.AsNoTracking().Where(meal => meal.TemplateId == templateId).OrderBy(meal => meal.DisplayOrder).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<MealPlanTemplateItem>> ListTemplateItemsAsync(IReadOnlyList<Guid> mealIds, CancellationToken cancellationToken) =>
+        await _db.MealPlanTemplateItems.AsNoTracking().Where(item => mealIds.Contains(item.TemplateMealId)).OrderBy(item => item.DisplayOrder).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task AddMealPlanAsync(MealPlan plan, CancellationToken cancellationToken) =>
+        _db.MealPlans.AddAsync(plan, cancellationToken).AsTask();
+
+    public Task AddPlannedMealAsync(PlannedMeal meal, CancellationToken cancellationToken) =>
+        _db.PlannedMeals.AddAsync(meal, cancellationToken).AsTask();
+
+    public Task AddPlannedMealItemAsync(PlannedMealItem item, CancellationToken cancellationToken) =>
+        _db.PlannedMealItems.AddAsync(item, cancellationToken).AsTask();
+
+    public Task AddShoppingItemAsync(MealPlanShoppingItem item, CancellationToken cancellationToken) =>
+        _db.MealPlanShoppingItems.AddAsync(item, cancellationToken).AsTask();
+
+    public async Task<IReadOnlyList<PlannedMeal>> ListPlannedMealsAsync(Guid planId, CancellationToken cancellationToken) =>
+        await _db.PlannedMeals.Where(meal => meal.MealPlanId == planId).OrderBy(meal => meal.DisplayOrder).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<PlannedMealItem>> ListPlannedItemsAsync(IReadOnlyList<Guid> mealIds, CancellationToken cancellationToken) =>
+        await _db.PlannedMealItems.Where(item => mealIds.Contains(item.PlannedMealId)).OrderBy(item => item.DisplayOrder).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<PlannedMealItem?> GetPlannedItemAsync(Guid tenantId, Guid userId, Guid itemId, CancellationToken cancellationToken)
+    {
+        return await (
+            from item in _db.PlannedMealItems
+            join meal in _db.PlannedMeals on item.PlannedMealId equals meal.Id
+            join plan in _db.MealPlans on meal.MealPlanId equals plan.Id
+            where item.Id == itemId && plan.TenantId == tenantId && plan.UserId == userId
+            select item).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<MealPlanShoppingItem>> ListShoppingItemsAsync(Guid planId, CancellationToken cancellationToken) =>
+        await _db.MealPlanShoppingItems.Where(item => item.MealPlanId == planId).OrderBy(item => item.DisplayOrder).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<MealPlanShoppingItem?> GetShoppingItemAsync(Guid tenantId, Guid userId, Guid id, CancellationToken cancellationToken)
+    {
+        return await (
+            from item in _db.MealPlanShoppingItems
+            join plan in _db.MealPlans on item.MealPlanId equals plan.Id
+            where item.Id == id && plan.TenantId == tenantId && plan.UserId == userId
+            select item).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<WaterLog>> ListWaterLogsAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken) =>
+        await _db.WaterLogs.AsNoTracking().Where(log => log.TenantId == tenantId && log.UserId == userId && log.LogDate == date).OrderByDescending(log => log.LoggedAt).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task AddWaterLogAsync(WaterLog log, CancellationToken cancellationToken) =>
+        _db.WaterLogs.AddAsync(log, cancellationToken).AsTask();
+
+    public Task<WaterLog?> GetWaterLogAsync(Guid tenantId, Guid userId, Guid id, CancellationToken cancellationToken) =>
+        _db.WaterLogs.FirstOrDefaultAsync(log => log.TenantId == tenantId && log.UserId == userId && log.Id == id, cancellationToken);
+
+    public async Task<int> SumWaterAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken) =>
+        await _db.WaterLogs.AsNoTracking().Where(log => log.TenantId == tenantId && log.UserId == userId && log.LogDate == date).SumAsync(log => (int?)log.AmountMillilitres, cancellationToken).ConfigureAwait(false) ?? 0;
+
+    public async Task<IReadOnlyList<NutritionHabit>> ListHabitsAsync(CancellationToken cancellationToken) =>
+        await _db.NutritionHabits.AsNoTracking().Where(habit => habit.IsActive).OrderBy(habit => habit.Name).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<NutritionHabitLog?> GetHabitLogAsync(Guid tenantId, Guid userId, Guid habitId, DateOnly date, CancellationToken cancellationToken) =>
+        _db.NutritionHabitLogs.FirstOrDefaultAsync(log => log.TenantId == tenantId && log.UserId == userId && log.HabitId == habitId && log.LogDate == date, cancellationToken);
+
+    public Task AddHabitLogAsync(NutritionHabitLog log, CancellationToken cancellationToken) =>
+        _db.NutritionHabitLogs.AddAsync(log, cancellationToken).AsTask();
+
+    public async Task<IReadOnlyList<NutritionHabitLog>> ListHabitLogsAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken) =>
+        await _db.NutritionHabitLogs.AsNoTracking().Where(log => log.TenantId == tenantId && log.UserId == userId && log.LogDate == date).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<PageResult<Recipe>> ListRecipesAsync(string? search, string? tag, PageQuery page, CancellationToken cancellationToken)
+    {
+        var query = _db.Recipes.AsNoTracking().Where(recipe => recipe.IsActive);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(recipe => recipe.Name.Contains(term) || (recipe.Description != null && recipe.Description.Contains(term)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(tag))
+        {
+            var value = tag.Trim();
+            query = query.Where(recipe => recipe.Tags != null && recipe.Tags.Contains(value));
+        }
+
+        var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
+        var items = await query.OrderBy(recipe => recipe.Name).Skip(page.Skip).Take(page.NormalizedSize).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return new PageResult<Recipe>(items, page.NormalizedPage, page.NormalizedSize, total);
+    }
+
+    public Task<Recipe?> GetRecipeAsync(Guid id, CancellationToken cancellationToken) =>
+        _db.Recipes.AsNoTracking().FirstOrDefaultAsync(recipe => recipe.Id == id && recipe.IsActive, cancellationToken);
+
+    public async Task<IReadOnlyList<RecipeIngredient>> ListRecipeIngredientsAsync(Guid recipeId, CancellationToken cancellationToken) =>
+        await _db.RecipeIngredients.AsNoTracking().Where(item => item.RecipeId == recipeId).OrderBy(item => item.DisplayOrder).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<bool> IsRecipeFavoriteAsync(Guid tenantId, Guid userId, Guid recipeId, CancellationToken cancellationToken) =>
+        _db.RecipeFavorites.AsNoTracking().AnyAsync(item => item.TenantId == tenantId && item.UserId == userId && item.RecipeId == recipeId, cancellationToken);
+
+    public Task AddRecipeFavoriteAsync(RecipeFavorite favorite, CancellationToken cancellationToken) =>
+        _db.RecipeFavorites.AddAsync(favorite, cancellationToken).AsTask();
+
+    public async Task RemoveRecipeFavoriteAsync(Guid tenantId, Guid userId, Guid recipeId, CancellationToken cancellationToken)
+    {
+        var rows = await _db.RecipeFavorites.Where(item => item.TenantId == tenantId && item.UserId == userId && item.RecipeId == recipeId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        _db.RecipeFavorites.RemoveRange(rows);
+    }
+
+    public async Task<IReadOnlyList<(DateOnly Date, decimal Calories, decimal Protein, decimal Carbs, decimal Fat, int MealCount)>> SummarizeRangeAsync(Guid tenantId, Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var rows = await _db.NutritionLogs.AsNoTracking()
+            .Where(log => log.TenantId == tenantId && log.UserId == userId && log.LogDate >= from && log.LogDate <= to)
+            .GroupBy(log => log.LogDate)
+            .Select(group => new { Date = group.Key, Calories = group.Sum(log => log.Calories), Protein = group.Sum(log => log.Protein), Carbs = group.Sum(log => log.Carbohydrates), Fat = group.Sum(log => log.Fat), MealCount = group.Select(log => log.MealType).Distinct().Count() })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return rows.Select(row => (row.Date, row.Calories, row.Protein, row.Carbs, row.Fat, row.MealCount)).ToArray();
+    }
+
+    public async Task<IReadOnlyList<(DateOnly Date, int Ml)>> WaterRangeAsync(Guid tenantId, Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var rows = await _db.WaterLogs.AsNoTracking()
+            .Where(log => log.TenantId == tenantId && log.UserId == userId && log.LogDate >= from && log.LogDate <= to)
+            .GroupBy(log => log.LogDate)
+            .Select(group => new { Date = group.Key, Ml = group.Sum(log => log.AmountMillilitres) })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return rows.Select(row => (row.Date, row.Ml)).ToArray();
+    }
+
+    public async Task<PageResult<FoodCatalogueItem>> SearchFoodsAsync(string? term, PageQuery page, CancellationToken cancellationToken)
+    {
+        var query = _db.Foods.AsNoTracking().Where(food => food.IsActive);
+        if (!string.IsNullOrWhiteSpace(term))
+        {
+            var normalized = FoodCatalogueItem.Normalize(term);
+            var aliasFoodIds = _db.FoodAliases.AsNoTracking()
+                .Where(alias => alias.NormalizedAlias.Contains(normalized))
+                .Select(alias => alias.FoodId);
+            query = query.Where(food => food.NormalizedName.Contains(normalized) || food.Name.Contains(term) || aliasFoodIds.Contains(food.Id));
+        }
+
+        var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
+        var items = await query.OrderBy(food => food.Name).Skip(page.Skip).Take(page.NormalizedSize).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return new PageResult<FoodCatalogueItem>(items, page.NormalizedPage, page.NormalizedSize, total);
+    }
+
+    public Task<FoodCatalogueItem?> GetFoodAsync(Guid id, CancellationToken cancellationToken) =>
+        _db.Foods.AsNoTracking().FirstOrDefaultAsync(food => food.Id == id && food.IsActive, cancellationToken);
+
+    public async Task<IReadOnlyList<FoodCatalogueItem>> ListFoodsByNormalizedNamesAsync(IReadOnlyList<string> normalizedNames, CancellationToken cancellationToken)
+    {
+        if (normalizedNames.Count == 0)
+        {
+            return [];
+        }
+
+        return await _db.Foods.AsNoTracking()
+            .Where(food => food.IsActive && normalizedNames.Contains(food.NormalizedName))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<FoodAlias>> ListAliasesForNamesAsync(IReadOnlyList<string> normalizedAliases, CancellationToken cancellationToken)
+    {
+        if (normalizedAliases.Count == 0)
+        {
+            return [];
+        }
+
+        return await _db.FoodAliases.AsNoTracking()
+            .Where(alias => normalizedAliases.Contains(alias.NormalizedAlias))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 }

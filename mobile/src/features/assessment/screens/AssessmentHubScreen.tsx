@@ -7,7 +7,9 @@ import { ScreenState } from '../../../components/feedback/ScreenState';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
+import { featureCodes, isFeatureEnabled } from '../../../constants/access';
 import { errorText } from '../../../services/api/problem';
+import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
 import { useFitnessAssessment, useFitnessAssessmentCompletion } from '../api/assessment.queries';
 import { ageYears, fromAssessment, hasSharedProfile, sectionCompleted } from '../draft';
 import { lengthToDisplay, weightToDisplay } from '../units';
@@ -19,16 +21,19 @@ export function AssessmentHubScreen({ navigation }: Props) {
   const { t, i18n } = useTranslation();
   const assessment = useFitnessAssessment();
   const completion = useFitnessAssessmentCompletion();
+  const features = useWorkspaceFeatures();
+  const canGenerateWorkout = isFeatureEnabled(features.data, featureCodes.aiWorkoutGeneration);
+  const canGenerateNutrition = isFeatureEnabled(features.data, featureCodes.aiNutrition);
   const draft = assessment.data ? fromAssessment(assessment.data) : null;
   const sections = sectionCompleted(assessment.data ?? completion.data);
-  const loading = (assessment.isLoading || completion.isLoading) && !assessment.data && !completion.data;
-  const error = assessment.isError ? assessment.error : completion.isError ? completion.error : null;
+  const loading = ((assessment.isLoading || completion.isLoading) && !assessment.data && !completion.data) || features.isLoading;
+  const error = assessment.isError ? assessment.error : completion.isError ? completion.error : features.isError ? features.error : null;
   const updated = assessment.data?.updatedAt
     ? new Date(assessment.data.updatedAt).toLocaleDateString(i18n.language)
     : null;
 
   return (
-    <ScreenState error={error ? errorText(error, t('common.offline')) : null} loading={loading} onRetry={() => { void assessment.refetch(); void completion.refetch(); }}>
+    <ScreenState error={error ? errorText(error, t('common.offline')) : null} loading={loading} onRetry={() => { void assessment.refetch(); void completion.refetch(); void features.refetch(); }}>
       <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl }}>
         <AppText variant="display">{t('assessment.hubTitle')}</AppText>
         <AppText tone="muted">{t('assessment.hubBody')}</AppText>
@@ -57,6 +62,7 @@ export function AssessmentHubScreen({ navigation }: Props) {
         </AppCard>
 
         <AssessmentTrackCard
+          canGenerate={canGenerateWorkout}
           complete={sections.workout}
           description={t('assessment.workoutCardBody')}
           onGenerate={() => navigation.navigate('PlanGenerate')}
@@ -66,6 +72,7 @@ export function AssessmentHubScreen({ navigation }: Props) {
         />
 
         <AssessmentTrackCard
+          canGenerate={canGenerateNutrition}
           complete={sections.nutrition}
           description={t('assessment.nutritionCardBody')}
           onGenerate={() => navigation.navigate('AiNutrition')}
@@ -82,14 +89,16 @@ type CardProps = {
   title: string;
   description: string;
   complete: boolean;
+  canGenerate: boolean;
   updated: string | null;
   onStart: () => void;
   onGenerate: () => void;
 };
 
-function AssessmentTrackCard({ title, description, complete, updated, onStart, onGenerate }: CardProps) {
+function AssessmentTrackCard({ title, description, complete, canGenerate, updated, onStart, onGenerate }: CardProps) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const generateEnabled = complete && canGenerate;
   return (
     <AppCard>
       <View style={{ gap: theme.spacing.sm }}>
@@ -101,11 +110,12 @@ function AssessmentTrackCard({ title, description, complete, updated, onStart, o
         {updated ? <AppText tone="muted" variant="caption">{t('assessment.lastUpdated', { date: updated })}</AppText> : null}
         <AppButton label={complete ? t('assessment.updateAssessment') : t('assessment.startAssessment')} onPress={onStart} />
         <AppButton
+          disabled={!generateEnabled}
           label={complete ? t('assessment.generateFromAssessment') : t('assessment.completeBeforeGenerate')}
           onPress={onGenerate}
           variant="secondary"
-          disabled={!complete}
         />
+        {complete && !canGenerate ? <AppText tone="muted">{t('journey.featureDisabled')}</AppText> : null}
       </View>
     </AppCard>
   );

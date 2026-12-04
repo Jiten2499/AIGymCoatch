@@ -26,6 +26,31 @@ export type FeatureFlag = {
   enabled: boolean;
 };
 
+export type PersonalPlanCard = {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  sortOrder: number;
+  badgeText: string | null;
+  recommended: boolean;
+  purchaseType: string;
+  googlePlayProductId: string | null;
+  googlePlayBasePlanId: string | null;
+  validityDays: number | null;
+  current: boolean;
+  features: { code: string; name: string; description: string | null }[];
+};
+
+export async function listPersonalPlans(signal?: AbortSignal): Promise<PersonalPlanCard[]> {
+  const response = await apiClient.get<PersonalPlanCard[]>('/mobile/plans/personal', { signal });
+  return response.data;
+}
+
+export async function selectPersonalPlan(planId: string): Promise<void> {
+  await apiClient.post(`/mobile/plans/personal/${planId}/select`);
+}
+
 export async function listFeatureFlags(signal?: AbortSignal): Promise<FeatureFlag[]> {
   const response = await apiClient.get<FeatureFlag[]>('/features', { signal });
   return response.data;

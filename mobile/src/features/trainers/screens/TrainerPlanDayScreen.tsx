@@ -9,11 +9,11 @@ import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
 import { errorText } from '../../../services/api/problem';
 import { useExercise } from '../../fitness/api/queries';
-import { useMemberProgram } from '../api/workspace.queries';
 import { ExerciseThumb } from '../exerciseThumb';
 import { TrainerIcon } from '../icons';
-import { duplicateExercise, moveExercise, removeExercise, type DraftExercise } from '../planDraft';
-import { usePlanEditStore } from '../planEditStore';
+import { duplicateExercise, fromDraft, moveExercise, removeExercise, type DraftExercise } from '../planDraft';
+import { isOwnPlanEdit, usePlanEditStore } from '../planEditStore';
+import { usePlanProgram, useSavePlanProgram } from '../planProgram';
 import { TrainerCard, useTrainerLayout } from '../ui';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'TrainerPlanDay'>;
@@ -23,14 +23,33 @@ export function TrainerPlanDayScreen({ navigation, route }: Props) {
   const { t } = useTranslation();
   const layout = useTrainerLayout();
   const { memberId, programId, dayNumber } = route.params;
-  const program = useMemberProgram(memberId, programId);
+  const own = isOwnPlanEdit(memberId);
+  const program = usePlanProgram(memberId, programId);
+  const saveApi = useSavePlanProgram(memberId, programId);
   const load = usePlanEditStore((state) => state.load);
   const draft = usePlanEditStore((state) => state.draft);
   const dirty = usePlanEditStore((state) => state.dirty);
   const replace = usePlanEditStore((state) => state.replace);
   const revert = usePlanEditStore((state) => state.revert);
+  const markPublished = usePlanEditStore((state) => state.markPublished);
   const leaving = useRef(false);
   const [menu, setMenu] = useState<number | null>(null);
+
+  const persistAndLeave = () => {
+    const current = usePlanEditStore.getState().draft;
+    if (!own || !usePlanEditStore.getState().dirty || !current) {
+      leaving.current = true;
+      navigation.goBack();
+      return;
+    }
+    saveApi.mutate(fromDraft(current), {
+      onSuccess: () => {
+        markPublished();
+        leaving.current = true;
+        navigation.goBack();
+      },
+    });
+  };
 
   useEffect(() => {
     if (program.data) load(memberId, programId, program.data);
@@ -75,11 +94,12 @@ export function TrainerPlanDayScreen({ navigation, route }: Props) {
               />
             ))}
             <AppButton label={t('trainer.addExercise')} onPress={() => navigation.navigate('TrainerExerciseLibrary', { memberId, programId, dayNumber })} variant="secondary" />
+            {saveApi.isError ? <AppText tone="danger">{errorText(saveApi.error, t('common.offline'))}</AppText> : null}
             <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
               <AppButton label={t('common.cancel')} onPress={() => navigation.goBack()} variant="secondary" />
-              <AppButton label={t('trainer.saveChanges')} onPress={() => { leaving.current = true; navigation.goBack(); }} />
+              <AppButton label={t('trainer.saveChanges')} loading={saveApi.isPending} onPress={persistAndLeave} />
             </View>
-            {dirty ? <AppButton label={t('trainer.reviewChanges')} onPress={() => { leaving.current = true; navigation.navigate('TrainerPlanReview', { memberId, programId }); }} variant="secondary" /> : null}
+            {!own && dirty ? <AppButton label={t('trainer.reviewChanges')} onPress={() => { leaving.current = true; navigation.navigate('TrainerPlanReview', { memberId, programId }); }} variant="secondary" /> : null}
           </>
         ) : null}
       </ScrollView>

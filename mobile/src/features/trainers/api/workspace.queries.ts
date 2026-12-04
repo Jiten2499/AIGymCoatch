@@ -59,7 +59,11 @@ export function useTrainerMembers(search: string) {
 
 export function useTrainerMember(memberId: string) {
   const tenantId = useTenantId();
-  return useQuery({ queryKey: trainerMemberKey(tenantId, memberId), queryFn: ({ signal }) => getTrainerMember(memberId, signal), enabled: tenantId.length > 0 });
+  return useQuery({
+    queryKey: trainerMemberKey(tenantId, memberId),
+    queryFn: ({ signal }) => getTrainerMember(memberId, signal),
+    enabled: tenantId.length > 0 && memberId.length > 0,
+  });
 }
 
 export function useTrainerSession(sessionId: string) {

@@ -2,6 +2,13 @@ import { create } from 'zustand';
 import type { WorkoutProgram } from '../fitness/types';
 import { toDraft, type PlanDraft } from './planDraft';
 
+/** Sentinel member id when a GrowFit user edits their own program. */
+export const OWN_PLAN_MEMBER_ID = 'self';
+
+export function isOwnPlanEdit(memberId: string) {
+  return memberId === OWN_PLAN_MEMBER_ID;
+}
+
 type PlanEditState = {
   memberId: string;
   programId: string;

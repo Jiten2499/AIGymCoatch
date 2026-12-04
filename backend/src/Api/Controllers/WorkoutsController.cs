@@ -31,6 +31,11 @@ public sealed class WorkoutsController : ApiControllerBase
     public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken) =>
         (await Sender.Send(new GetProgramQuery(id), cancellationToken)).ToActionResult();
 
+    [HttpPut("workouts/{id:guid}")]
+    [RequiresPermission(PermissionCodes.WorkoutManage)]
+    public async Task<IActionResult> Update(Guid id, CreateProgramRequest request, CancellationToken cancellationToken) =>
+        (await Sender.Send(new UpdateProgramCommand(id, request.Name, request.Description, request.GoalType, request.Difficulty, request.DurationWeeks, request.FrequencyPerWeek, Days(request)), cancellationToken)).ToActionResult();
+
     [HttpPost("workouts/{id:guid}/start")]
     [RequiresPermission(PermissionCodes.WorkoutManage)]
     public async Task<IActionResult> Start(Guid id, Guid? dayId, CancellationToken cancellationToken) =>
