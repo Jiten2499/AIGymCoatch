@@ -36,20 +36,37 @@
                 CONSTRAINT CK_GooglePlayPurchaseIntents_PurchaseType CHECK (PurchaseType IN (N'OneTime', N'Subscription')),
                 CONSTRAINT CK_GooglePlayPurchaseIntents_Status CHECK (Status IN (N'Created', N'PendingPayment', N'Consumed', N'Expired', N'Cancelled'))
             );
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
 
             CREATE INDEX IX_GooglePlayPurchaseIntents_UserId ON app.GooglePlayPurchaseIntents (UserId) WHERE DeletedAt IS NULL;
             CREATE INDEX IX_GooglePlayPurchaseIntents_Status ON app.GooglePlayPurchaseIntents (Status, ExpiresAt) WHERE DeletedAt IS NULL;
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
 
             ALTER TABLE app.GooglePlayPurchases ADD PurchaseIntentId UNIQUEIDENTIFIER NULL;
             ALTER TABLE app.GooglePlayPurchases ADD PurchaseTokenHashVersion INT NOT NULL
                 CONSTRAINT DF_GooglePlayPurchases_PurchaseTokenHashVersion DEFAULT (1);
             ALTER TABLE app.GooglePlayPurchases ADD PurchaseTimestampSource NVARCHAR(32) NULL;
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
 
             ALTER TABLE app.GooglePlayPurchases ADD CONSTRAINT FK_GooglePlayPurchases_PurchaseIntents
                 FOREIGN KEY (PurchaseIntentId) REFERENCES app.GooglePlayPurchaseIntents (Id);
-            CREATE INDEX IX_GooglePlayPurchases_PurchaseIntentId ON app.GooglePlayPurchases (PurchaseIntentId) WHERE DeletedAt IS NULL AND PurchaseIntentId IS NOT NULL;
             ALTER TABLE app.GooglePlayPurchases ADD CONSTRAINT CK_GooglePlayPurchases_PurchaseTimestampSource
                 CHECK (PurchaseTimestampSource IS NULL OR PurchaseTimestampSource IN (N'GoogleCompletionTime', N'Missing', N'GoogleSubscriptionStart'));
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            CREATE INDEX IX_GooglePlayPurchases_PurchaseIntentId ON app.GooglePlayPurchases (PurchaseIntentId) WHERE DeletedAt IS NULL AND PurchaseIntentId IS NOT NULL;
         ]]></sql>
         <rollback>
             <sql splitStatements="false"><![CDATA[

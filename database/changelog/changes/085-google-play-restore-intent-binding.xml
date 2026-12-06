@@ -21,6 +21,10 @@
                 BoundPurchaseTokenHashVersion INT NULL,
                 ExpectedObfuscatedAccountId NVARCHAR(64) NULL,
                 GoogleOrderId NVARCHAR(256) NULL;
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
 
             CREATE INDEX IX_GooglePlayPurchaseIntents_BoundTokenHash
                 ON app.GooglePlayPurchaseIntents (BoundPurchaseTokenHash)
