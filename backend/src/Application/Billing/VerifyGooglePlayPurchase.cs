@@ -221,14 +221,14 @@ public sealed class VerifyGooglePlayPurchaseHandler : IRequestHandler<VerifyGoog
                 : await GooglePlayPurchaseFulfillment.VerifyOneTimeAsync(purchase, intent, plan, plaintextToken, _google, _purchases, _licenses, _clock, pendingExtension, cancellationToken).ConfigureAwait(false);
             if (verified.IsFailure)
             {
-                await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await SaveIgnoringLostRaceAsync(cancellationToken).ConfigureAwait(false);
                 return Result.Failure<VerifyGooglePlayPurchaseResponse>(verified.Error);
             }
         }
         catch (GooglePlayBillingException exception)
         {
             purchase.MarkFailed(_clock.UtcNow);
-            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await SaveIgnoringLostRaceAsync(cancellationToken).ConfigureAwait(false);
             return Result.Failure<VerifyGooglePlayPurchaseResponse>(
                 exception.Unavailable ? GooglePlayBillingErrors.GoogleUnavailable : new Error("billing.google_rejected", exception.Message));
         }
@@ -237,7 +237,29 @@ public sealed class VerifyGooglePlayPurchaseHandler : IRequestHandler<VerifyGoog
             AuditLog.Create(Guid.NewGuid(), tenantId, userId, "GooglePlayPurchaseVerified", "GooglePlayPurchase", purchase.Id, null, plan.Code, _client.IpAddress, _client.UserAgent, _clock.UtcNow),
             cancellationToken).ConfigureAwait(false);
         _cache.ScheduleFeatures(tenantId);
-        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            // Duplicate purchase callbacks often race on Subscription/Intent rowversions after the first
+            // request already assigned the plan. Treat a fulfilled purchase as success.
+            var raced = await ResolveFulfilledPurchaseAsync(userId, hashCandidates.Select(item => item.Hash), plan, cancellationToken).ConfigureAwait(false);
+            if (raced is not null)
+            {
+                if (_options.AcknowledgementEnabled
+                    && raced.AcknowledgementState is GooglePlayAcknowledgementState.Pending or GooglePlayAcknowledgementState.Failed)
+                {
+                    _acknowledgements.Enqueue(raced.Id, tenantId);
+                }
+
+                return Result.Success(GooglePlayPurchaseFulfillment.ToResponse(raced, plan.Code, _clock.UtcNow));
+            }
+
+            throw;
+        }
 
         if (_options.AcknowledgementEnabled
             && purchase.AcknowledgementState == GooglePlayAcknowledgementState.Pending)
@@ -246,6 +268,39 @@ public sealed class VerifyGooglePlayPurchaseHandler : IRequestHandler<VerifyGoog
         }
 
         return Result.Success(GooglePlayPurchaseFulfillment.ToResponse(purchase, plan.Code, _clock.UtcNow));
+    }
+
+    private async Task SaveIgnoringLostRaceAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            _logger.LogInformation("Ignored concurrency conflict while persisting a non-success Google Play verify outcome");
+        }
+    }
+
+    private async Task<GooglePlayPurchase?> ResolveFulfilledPurchaseAsync(
+        Guid userId,
+        IEnumerable<string> tokenHashes,
+        PlanDefinition plan,
+        CancellationToken cancellationToken)
+    {
+        var latest = await _purchases.GetByAnyTokenHashAsync(tokenHashes, cancellationToken).ConfigureAwait(false);
+        if (latest is not null && latest.UserId == userId && IsAlreadyFulfilled(latest.VerificationState))
+        {
+            return latest;
+        }
+
+        var subscription = await _licenses.GetActiveUserSubscriptionAsync(userId, cancellationToken).ConfigureAwait(false);
+        if (subscription is not null && subscription.PlanId == plan.Id && latest is not null && latest.UserId == userId)
+        {
+            return latest;
+        }
+
+        return null;
     }
 
     private static bool IsAlreadyFulfilled(GooglePlayVerificationState state) =>

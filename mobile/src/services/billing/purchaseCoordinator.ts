@@ -518,7 +518,7 @@ async function applyVerifyFailure(
   workflow: CheckoutWorkflow,
   productId: string,
   error: unknown,
-): Promise<'pending' | 'rejected' | 'network' | 'error'> {
+): Promise<'success' | 'pending' | 'rejected' | 'network' | 'error'> {
   const apiError = toApiError(error);
   const code = apiError.problem?.code ?? null;
 
@@ -568,6 +568,37 @@ async function applyVerifyFailure(
       message: 'Could not reach GrowFit to verify the purchase. Tap Restore purchases when you are back online.',
     });
     return 'network';
+  }
+
+  // Duplicate Google callbacks can race on the server after entitlement is already assigned.
+  if (apiError.status === 409) {
+    try {
+      onEntitlementChanged?.();
+    } catch {
+      // ignore refresh errors; still treat as soft success below
+    }
+    if (workflow.purchaseIntentId !== 'restore') {
+      await updateCheckoutWorkflow(workflow.purchaseIntentId, {
+        status: 'completed',
+        lastErrorCode: null,
+        lastMessage: 'Purchase already applied.',
+      });
+    }
+    lastVerify = {
+      purchaseIntentId: workflow.purchaseIntentId === 'restore' ? null : workflow.purchaseIntentId,
+      productId,
+      verificationState: 'Verified',
+      entitlementActive: true,
+      outcome: 'success',
+      observedAt: new Date().toISOString(),
+    };
+    setState({
+      phase: 'success',
+      activeWorkflow: null,
+      message: 'Purchase complete. Your plan is active.',
+    });
+    emit();
+    return 'success';
   }
 
   if (workflow.purchaseIntentId !== 'restore') {

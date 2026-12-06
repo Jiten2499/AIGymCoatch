@@ -1,6 +1,7 @@
 using LifeFitAI.Application.Identity;
 using LifeFitAI.Application.Platform;
 using LifeFitAI.Domain.Identity;
+using LifeFitAI.SharedKernel.Abstractions;
 using Microsoft.EntityFrameworkCore;
 
 namespace LifeFitAI.Infrastructure.Persistence;
@@ -28,6 +29,17 @@ public sealed class UnitOfWork : IUnitOfWork
             }
 
             return count;
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            if (_transactionDepth == 0)
+            {
+                _permissions.Discard();
+            }
+
+            throw new ConcurrencyConflictException(
+                "The record was changed by another request. Reload and try again.",
+                exception);
         }
         catch
         {

@@ -1,5 +1,6 @@
 using FluentValidation;
 using LifeFitAI.Application.Common.Exceptions;
+using LifeFitAI.SharedKernel.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -51,7 +52,7 @@ public sealed class GlobalExceptionMiddleware
 
     private ProblemDetails CreateProblem(HttpContext context, Exception exception)
     {
-        if (exception is DbUpdateConcurrencyException)
+        if (exception is DbUpdateConcurrencyException or ConcurrencyConflictException)
         {
             _logger.LogWarning("Concurrency conflict {ExceptionType}", exception.GetType().Name);
             return CreateProblemDetails(context, StatusCodes.Status409Conflict, "Conflict", "The record was changed by another request. Reload and try again.");
