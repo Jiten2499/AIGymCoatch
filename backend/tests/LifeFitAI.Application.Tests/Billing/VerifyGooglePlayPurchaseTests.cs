@@ -133,6 +133,44 @@ public sealed class VerifyGooglePlayPurchaseTests
     }
 
     [Fact]
+    public async Task FailedPurchase_RetriesAndAssignsEntitlement()
+    {
+        await using var db = CreateDb();
+        SeedPlatform(db);
+        var plan = SeedOneTimePlan(db, "growfit_pro", 10, false);
+        var intent = await CreateIntentAsync(db, plan);
+        var hash = _tokens.Hash("token-retry");
+        var failed = GooglePlayPurchase.Create(
+            Guid.NewGuid(),
+            _userId,
+            plan.Id,
+            intent.Id,
+            "growfit_pro",
+            _tokens.Protect("token-retry"),
+            hash.Hash,
+            hash.Version,
+            GooglePlayPurchaseType.OneTime,
+            null,
+            false,
+            _now.AddMinutes(-5));
+        failed.MarkFailed(_now.AddMinutes(-4));
+        db.GooglePlayPurchases.Add(failed);
+        await db.SaveChangesAsync();
+
+        var google = Substitute.For<IGooglePlayBillingClient>();
+        google.GetProductPurchaseAsync("growfit_pro", "token-retry", Arg.Any<CancellationToken>())
+            .Returns(OneTime("PURCHASED", "growfit_pro", _now.AddHours(-1)));
+
+        var result = await VerifyHandler(db, google)
+            .Handle(new VerifyGooglePlayPurchaseCommand(intent.Id, "growfit_pro", "token-retry"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.EntitlementActive.Should().BeTrue();
+        (await db.GooglePlayPurchases.SingleAsync()).VerificationState.Should().Be(GooglePlayVerificationState.AcknowledgementPending);
+        (await db.Subscriptions.CountAsync(item => item.UserId == _userId && item.Status == SubscriptionStatus.Active)).Should().Be(1);
+    }
+
+    [Fact]
     public async Task IntentBelongingToAnotherMember_IsRejected()
     {
         await using var db = CreateDb();

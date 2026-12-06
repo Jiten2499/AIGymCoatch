@@ -135,6 +135,12 @@ public interface IGooglePlayPurchaseStore
 
     Task AddPurchaseAsync(GooglePlayPurchase purchase, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Inserts the purchase row immediately. If the token hash is already claimed, returns the existing row
+    /// (and does not keep the candidate tracked) so concurrent verify/restore calls stay idempotent.
+    /// </summary>
+    Task<GooglePlayPurchase> EnsurePurchaseRowAsync(GooglePlayPurchase purchase, CancellationToken cancellationToken);
+
     Task AddTransactionAsync(GooglePlayTransaction transaction, CancellationToken cancellationToken);
 
     Task<bool> TransactionExistsAsync(Guid purchaseId, string? googleOrderId, CancellationToken cancellationToken);

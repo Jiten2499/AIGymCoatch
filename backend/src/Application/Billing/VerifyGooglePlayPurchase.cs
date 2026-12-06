@@ -101,7 +101,9 @@ public sealed class VerifyGooglePlayPurchaseHandler : IRequestHandler<VerifyGoog
             return Result.Failure<VerifyGooglePlayPurchaseResponse>(GooglePlayBillingErrors.TokenClaimed);
         }
 
-        if (existing is not null && existing.VerificationState != GooglePlayVerificationState.Pending)
+        // Only short-circuit when Google already fulfilled this token. Failed/Pending must retry
+        // (earlier auth/config failures leave Failed rows that still need entitlement assignment).
+        if (existing is not null && IsAlreadyFulfilled(existing.VerificationState))
         {
             var existingPlan = await _licenses.GetPlanAsync(existing.PlanId, cancellationToken).ConfigureAwait(false);
             if (_options.AcknowledgementEnabled
@@ -113,6 +115,15 @@ public sealed class VerifyGooglePlayPurchaseHandler : IRequestHandler<VerifyGoog
             }
 
             return Result.Success(GooglePlayPurchaseFulfillment.ToResponse(existing, existingPlan?.Code ?? string.Empty, _clock.UtcNow));
+        }
+
+        if (existing is not null
+            && existing.VerificationState is GooglePlayVerificationState.Cancelled
+                or GooglePlayVerificationState.Expired
+                or GooglePlayVerificationState.Revoked)
+        {
+            var closedPlan = await _licenses.GetPlanAsync(existing.PlanId, cancellationToken).ConfigureAwait(false);
+            return Result.Success(GooglePlayPurchaseFulfillment.ToResponse(existing, closedPlan?.Code ?? string.Empty, _clock.UtcNow));
         }
 
         var intent = await _purchases.GetIntentAsync(request.PurchaseIntentId, cancellationToken).ConfigureAwait(false);
@@ -128,6 +139,20 @@ public sealed class VerifyGooglePlayPurchaseHandler : IRequestHandler<VerifyGoog
 
         if (intent.ClaimedPurchaseId is not null || intent.Status == GooglePlayPurchaseIntentStatus.Consumed)
         {
+            // Concurrent verify may have finished; return the fulfilled purchase when present.
+            if (existing is not null && IsAlreadyFulfilled(existing.VerificationState))
+            {
+                var fulfilledPlan = await _licenses.GetPlanAsync(existing.PlanId, cancellationToken).ConfigureAwait(false);
+                return Result.Success(GooglePlayPurchaseFulfillment.ToResponse(existing, fulfilledPlan?.Code ?? string.Empty, _clock.UtcNow));
+            }
+
+            var claimed = await _purchases.GetByIdAsync(intent.ClaimedPurchaseId ?? Guid.Empty, cancellationToken).ConfigureAwait(false);
+            if (claimed is not null && claimed.UserId == userId && IsAlreadyFulfilled(claimed.VerificationState))
+            {
+                var claimedPlan = await _licenses.GetPlanAsync(claimed.PlanId, cancellationToken).ConfigureAwait(false);
+                return Result.Success(GooglePlayPurchaseFulfillment.ToResponse(claimed, claimedPlan?.Code ?? string.Empty, _clock.UtcNow));
+            }
+
             return Result.Failure<VerifyGooglePlayPurchaseResponse>(GooglePlayBillingErrors.IntentClaimed);
         }
 
@@ -169,7 +194,7 @@ public sealed class VerifyGooglePlayPurchaseHandler : IRequestHandler<VerifyGoog
         }
         else
         {
-            purchase = GooglePlayPurchase.Create(
+            var candidate = GooglePlayPurchase.Create(
                 Guid.NewGuid(),
                 userId,
                 plan.Id,
@@ -182,7 +207,11 @@ public sealed class VerifyGooglePlayPurchaseHandler : IRequestHandler<VerifyGoog
                 plan.GooglePlayBasePlanId,
                 plan.IsConsumable,
                 _clock.UtcNow);
-            await _purchases.AddPurchaseAsync(purchase, cancellationToken).ConfigureAwait(false);
+            purchase = await _purchases.EnsurePurchaseRowAsync(candidate, cancellationToken).ConfigureAwait(false);
+            if (IsAlreadyFulfilled(purchase.VerificationState))
+            {
+                return Result.Success(GooglePlayPurchaseFulfillment.ToResponse(purchase, plan.Code, _clock.UtcNow));
+            }
         }
 
         try
@@ -218,4 +247,10 @@ public sealed class VerifyGooglePlayPurchaseHandler : IRequestHandler<VerifyGoog
 
         return Result.Success(GooglePlayPurchaseFulfillment.ToResponse(purchase, plan.Code, _clock.UtcNow));
     }
+
+    private static bool IsAlreadyFulfilled(GooglePlayVerificationState state) =>
+        state is GooglePlayVerificationState.Verified
+            or GooglePlayVerificationState.AcknowledgementPending
+            or GooglePlayVerificationState.Acknowledged
+            or GooglePlayVerificationState.Consumed;
 }

@@ -34,8 +34,52 @@ public sealed class GooglePlayPurchaseStore : IGooglePlayPurchaseStore
     public async Task AddPurchaseAsync(GooglePlayPurchase purchase, CancellationToken cancellationToken) =>
         await _db.GooglePlayPurchases.AddAsync(purchase, cancellationToken).ConfigureAwait(false);
 
+    public async Task<GooglePlayPurchase> EnsurePurchaseRowAsync(GooglePlayPurchase purchase, CancellationToken cancellationToken)
+    {
+        var existing = await GetByTokenHashAsync(purchase.PurchaseTokenHash, cancellationToken).ConfigureAwait(false);
+        if (existing is not null)
+        {
+            return existing;
+        }
+
+        await _db.GooglePlayPurchases.AddAsync(purchase, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return purchase;
+        }
+        catch (DbUpdateException exception) when (IsUniqueConflict(exception))
+        {
+            _db.Entry(purchase).State = EntityState.Detached;
+            existing = await GetByTokenHashAsync(purchase.PurchaseTokenHash, cancellationToken).ConfigureAwait(false);
+            if (existing is not null)
+            {
+                return existing;
+            }
+
+            throw;
+        }
+    }
+
     public async Task AddTransactionAsync(GooglePlayTransaction transaction, CancellationToken cancellationToken) =>
         await _db.GooglePlayTransactions.AddAsync(transaction, cancellationToken).ConfigureAwait(false);
+
+    private static bool IsUniqueConflict(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            var message = current.Message;
+            if (message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase)
+                || message.Contains("duplicate key", StringComparison.OrdinalIgnoreCase)
+                || message.Contains("2627", StringComparison.Ordinal)
+                || message.Contains("2601", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public Task<bool> TransactionExistsAsync(Guid purchaseId, string? googleOrderId, CancellationToken cancellationToken)
     {
