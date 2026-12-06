@@ -241,3 +241,21 @@ databaseChangeLog:
   - include:
       file: changes/079-growfit-plan-catalogue.xml
       relativeToChangelogFile: true
+  - include:
+      file: changes/080-publish-personal-free-growfit.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/081-personal-plan-list-price.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/082-google-play-purchases.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/083-google-play-security-hardening.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/084-google-play-purchase-intents.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/085-google-play-restore-intent-binding.xml
+      relativeToChangelogFile: true

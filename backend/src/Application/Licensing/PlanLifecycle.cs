@@ -23,7 +23,10 @@ public sealed record UpdatePlanCommand(
     string PurchaseType = "Free",
     string? GooglePlayProductId = null,
     string? GooglePlayBasePlanId = null,
-    int? ValidityDays = null) : IRequest<Result>;
+    int? ValidityDays = null,
+    decimal? Price = null,
+    string? Currency = null,
+    bool IsConsumable = false) : IRequest<Result>;
 
 public sealed record ActivatePlanCommand(Guid PlanId) : IRequest<Result>;
 
@@ -64,7 +67,7 @@ public sealed class PlanLifecycleHandler :
         ChangePlanAsync(request.PlanId, "PlanUpdated", plan =>
         {
             plan.Update(request.Name, request.Description, request.AppliesTo, request.SortOrder, request.BaseCapacity);
-            plan.ConfigureCatalogue(request.ShowInGrowFit, request.DisplayName, request.ShortDescription, request.BadgeText, request.HighlightRecommended, request.PurchaseType, request.GooglePlayProductId, request.GooglePlayBasePlanId, request.ValidityDays);
+            plan.ConfigureCatalogue(request.ShowInGrowFit, request.DisplayName, request.ShortDescription, request.BadgeText, request.HighlightRecommended, request.PurchaseType, request.GooglePlayProductId, request.GooglePlayBasePlanId, request.ValidityDays, request.Price, request.Currency, request.IsConsumable);
             return true;
         }, cancellationToken);
 

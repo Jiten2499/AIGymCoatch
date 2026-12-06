@@ -22,18 +22,31 @@ describe('MoreScreen', () => {
     useWorkspaceStore.setState({ workspaces: [{ id: 'tenant-a', name: 'Ada Personal', type: 'Personal', status: 'Active', roles: ['PersonalOwner'] }] });
   });
 
-  it('opens coach, challenges, and settings for a personal workspace', async () => {
+  it('opens coach, challenges, settings, and premium subscription for a personal workspace', async () => {
     const view = await renderWithProviders(<MoreScreen />);
     fireEvent.press(view.getByRole('button', { name: 'AI coach' }));
     fireEvent.press(view.getByRole('button', { name: 'Challenges' }));
     fireEvent.press(view.getByRole('button', { name: 'Settings' }));
+    fireEvent.press(view.getByRole('button', { name: 'Premium subscription' }));
     expect(mockNavigate).toHaveBeenNthCalledWith(1, 'AiCoach');
     expect(mockNavigate).toHaveBeenNthCalledWith(2, 'Challenges');
     expect(mockNavigate).toHaveBeenNthCalledWith(3, 'Settings');
+    expect(mockNavigate).toHaveBeenNthCalledWith(4, 'PersonalPlans');
     expect(view.queryByRole('button', { name: 'Notifications' })).toBeNull();
     expect(view.queryByRole('button', { name: 'Communications' })).toBeNull();
     expect(view.queryByRole('button', { name: 'Circulars' })).toBeNull();
     expect(view.queryByRole('button', { name: 'Business' })).toBeNull();
     expect(view.queryByRole('button', { name: 'Licenses' })).toBeNull();
+  });
+
+  it('hides premium subscription on a gym workspace', async () => {
+    useSessionStore.setState({
+      currentTenant: { id: 'gym-1', name: 'North Gym', type: 'Gym', status: 'Active' },
+    });
+    useWorkspaceStore.setState({
+      workspaces: [{ id: 'gym-1', name: 'North Gym', type: 'Gym', status: 'Active', roles: ['Owner'] }],
+    });
+    const view = await renderWithProviders(<MoreScreen />);
+    expect(view.queryByRole('button', { name: 'Premium subscription' })).toBeNull();
   });
 });

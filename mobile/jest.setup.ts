@@ -31,3 +31,20 @@ jest.mock('expo-secure-store', () => ({
 jest.mock('expo-localization', () => ({
   getLocales: () => [{ languageCode: 'en' }],
 }));
+
+jest.mock('expo-iap', () => ({
+  ErrorCode: { UserCancelled: 'user-cancelled' },
+  initConnection: jest.fn(async () => true),
+  endConnection: jest.fn(async () => undefined),
+  fetchProducts: jest.fn(async () => []),
+  getAvailablePurchases: jest.fn(async () => []),
+  requestPurchase: jest.fn(async () => []),
+  restorePurchases: jest.fn(async () => undefined),
+  finishTransaction: jest.fn(async () => undefined),
+  deepLinkToSubscriptions: jest.fn(async () => undefined),
+  purchaseUpdatedListener: jest.fn(() => ({ remove: jest.fn() })),
+  purchaseErrorListener: jest.fn(() => ({ remove: jest.fn() })),
+  isUserCancelledError: jest.fn(() => false),
+  isRecoverableError: jest.fn(() => false),
+  getUserFriendlyErrorMessage: jest.fn(() => 'Billing error'),
+}));

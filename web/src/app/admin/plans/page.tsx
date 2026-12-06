@@ -121,7 +121,7 @@ export default function PlansPage() {
       ) : null}
       {preview ? (
         <ConfirmDialog
-          body={`${preview.displayName || preview.name}. ${preview.shortDescription || preview.description || "No description."} ${preview.purchaseType ?? "Free"}. ${preview.highlightRecommended ? "Recommended." : ""}`}
+          body={`${preview.displayName || preview.name}. ${preview.shortDescription || preview.description || "No description."} ${preview.purchaseType ?? "Free"}${preview.price != null && preview.currency ? ` · ${preview.currency} ${preview.price}` : ""}. ${preview.highlightRecommended ? "Most popular." : ""}`}
           confirmLabel="Close"
           onCancel={() => setPreview(null)}
           onConfirm={() => setPreview(null)}
@@ -191,15 +191,17 @@ async function savePlan(current: Plan | null, values: PlanFormValues) {
     appliesTo: values.appliesTo,
     sortOrder: values.sortOrder,
     baseCapacity: values.appliesTo === "Personal" ? 0 : values.baseCapacity,
-    showInGrowFit: values.appliesTo === "Personal" && values.showInGrowFit,
+    showInGrowFit: values.appliesTo === "Personal" && values.showInGrowFit === true,
     displayName: values.displayName || null,
     shortDescription: values.shortDescription || null,
     badgeText: values.badgeText || null,
-    highlightRecommended: values.highlightRecommended,
+    highlightRecommended: values.highlightRecommended === true,
     purchaseType: values.appliesTo === "Personal" ? values.purchaseType : "Free",
     googlePlayProductId: values.googlePlayProductId || null,
     googlePlayBasePlanId: values.googlePlayBasePlanId || null,
     validityDays: values.validityDays,
+    price: values.appliesTo === "Personal" && values.purchaseType !== "Free" ? values.price : null,
+    currency: values.appliesTo === "Personal" && values.purchaseType !== "Free" && values.price != null ? values.currency.trim().toUpperCase() || null : null,
   };
   const saved = current
     ? await api<Plan>(`/platform/plans/${current.id}`, { method: "PUT", body: JSON.stringify(body) }).then(() => current)

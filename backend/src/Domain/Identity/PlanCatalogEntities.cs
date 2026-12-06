@@ -40,6 +40,12 @@ public sealed class PlanDefinition : BaseEntity
 
     public int? ValidityDays { get; private set; }
 
+    public decimal? Price { get; private set; }
+
+    public string? Currency { get; private set; }
+
+    public bool IsConsumable { get; private set; }
+
     public static PlanDefinition Create(Guid id, string code, string name, string? description, string appliesTo, int sortOrder, int baseCapacity)
     {
         return new PlanDefinition
@@ -64,7 +70,7 @@ public sealed class PlanDefinition : BaseEntity
         BaseCapacity = baseCapacity;
     }
 
-    public void ConfigureCatalogue(bool showInGrowFit, string? displayName, string? shortDescription, string? badgeText, bool highlightRecommended, string purchaseType, string? googlePlayProductId, string? googlePlayBasePlanId, int? validityDays)
+    public void ConfigureCatalogue(bool showInGrowFit, string? displayName, string? shortDescription, string? badgeText, bool highlightRecommended, string purchaseType, string? googlePlayProductId, string? googlePlayBasePlanId, int? validityDays, decimal? price = null, string? currency = null, bool isConsumable = false)
     {
         var personal = string.Equals(AppliesTo, "Personal", StringComparison.Ordinal);
         ShowInGrowFit = personal && showInGrowFit;
@@ -76,6 +82,17 @@ public sealed class PlanDefinition : BaseEntity
         GooglePlayProductId = PurchaseType == "Free" || string.IsNullOrWhiteSpace(googlePlayProductId) ? null : googlePlayProductId.Trim();
         GooglePlayBasePlanId = PurchaseType == "Subscription" && !string.IsNullOrWhiteSpace(googlePlayBasePlanId) ? googlePlayBasePlanId.Trim() : null;
         ValidityDays = personal && validityDays is > 0 ? validityDays : null;
+        IsConsumable = personal && PurchaseType == "OneTime" && isConsumable;
+        if (personal && PurchaseType != "Free" && price is >= 0 && !string.IsNullOrWhiteSpace(currency) && currency.Trim().Length == 3)
+        {
+            Price = price;
+            Currency = currency.Trim().ToUpperInvariant();
+        }
+        else
+        {
+            Price = null;
+            Currency = null;
+        }
     }
 
     public bool Activate()

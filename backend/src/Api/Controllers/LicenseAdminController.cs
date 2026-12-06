@@ -1,4 +1,5 @@
 using LifeFitAI.Api.Endpoints;
+using LifeFitAI.Application.Billing;
 using LifeFitAI.Application.Licensing;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -36,17 +37,29 @@ public sealed class LicenseAdminController : ApiControllerBase
     public async Task<IActionResult> SelectPersonalPlan(Guid id, CancellationToken cancellationToken) =>
         (await Sender.Send(new SelectPersonalPlanCommand(id), cancellationToken)).ToActionResult();
 
+    [HttpPost("mobile/billing/google-play/intent")]
+    public async Task<IActionResult> CreateGooglePlayPurchaseIntent([FromBody] CreateGooglePlayPurchaseIntentBody body, CancellationToken cancellationToken) =>
+        (await Sender.Send(new CreateGooglePlayPurchaseIntentCommand(body.PlanId), cancellationToken)).ToActionResult();
+
+    [HttpPost("mobile/billing/google-play/verify")]
+    public async Task<IActionResult> VerifyGooglePlayPurchase([FromBody] VerifyGooglePlayPurchaseBody body, CancellationToken cancellationToken) =>
+        (await Sender.Send(new VerifyGooglePlayPurchaseCommand(body.PurchaseIntentId, body.ProductId, body.PurchaseToken), cancellationToken)).ToActionResult();
+
+    [HttpPost("mobile/billing/google-play/restore")]
+    public async Task<IActionResult> RestoreGooglePlayPurchase([FromBody] RestoreGooglePlayPurchaseBody body, CancellationToken cancellationToken) =>
+        (await Sender.Send(new RestoreGooglePlayPurchaseCommand(body.ProductId, body.PurchaseToken), cancellationToken)).ToActionResult();
+
     [HttpGet("platform/plans")]
     public async Task<IActionResult> Plans(CancellationToken cancellationToken) =>
         (await Sender.Send(new ListPlansQuery(), cancellationToken)).ToActionResult();
 
     [HttpPost("platform/plans")]
     public async Task<IActionResult> CreatePlan([FromBody] CreatePlanBody body, CancellationToken cancellationToken) =>
-        (await Sender.Send(new CreatePlanCommand(body.Code, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.ActivateNow ?? true), cancellationToken)).ToActionResult();
+        (await Sender.Send(new CreatePlanCommand(body.Code, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.ActivateNow, body.Price, body.Currency, body.IsConsumable), cancellationToken)).ToActionResult();
 
     [HttpPut("platform/plans/{id:guid}")]
     public async Task<IActionResult> UpdatePlan(Guid id, [FromBody] UpdatePlanBody body, CancellationToken cancellationToken) =>
-        (await Sender.Send(new UpdatePlanCommand(id, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays), cancellationToken)).ToActionResult();
+        (await Sender.Send(new UpdatePlanCommand(id, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.Price, body.Currency, body.IsConsumable), cancellationToken)).ToActionResult();
 
     [HttpPost("platform/plans/{id:guid}/activate")]
     public async Task<IActionResult> ActivatePlan(Guid id, CancellationToken cancellationToken) =>
@@ -125,10 +138,68 @@ public sealed record AssignLicenseBody(Guid UserId);
 
 public sealed record AssignPlanBody(Guid PlanId);
 
-public sealed record CreatePlanBody(string Code, string Name, string? Description, string AppliesTo, int SortOrder, int BaseCapacity, bool ShowInGrowFit = false, string? DisplayName = null, string? ShortDescription = null, string? BadgeText = null, bool HighlightRecommended = false, string? PurchaseType = "Free", string? GooglePlayProductId = null, string? GooglePlayBasePlanId = null, int? ValidityDays = null, bool? ActivateNow = true);
+public sealed class CreatePlanBody
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string AppliesTo { get; set; } = "Personal";
+    public int SortOrder { get; set; }
+    public int BaseCapacity { get; set; }
+    public bool ShowInGrowFit { get; set; }
+    public string? DisplayName { get; set; }
+    public string? ShortDescription { get; set; }
+    public string? BadgeText { get; set; }
+    public bool HighlightRecommended { get; set; }
+    public string? PurchaseType { get; set; } = "Free";
+    public string? GooglePlayProductId { get; set; }
+    public string? GooglePlayBasePlanId { get; set; }
+    public int? ValidityDays { get; set; }
+    public bool ActivateNow { get; set; } = true;
+    public decimal? Price { get; set; }
+    public string? Currency { get; set; }
+    public bool IsConsumable { get; set; }
+}
 
-public sealed record UpdatePlanBody(string Name, string? Description, string AppliesTo, int SortOrder, int BaseCapacity, bool ShowInGrowFit = false, string? DisplayName = null, string? ShortDescription = null, string? BadgeText = null, bool HighlightRecommended = false, string? PurchaseType = "Free", string? GooglePlayProductId = null, string? GooglePlayBasePlanId = null, int? ValidityDays = null);
+public sealed class UpdatePlanBody
+{
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string AppliesTo { get; set; } = "Personal";
+    public int SortOrder { get; set; }
+    public int BaseCapacity { get; set; }
+    public bool ShowInGrowFit { get; set; }
+    public string? DisplayName { get; set; }
+    public string? ShortDescription { get; set; }
+    public string? BadgeText { get; set; }
+    public bool HighlightRecommended { get; set; }
+    public string? PurchaseType { get; set; } = "Free";
+    public string? GooglePlayProductId { get; set; }
+    public string? GooglePlayBasePlanId { get; set; }
+    public int? ValidityDays { get; set; }
+    public decimal? Price { get; set; }
+    public string? Currency { get; set; }
+    public bool IsConsumable { get; set; }
+}
 
 public sealed record PlanFeatureBody(string FeatureCode, bool Enabled);
 
 public sealed record ExtendLicenseBody(DateTime? ExpiresAt);
+
+public sealed class CreateGooglePlayPurchaseIntentBody
+{
+    public Guid PlanId { get; set; }
+}
+
+public sealed class VerifyGooglePlayPurchaseBody
+{
+    public Guid PurchaseIntentId { get; set; }
+    public string ProductId { get; set; } = string.Empty;
+    public string PurchaseToken { get; set; } = string.Empty;
+}
+
+public sealed class RestoreGooglePlayPurchaseBody
+{
+    public string ProductId { get; set; } = string.Empty;
+    public string PurchaseToken { get; set; } = string.Empty;
+}

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0101" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists schemaName="app" tableName="Plans" columnName="Price"/></not>
+        </preConditions>
+        <comment>Ticket: LF-0101. Store an admin-managed list price and currency on personal GrowFit plans for catalogue display. Google Play remains the billing source for paid activation. Index review: no new indexes; price is display metadata on a short catalogue subset. Performance note: one-row reads already used by GrowFit listing.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            ALTER TABLE app.Plans ADD
+                Price DECIMAL(18,2) NULL,
+                Currency NVARCHAR(3) NULL;
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            ALTER TABLE app.Plans ADD CONSTRAINT CK_Plans_Price CHECK (Price IS NULL OR Price >= 0);
+            ALTER TABLE app.Plans ADD CONSTRAINT CK_Plans_Currency CHECK (
+                (Price IS NULL AND Currency IS NULL)
+                OR (Price IS NOT NULL AND Currency IS NOT NULL AND LEN(Currency) = 3)
+            );
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                ALTER TABLE app.Plans DROP CONSTRAINT IF EXISTS CK_Plans_Currency;
+                ALTER TABLE app.Plans DROP CONSTRAINT IF EXISTS CK_Plans_Price;
+            ]]></sql>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                ALTER TABLE app.Plans DROP COLUMN IF EXISTS Currency, Price;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

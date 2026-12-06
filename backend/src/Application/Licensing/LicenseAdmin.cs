@@ -32,7 +32,10 @@ public sealed record PlanResponse(
     string? ShortDescription = null,
     string? GooglePlayProductId = null,
     string? GooglePlayBasePlanId = null,
-    int? ValidityDays = null);
+    int? ValidityDays = null,
+    decimal? Price = null,
+    string? Currency = null,
+    bool IsConsumable = false);
 
 public sealed record ExpiringLicenseResponse(Guid LicenseId, Guid TenantId, string PlanCode, DateTime? ExpiresAt);
 
@@ -120,7 +123,10 @@ public sealed record CreatePlanCommand(
     string? GooglePlayProductId = null,
     string? GooglePlayBasePlanId = null,
     int? ValidityDays = null,
-    bool ActivateNow = true) : IRequest<Result<PlanResponse>>;
+    bool ActivateNow = true,
+    decimal? Price = null,
+    string? Currency = null,
+    bool IsConsumable = false) : IRequest<Result<PlanResponse>>;
 
 public sealed class CreatePlanCommandValidator : AbstractValidator<CreatePlanCommand>
 {
@@ -134,6 +140,11 @@ public sealed class CreatePlanCommandValidator : AbstractValidator<CreatePlanCom
         RuleFor(command => command.ValidityDays).GreaterThan(0).When(command => command.ValidityDays is not null);
         RuleFor(command => command.GooglePlayProductId).NotEmpty().When(command => (command.PurchaseType is "OneTime" or "Subscription") && command.AppliesTo == "Personal");
         RuleFor(command => command.GooglePlayBasePlanId).NotEmpty().When(command => command.PurchaseType == "Subscription" && command.AppliesTo == "Personal");
+        RuleFor(command => command.Price).GreaterThanOrEqualTo(0).When(command => command.Price is not null);
+        RuleFor(command => command.Currency).NotEmpty().Length(3)
+            .When(command => command.Price is not null
+                && command.AppliesTo == "Personal"
+                && (command.PurchaseType is "OneTime" or "Subscription"));
     }
 }
 
@@ -205,7 +216,7 @@ public sealed class LicenseAdminHandler :
         }
 
         var plan = PlanDefinition.Create(Guid.NewGuid(), request.Code, request.Name, request.Description, request.AppliesTo, request.SortOrder, request.BaseCapacity);
-        plan.ConfigureCatalogue(request.ShowInGrowFit, request.DisplayName, request.ShortDescription, request.BadgeText, request.HighlightRecommended, request.PurchaseType, request.GooglePlayProductId, request.GooglePlayBasePlanId, request.ValidityDays);
+        plan.ConfigureCatalogue(request.ShowInGrowFit, request.DisplayName, request.ShortDescription, request.BadgeText, request.HighlightRecommended, request.PurchaseType, request.GooglePlayProductId, request.GooglePlayBasePlanId, request.ValidityDays, request.Price, request.Currency, request.IsConsumable);
         if (request.ActivateNow)
         {
             plan.Activate();
@@ -213,7 +224,7 @@ public sealed class LicenseAdminHandler :
         await _store.AddPlanAsync(plan, cancellationToken).ConfigureAwait(false);
         await AuditAsync(null, "PlanCreated", "Plan", plan.Id, plan.Code, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Result.Success(new PlanResponse(plan.Id, plan.Code, plan.Name, plan.Status.ToString(), plan.AppliesTo, plan.BaseCapacity, plan.Description, plan.SortOrder, plan.ShowInGrowFit, 0, plan.PurchaseType, plan.HighlightRecommended, plan.BadgeText, plan.DisplayName, plan.ShortDescription, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays));
+        return Result.Success(new PlanResponse(plan.Id, plan.Code, plan.Name, plan.Status.ToString(), plan.AppliesTo, plan.BaseCapacity, plan.Description, plan.SortOrder, plan.ShowInGrowFit, 0, plan.PurchaseType, plan.HighlightRecommended, plan.BadgeText, plan.DisplayName, plan.ShortDescription, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays, plan.Price, plan.Currency, plan.IsConsumable));
     }
 
     public async Task<Result> Handle(SetPlanFeatureCommand request, CancellationToken cancellationToken)

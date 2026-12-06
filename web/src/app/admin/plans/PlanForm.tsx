@@ -22,8 +22,14 @@ const schema = z.object({
   googlePlayProductId: z.string().max(128),
   googlePlayBasePlanId: z.string().max(128),
   validityDays: z.number().int().positive().nullable(),
+  price: z.number().min(0).nullable(),
+  currency: z.string().max(3),
   activateNow: z.boolean(),
   features: z.array(z.string()),
+}).superRefine((values, context) => {
+  if (values.appliesTo === "Personal" && values.purchaseType !== "Free" && values.price != null && values.currency.trim().length !== 3) {
+    context.addIssue({ code: "custom", message: "Use a 3-letter currency code", path: ["currency"] });
+  }
 });
 
 export type PlanFormValues = z.infer<typeof schema>;
@@ -102,18 +108,35 @@ export function PlanForm({
         {personal ? (
           <section className="grid gap-3">
             <h3 className="font-semibold">GrowFit app visibility</h3>
-            <label className="flex min-h-11 items-center gap-3"><input type="checkbox" {...form.register("showInGrowFit")} />Show in GrowFit mobile app</label>
+            <label className="flex min-h-11 items-center gap-3">
+              <input
+                aria-label="Show in GrowFit mobile app"
+                checked={form.watch("showInGrowFit")}
+                onChange={(event) => form.setValue("showInGrowFit", event.target.checked, { shouldDirty: true, shouldValidate: true })}
+                type="checkbox"
+              />
+              Show in GrowFit mobile app
+            </label>
             <p className="text-muted">When enabled, eligible personal users can see this plan after it is Active. Active and published are separate.</p>
             <label className="grid gap-1">Display name<input aria-label="Display name" className="field" {...form.register("displayName")} /></label>
             <label className="grid gap-1">Short description<textarea aria-label="Short description" className="field" {...form.register("shortDescription")} /></label>
-            <label className="grid gap-1">Badge text<input aria-label="Badge text" className="field" {...form.register("badgeText")} /></label>
-            <label className="flex min-h-11 items-center gap-3"><input type="checkbox" {...form.register("highlightRecommended")} />Highlight as recommended</label>
+            <label className="flex min-h-11 items-center gap-3">
+              <input
+                aria-label="Mark as most popular"
+                checked={form.watch("highlightRecommended")}
+                onChange={(event) => form.setValue("highlightRecommended", event.target.checked, { shouldDirty: true, shouldValidate: true })}
+                type="checkbox"
+              />
+              Mark as most popular
+            </label>
+            <p className="text-muted">Shows a Most Popular badge on this plan in GrowFit.</p>
+            <label className="grid gap-1">Badge text<input aria-label="Badge text" className="field" placeholder="Most Popular" {...form.register("badgeText")} /><span className="text-muted">Optional. Defaults to Most Popular when the plan is marked.</span></label>
           </section>
         ) : null}
         {personal ? (
           <section className="grid gap-3">
             <h3 className="font-semibold">Commercial configuration</h3>
-            <p className="text-muted">Google Play is the price source. This form stores the product mapping only.</p>
+            <p className="text-muted">List price is shown in GrowFit. Google Play still verifies paid activation.</p>
             <label className="grid gap-1">Purchase type
               <select aria-label="Purchase type" className="field" {...form.register("purchaseType")}>
                 <option value="Free">Free</option>
@@ -121,12 +144,31 @@ export function PlanForm({
                 <option value="Subscription">Subscription</option>
               </select>
             </label>
-            {purchaseType !== "Free" ? <label className="grid gap-1">Google Play product ID<input aria-label="Google Play product ID" className="field" {...form.register("googlePlayProductId")} /></label> : null}
+            {purchaseType !== "Free" ? (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="grid gap-1">Price<input aria-label="Price" className="field" inputMode="decimal" step="0.01" type="number" {...form.register("price", { setValueAs: (value) => value === "" || Number.isNaN(Number(value)) ? null : Number(value) })} /></label>
+                  <label className="grid gap-1">Currency<input aria-label="Currency" className="field" maxLength={3} placeholder="INR" {...form.register("currency")} /></label>
+                </div>
+                {form.formState.errors.currency ? <p role="alert">{form.formState.errors.currency.message}</p> : null}
+                <label className="grid gap-1">Google Play product ID<input aria-label="Google Play product ID" className="field" {...form.register("googlePlayProductId")} /></label>
+              </>
+            ) : null}
             {purchaseType === "Subscription" ? <label className="grid gap-1">Base plan ID<input aria-label="Base plan ID" className="field" {...form.register("googlePlayBasePlanId")} /></label> : null}
             <label className="grid gap-1">Validity days<input aria-label="Validity days" className="field" type="number" {...form.register("validityDays", { setValueAs: (value) => value === "" || Number.isNaN(Number(value)) ? null : Number(value) })} /></label>
           </section>
         ) : null}
-        {initial ? null : <label className="flex min-h-11 items-center gap-3"><input type="checkbox" {...form.register("activateNow")} />Activate after create</label>}
+        {initial ? null : (
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              aria-label="Activate after create"
+              checked={form.watch("activateNow")}
+              onChange={(event) => form.setValue("activateNow", event.target.checked, { shouldDirty: true, shouldValidate: true })}
+              type="checkbox"
+            />
+            Activate after create
+          </label>
+        )}
         {error ? <p role="alert">{error}</p> : null}
         <div className="mt-auto flex gap-3">
           <button className="min-h-11 rounded-full px-4" onClick={onCancel} type="button">Cancel</button>
@@ -154,7 +196,9 @@ function valuesFrom(plan: Plan | null): PlanFormValues {
     googlePlayProductId: plan?.googlePlayProductId ?? "",
     googlePlayBasePlanId: plan?.googlePlayBasePlanId ?? "",
     validityDays: plan?.validityDays ?? null,
-    activateNow: false,
+    price: plan?.price ?? null,
+    currency: plan?.currency ?? "INR",
+    activateNow: true,
     features: plan?.featureCodes ?? [],
   };
 }

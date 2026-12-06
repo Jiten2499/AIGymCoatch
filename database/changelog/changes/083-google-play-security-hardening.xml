@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0103" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists schemaName="app" tableName="Plans" columnName="IsConsumable"/></not>
+        </preConditions>
+        <comment>Ticket: LF-0103. Per-product Google Play consumable flag on Plans and widen encrypted purchase-token storage. Index review: no new indexes; existing UX_GooglePlayPurchases_PurchaseTokenHash remains the token claim key. Performance note: IsConsumable is plan-row metadata only.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            ALTER TABLE app.Plans ADD IsConsumable BIT NOT NULL
+                CONSTRAINT DF_Plans_IsConsumable DEFAULT (0);
+
+            ALTER TABLE app.GooglePlayPurchases ALTER COLUMN PurchaseToken NVARCHAR(MAX) NOT NULL;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                ALTER TABLE app.GooglePlayPurchases ALTER COLUMN PurchaseToken NVARCHAR(2048) NOT NULL;
+                ALTER TABLE app.Plans DROP CONSTRAINT IF EXISTS DF_Plans_IsConsumable;
+                ALTER TABLE app.Plans DROP COLUMN IF EXISTS IsConsumable;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

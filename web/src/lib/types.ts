@@ -168,6 +168,8 @@ export type Plan = {
   googlePlayProductId?: string | null;
   googlePlayBasePlanId?: string | null;
   validityDays?: number | null;
+  price?: number | null;
+  currency?: string | null;
   featureCodes?: string[];
 };
 

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0100" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <columnExists schemaName="app" tableName="Plans" columnName="ShowInGrowFit"/>
+                <sqlCheck expectedResult="1">
+                    SELECT COUNT(*) FROM app.Plans
+                    WHERE Code = N'PERSONAL_FREE' AND DeletedAt IS NULL AND ShowInGrowFit = 0
+                </sqlCheck>
+            </and>
+        </preConditions>
+        <comment>Ticket: LF-0100. Publish the seeded Personal Free plan to the GrowFit catalogue so personal accounts see at least one selectable plan. Index review: no new indexes; IX_Plans_GrowFitCatalogue already covers Active Personal ShowInGrowFit rows. Performance note: one-row catalogue seed update.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            UPDATE app.Plans
+            SET
+                ShowInGrowFit = 1,
+                DisplayName = N'Personal Free',
+                ShortDescription = N'Core personal fitness features at no cost.',
+                PurchaseType = N'Free',
+                UpdatedAt = SYSUTCDATETIME()
+            WHERE Code = N'PERSONAL_FREE'
+              AND DeletedAt IS NULL
+              AND ShowInGrowFit = 0;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                UPDATE app.Plans
+                SET
+                    ShowInGrowFit = 0,
+                    DisplayName = NULL,
+                    ShortDescription = NULL,
+                    UpdatedAt = SYSUTCDATETIME()
+                WHERE Code = N'PERSONAL_FREE'
+                  AND DeletedAt IS NULL;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

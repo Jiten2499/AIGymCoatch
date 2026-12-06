@@ -71,6 +71,7 @@ import { ProfileScreen } from '../../features/profile/screens/ProfileScreen';
 import { ProgressScreen } from '../../features/progress/screens/ProgressScreen';
 import { SettingsScreen } from '../../features/settings/screens/SettingsScreen';
 import { LicenseScreen } from '../../features/licensing/screens/LicenseScreen';
+import { BillingDiagnosticsScreen } from '../../features/licensing/screens/BillingDiagnosticsScreen';
 import { PersonalPlansScreen } from '../../features/licensing/screens/PersonalPlansScreen';
 import { MoreScreen } from '../../features/shell/MoreScreen';
 import { MeasurementsScreen } from '../../features/progress/screens/MeasurementsScreen';
@@ -250,6 +251,7 @@ function AuthenticatedStack() {
       <AppStack.Screen name="Profile" component={ProfileScreen} options={{ title: t('nav.profile') }} />
       <AppStack.Screen name="Settings" component={SettingsScreen} options={{ title: t('nav.settings') }} />
       <AppStack.Screen name="PersonalPlans" component={PersonalPlansScreen} options={{ title: t('licensing.catalogueTitle') }} />
+      <AppStack.Screen name="BillingDiagnostics" component={BillingDiagnosticsScreen} options={{ title: t('licensing.billingDiagnosticsTitle') }} />
       <AppStack.Screen name="BusinessDashboard" component={BusinessDashboardScreen} options={{ title: t('nav.business') }} />
       <AppStack.Screen name="Members" component={MembersScreen} options={{ title: t('nav.members') }} />
       <AppStack.Screen name="MemberDetail" component={MemberDetailScreen} options={{ title: t('nav.members') }} />

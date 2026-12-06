@@ -38,6 +38,8 @@ export type PersonalPlanCard = {
   googlePlayProductId: string | null;
   googlePlayBasePlanId: string | null;
   validityDays: number | null;
+  price: number | null;
+  currency: string | null;
   current: boolean;
   features: { code: string; name: string; description: string | null }[];
 };

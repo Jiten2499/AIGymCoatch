@@ -31,7 +31,10 @@ public sealed record PlanDetailResponse(
     string PurchaseType = "Free",
     string? GooglePlayProductId = null,
     string? GooglePlayBasePlanId = null,
-    int? ValidityDays = null);
+    int? ValidityDays = null,
+    decimal? Price = null,
+    string? Currency = null,
+    bool IsConsumable = false);
 
 public sealed record TenantLicenseAdminResponse(Guid LicenseId, Guid TenantId, string TenantName, string PlanCode, string Status, DateTime StartsAt, DateTime? ExpiresAt, int BaseCapacity, int ExtraCapacity, int Assigned, int Available, bool Usable, DateTime? RevokedAt);
 

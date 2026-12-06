@@ -28,7 +28,11 @@ public static class ResultHttp
             _ => StatusCodes.Status400BadRequest,
         };
 
-        return Results.Problem(statusCode: status, title: Title(status), detail: error.Description);
+        return Results.Problem(
+            statusCode: status,
+            title: Title(status),
+            detail: error.Description,
+            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
     }
 
     private static string Title(int status) => status switch

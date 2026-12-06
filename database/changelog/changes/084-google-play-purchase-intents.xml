@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0104" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists schemaName="app" tableName="GooglePlayPurchaseIntents"/></not>
+        </preConditions>
+        <comment>Ticket: LF-0104. Server-created Google Play purchase intents, HMAC hash version tracking, and purchase completion timestamp source. Index review: UX_GooglePlayPurchaseIntents_Id is PK; IX_GooglePlayPurchaseIntents_UserId lists member intents; IX_GooglePlayPurchaseIntents_Status supports pending cleanup; IX_GooglePlayPurchases_PurchaseIntentId links fulfilled purchases. Performance note: verify is intent-id + token-hash first.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            CREATE TABLE app.GooglePlayPurchaseIntents
+            (
+                Id UNIQUEIDENTIFIER NOT NULL,
+                UserId UNIQUEIDENTIFIER NOT NULL,
+                PlanId UNIQUEIDENTIFIER NOT NULL,
+                ProductId NVARCHAR(128) NOT NULL,
+                PurchaseType NVARCHAR(32) NOT NULL,
+                Status NVARCHAR(32) NOT NULL,
+                ExpiresAt DATETIME2 NOT NULL,
+                ClaimedPurchaseId UNIQUEIDENTIFIER NULL,
+                PlanEligibleAtCreation BIT NOT NULL CONSTRAINT DF_GooglePlayPurchaseIntents_PlanEligible DEFAULT (1),
+                CreatedAt DATETIME2 NOT NULL,
+                UpdatedAt DATETIME2 NOT NULL,
+                DeletedAt DATETIME2 NULL,
+                CreatedBy UNIQUEIDENTIFIER NULL,
+                UpdatedBy UNIQUEIDENTIFIER NULL,
+                RowVersion ROWVERSION NOT NULL,
+                CONSTRAINT PK_GooglePlayPurchaseIntents PRIMARY KEY CLUSTERED (Id),
+                CONSTRAINT FK_GooglePlayPurchaseIntents_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id),
+                CONSTRAINT FK_GooglePlayPurchaseIntents_Plans FOREIGN KEY (PlanId) REFERENCES app.Plans (Id),
+                CONSTRAINT CK_GooglePlayPurchaseIntents_PurchaseType CHECK (PurchaseType IN (N'OneTime', N'Subscription')),
+                CONSTRAINT CK_GooglePlayPurchaseIntents_Status CHECK (Status IN (N'Created', N'PendingPayment', N'Consumed', N'Expired', N'Cancelled'))
+            );
+
+            CREATE INDEX IX_GooglePlayPurchaseIntents_UserId ON app.GooglePlayPurchaseIntents (UserId) WHERE DeletedAt IS NULL;
+            CREATE INDEX IX_GooglePlayPurchaseIntents_Status ON app.GooglePlayPurchaseIntents (Status, ExpiresAt) WHERE DeletedAt IS NULL;
+
+            ALTER TABLE app.GooglePlayPurchases ADD PurchaseIntentId UNIQUEIDENTIFIER NULL;
+            ALTER TABLE app.GooglePlayPurchases ADD PurchaseTokenHashVersion INT NOT NULL
+                CONSTRAINT DF_GooglePlayPurchases_PurchaseTokenHashVersion DEFAULT (1);
+            ALTER TABLE app.GooglePlayPurchases ADD PurchaseTimestampSource NVARCHAR(32) NULL;
+
+            ALTER TABLE app.GooglePlayPurchases ADD CONSTRAINT FK_GooglePlayPurchases_PurchaseIntents
+                FOREIGN KEY (PurchaseIntentId) REFERENCES app.GooglePlayPurchaseIntents (Id);
+            CREATE INDEX IX_GooglePlayPurchases_PurchaseIntentId ON app.GooglePlayPurchases (PurchaseIntentId) WHERE DeletedAt IS NULL AND PurchaseIntentId IS NOT NULL;
+            ALTER TABLE app.GooglePlayPurchases ADD CONSTRAINT CK_GooglePlayPurchases_PurchaseTimestampSource
+                CHECK (PurchaseTimestampSource IS NULL OR PurchaseTimestampSource IN (N'GoogleCompletionTime', N'Missing', N'GoogleSubscriptionStart'));
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                ALTER TABLE app.GooglePlayPurchases DROP CONSTRAINT IF EXISTS CK_GooglePlayPurchases_PurchaseTimestampSource;
+                DROP INDEX IF EXISTS IX_GooglePlayPurchases_PurchaseIntentId ON app.GooglePlayPurchases;
+                ALTER TABLE app.GooglePlayPurchases DROP CONSTRAINT IF EXISTS FK_GooglePlayPurchases_PurchaseIntents;
+                ALTER TABLE app.GooglePlayPurchases DROP CONSTRAINT IF EXISTS DF_GooglePlayPurchases_PurchaseTokenHashVersion;
+                ALTER TABLE app.GooglePlayPurchases DROP COLUMN IF EXISTS PurchaseTimestampSource, PurchaseTokenHashVersion, PurchaseIntentId;
+                DROP TABLE IF EXISTS app.GooglePlayPurchaseIntents;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

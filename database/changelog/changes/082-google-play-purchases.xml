@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0102" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists schemaName="app" tableName="GooglePlayPurchases"/></not>
+        </preConditions>
+        <comment>Ticket: LF-0102. Persist verified Google Play one-time and subscription purchases for GrowFit personal plans. Purchase tokens stay server-side only. Index review: UX_GooglePlayPurchases_PurchaseTokenHash enforces one claim per token without exceeding SQL Server key length; IX_GooglePlayPurchases_UserId lists member history; IX_GooglePlayPurchases_PlanId supports plan audits; IX_GooglePlayPurchases_VerificationState finds acknowledgement retries; UX_GooglePlayTransactions_Purchase_Order stores renewal history without duplicates. Performance note: verification lookups are hash-first; acknowledgements scan a small pending subset.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            CREATE TABLE app.GooglePlayPurchases
+            (
+                Id UNIQUEIDENTIFIER NOT NULL,
+                UserId UNIQUEIDENTIFIER NOT NULL,
+                PlanId UNIQUEIDENTIFIER NOT NULL,
+                SubscriptionId UNIQUEIDENTIFIER NULL,
+                ProductId NVARCHAR(128) NOT NULL,
+                BasePlanId NVARCHAR(128) NULL,
+                PurchaseToken NVARCHAR(2048) NOT NULL,
+                PurchaseTokenHash NVARCHAR(64) NOT NULL,
+                GoogleOrderId NVARCHAR(256) NULL,
+                PurchaseType NVARCHAR(32) NOT NULL,
+                GooglePurchaseState NVARCHAR(64) NOT NULL,
+                GoogleSubscriptionState NVARCHAR(64) NULL,
+                VerificationState NVARCHAR(32) NOT NULL,
+                AcknowledgementState NVARCHAR(32) NOT NULL,
+                ConsumptionState NVARCHAR(32) NOT NULL,
+                AutoRenewEnabled BIT NULL,
+                PurchasedAt DATETIME2 NULL,
+                VerifiedAt DATETIME2 NULL,
+                ExpiresAt DATETIME2 NULL,
+                LastVerifiedAt DATETIME2 NULL,
+                IsTestPurchase BIT NOT NULL CONSTRAINT DF_GooglePlayPurchases_IsTestPurchase DEFAULT (0),
+                CreatedAt DATETIME2 NOT NULL,
+                UpdatedAt DATETIME2 NOT NULL,
+                DeletedAt DATETIME2 NULL,
+                CreatedBy UNIQUEIDENTIFIER NULL,
+                UpdatedBy UNIQUEIDENTIFIER NULL,
+                RowVersion ROWVERSION NOT NULL,
+                CONSTRAINT PK_GooglePlayPurchases PRIMARY KEY CLUSTERED (Id),
+                CONSTRAINT FK_GooglePlayPurchases_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id),
+                CONSTRAINT FK_GooglePlayPurchases_Plans FOREIGN KEY (PlanId) REFERENCES app.Plans (Id),
+                CONSTRAINT FK_GooglePlayPurchases_Subscriptions FOREIGN KEY (SubscriptionId) REFERENCES app.Subscriptions (Id),
+                CONSTRAINT CK_GooglePlayPurchases_PurchaseType CHECK (PurchaseType IN (N'OneTime', N'Subscription')),
+                CONSTRAINT CK_GooglePlayPurchases_VerificationState CHECK (VerificationState IN (N'Pending', N'VerificationInProgress', N'Verified', N'AcknowledgementPending', N'Acknowledged', N'Consumed', N'Failed', N'Cancelled', N'Expired', N'Revoked')),
+                CONSTRAINT CK_GooglePlayPurchases_AcknowledgementState CHECK (AcknowledgementState IN (N'Pending', N'Acknowledged', N'NotRequired', N'Failed')),
+                CONSTRAINT CK_GooglePlayPurchases_ConsumptionState CHECK (ConsumptionState IN (N'NotConsumed', N'Consumed', N'NotApplicable'))
+            );
+
+            CREATE UNIQUE INDEX UX_GooglePlayPurchases_PurchaseTokenHash ON app.GooglePlayPurchases (PurchaseTokenHash) WHERE DeletedAt IS NULL;
+            CREATE INDEX IX_GooglePlayPurchases_UserId ON app.GooglePlayPurchases (UserId) WHERE DeletedAt IS NULL;
+            CREATE INDEX IX_GooglePlayPurchases_PlanId ON app.GooglePlayPurchases (PlanId) WHERE DeletedAt IS NULL;
+            CREATE INDEX IX_GooglePlayPurchases_VerificationState ON app.GooglePlayPurchases (VerificationState) WHERE DeletedAt IS NULL AND VerificationState IN (N'AcknowledgementPending', N'Verified');
+
+            CREATE TABLE app.GooglePlayTransactions
+            (
+                Id UNIQUEIDENTIFIER NOT NULL,
+                PurchaseId UNIQUEIDENTIFIER NOT NULL,
+                UserId UNIQUEIDENTIFIER NOT NULL,
+                GoogleOrderId NVARCHAR(256) NULL,
+                ProductId NVARCHAR(128) NOT NULL,
+                TransactionType NVARCHAR(32) NOT NULL,
+                Amount DECIMAL(18,2) NULL,
+                Currency NVARCHAR(3) NULL,
+                TransactionDate DATETIME2 NOT NULL,
+                Status NVARCHAR(32) NOT NULL,
+                CreatedAt DATETIME2 NOT NULL,
+                UpdatedAt DATETIME2 NOT NULL,
+                DeletedAt DATETIME2 NULL,
+                CreatedBy UNIQUEIDENTIFIER NULL,
+                UpdatedBy UNIQUEIDENTIFIER NULL,
+                RowVersion ROWVERSION NOT NULL,
+                CONSTRAINT PK_GooglePlayTransactions PRIMARY KEY CLUSTERED (Id),
+                CONSTRAINT FK_GooglePlayTransactions_Purchases FOREIGN KEY (PurchaseId) REFERENCES app.GooglePlayPurchases (Id),
+                CONSTRAINT FK_GooglePlayTransactions_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id),
+                CONSTRAINT CK_GooglePlayTransactions_Amount CHECK (Amount IS NULL OR Amount >= 0),
+                CONSTRAINT CK_GooglePlayTransactions_Currency CHECK (
+                    (Amount IS NULL AND Currency IS NULL)
+                    OR (Amount IS NOT NULL AND Currency IS NOT NULL AND LEN(Currency) = 3)
+                )
+            );
+
+            CREATE INDEX IX_GooglePlayTransactions_PurchaseId ON app.GooglePlayTransactions (PurchaseId) WHERE DeletedAt IS NULL;
+            CREATE UNIQUE INDEX UX_GooglePlayTransactions_Purchase_Order
+                ON app.GooglePlayTransactions (PurchaseId, GoogleOrderId)
+                WHERE DeletedAt IS NULL AND GoogleOrderId IS NOT NULL;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                DROP TABLE IF EXISTS app.GooglePlayTransactions;
+                DROP TABLE IF EXISTS app.GooglePlayPurchases;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -75,7 +75,10 @@ public sealed partial class LicenseAdminStore : ILicenseAdminStore, IPlanDefinit
             plan.ShortDescription,
             plan.GooglePlayProductId,
             plan.GooglePlayBasePlanId,
-            plan.ValidityDays);
+            plan.ValidityDays,
+            plan.Price,
+            plan.Currency,
+            plan.IsConsumable);
 
     public async Task<IReadOnlyList<GrowFitPlanSource>> ListGrowFitSourcesAsync(CancellationToken cancellationToken)
     {
@@ -105,6 +108,8 @@ public sealed partial class LicenseAdminStore : ILicenseAdminStore, IPlanDefinit
             plan.GooglePlayProductId,
             plan.GooglePlayBasePlanId,
             plan.ValidityDays,
+            plan.Price,
+            plan.Currency,
             links.Where(feature => feature.PlanId == plan.Id).Select(feature =>
             {
                 names.TryGetValue(feature.FeatureCode, out var definition);

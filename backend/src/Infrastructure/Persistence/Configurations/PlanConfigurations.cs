@@ -21,6 +21,9 @@ public sealed class PlanDefinitionConfiguration : IEntityTypeConfiguration<PlanD
         builder.Property(entity => entity.PurchaseType).HasMaxLength(32).IsRequired();
         builder.Property(entity => entity.GooglePlayProductId).HasMaxLength(128);
         builder.Property(entity => entity.GooglePlayBasePlanId).HasMaxLength(128);
+        builder.Property(entity => entity.IsConsumable);
+        builder.Property(entity => entity.Price).HasPrecision(18, 2);
+        builder.Property(entity => entity.Currency).HasMaxLength(3);
         builder.Property(entity => entity.RowVersion).IsRowVersion();
         builder.HasQueryFilter(entity => entity.DeletedAt == null);
     }

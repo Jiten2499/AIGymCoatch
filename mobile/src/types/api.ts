@@ -30,6 +30,7 @@ export type ProblemDetails = {
   status?: number;
   detail?: string;
   type?: string;
+  code?: string;
   errors?: Record<string, string[]>;
 };
 

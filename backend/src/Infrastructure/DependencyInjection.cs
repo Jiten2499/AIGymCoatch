@@ -121,8 +121,19 @@ public static class DependencyInjection
         services.AddScoped<ILedgerRepository, LedgerRepository>();
         services.AddScoped<ILedgerPostingService, LedgerPostingService>();
         services.Configure<LifeFitAI.Infrastructure.Storage.GoogleDriveOptions>(configuration.GetSection(LifeFitAI.Infrastructure.Storage.GoogleDriveOptions.SectionName));
+        services.Configure<LifeFitAI.Application.Billing.GooglePlayOptions>(configuration.GetSection(LifeFitAI.Application.Billing.GooglePlayOptions.SectionName));
         services.AddHttpClient("google-oauth", client => client.Timeout = TimeSpan.FromSeconds(30));
         services.AddHttpClient("google-drive", client => client.Timeout = TimeSpan.FromMinutes(10));
+        services.AddHttpClient("google-play", client =>
+        {
+            client.BaseAddress = new Uri("https://androidpublisher.googleapis.com/androidpublisher/v3/");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddScoped<LifeFitAI.Application.Billing.IGooglePlayBillingClient, LifeFitAI.Infrastructure.Billing.GooglePlayBillingClient>();
+        services.AddScoped<LifeFitAI.Application.Billing.IGooglePlayPurchaseStore, LifeFitAI.Infrastructure.Billing.GooglePlayPurchaseStore>();
+        services.AddSingleton<LifeFitAI.Application.Billing.IGooglePlayPurchaseTokenProtector, LifeFitAI.Infrastructure.Billing.GooglePlayPurchaseTokenProtector>();
+        services.AddScoped<LifeFitAI.Application.Billing.IGooglePlayAcknowledgementQueue, LifeFitAI.Infrastructure.Billing.GooglePlayAcknowledgementQueue>();
+        services.AddScoped<LifeFitAI.Infrastructure.Billing.GooglePlayAcknowledgeJob>();
         services.AddSingleton<LifeFitAI.Application.Storage.IStorageSecretProtector, LifeFitAI.Infrastructure.Storage.DataProtectionStorageSecretProtector>();
         services.AddScoped<LifeFitAI.Application.Storage.IGoogleDriveOAuthService, LifeFitAI.Infrastructure.Storage.GoogleDriveOAuthService>();
         services.AddScoped<LifeFitAI.Application.Storage.IGoogleDriveApiClient, LifeFitAI.Infrastructure.Storage.GoogleDriveApiClient>();

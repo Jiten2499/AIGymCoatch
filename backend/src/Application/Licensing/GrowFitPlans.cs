@@ -26,6 +26,8 @@ public sealed record GrowFitPlanSource(
     string? GooglePlayProductId,
     string? GooglePlayBasePlanId,
     int? ValidityDays,
+    decimal? Price,
+    string? Currency,
     IReadOnlyList<GrowFitPlanFeature> Features);
 
 public sealed record PersonalPlanCard(
@@ -40,6 +42,8 @@ public sealed record PersonalPlanCard(
     string? GooglePlayProductId,
     string? GooglePlayBasePlanId,
     int? ValidityDays,
+    decimal? Price,
+    string? Currency,
     bool Current,
     IReadOnlyList<GrowFitPlanFeature> Features);
 
@@ -102,6 +106,8 @@ public sealed class GrowFitPlanHandler :
                 plan.GooglePlayProductId,
                 plan.GooglePlayBasePlanId,
                 plan.ValidityDays,
+                plan.Price,
+                plan.Currency,
                 current?.PlanId == plan.Id,
                 plan.Features))
             .ToArray();

@@ -91,6 +91,7 @@ export type AppStackParamList = {
   Profile: undefined;
   Settings: undefined;
   PersonalPlans: undefined;
+  BillingDiagnostics: undefined;
   BusinessDashboard: undefined;
   Members: undefined;
   MemberDetail: { memberId: string };

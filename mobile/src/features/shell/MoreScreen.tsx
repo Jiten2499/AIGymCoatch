@@ -16,6 +16,10 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 const memberLinks = ['Fitness', 'AiCoach', 'Challenges', 'Profile', 'Settings'] as const;
 const businessLinks = ['BusinessDashboard', 'Members', 'Staff', 'Trainers', 'Memberships', 'Tasks', 'Leads', 'Expenses', 'Ledger', 'Attendance', 'MyLeaves', 'ApplyLeave', 'BusinessSettings'] as const;
 
+function isPersonalWorkspace(type: string | undefined): boolean {
+  return type === 'Platform' || type === 'Personal';
+}
+
 export function MoreScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -24,6 +28,7 @@ export function MoreScreen() {
   const workspaces = useWorkspaceStore((state) => state.workspaces);
   const roles = workspaces.find((workspace) => workspace.id === current?.id)?.roles ?? [];
   const business = current ? canAccessBusiness(current.type, roles) : false;
+  const personal = isPersonalWorkspace(current?.type);
   const isTrainer = roles.includes('Trainer');
   const licenses = current ? canManageLicenses(current.type, roles) : false;
   const features = useWorkspaceFeatures();
@@ -48,6 +53,10 @@ export function MoreScreen() {
       {memberLinks.map((route) => (
         <Link key={route} label={t(labelKey(route))} onPress={() => navigation.navigate(route)} />
       ))}
+      {personal ? <Link label={t('licensing.premium')} onPress={() => navigation.navigate('PersonalPlans')} /> : null}
+      {typeof __DEV__ !== 'undefined' && __DEV__ ? (
+        <Link label={t('licensing.billingDiagnosticsTitle')} onPress={() => navigation.navigate('BillingDiagnostics')} />
+      ) : null}
       {isTrainer ? <Link label={t('trainerTargets.title')} onPress={() => navigation.navigate('MyTargets')} /> : null}
       <RequireAccess allowed={business}>
         {links.map((route) => (

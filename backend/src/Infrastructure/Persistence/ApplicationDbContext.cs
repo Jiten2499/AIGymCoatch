@@ -48,6 +48,12 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<PlanFeature> PlanFeatures => Set<PlanFeature>();
 
+    public DbSet<LifeFitAI.Domain.Billing.GooglePlayPurchase> GooglePlayPurchases => Set<LifeFitAI.Domain.Billing.GooglePlayPurchase>();
+
+    public DbSet<LifeFitAI.Domain.Billing.GooglePlayTransaction> GooglePlayTransactions => Set<LifeFitAI.Domain.Billing.GooglePlayTransaction>();
+
+    public DbSet<LifeFitAI.Domain.Billing.GooglePlayPurchaseIntent> GooglePlayPurchaseIntents => Set<LifeFitAI.Domain.Billing.GooglePlayPurchaseIntent>();
+
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();

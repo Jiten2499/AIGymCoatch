@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0105" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <tableExists schemaName="app" tableName="GooglePlayPurchaseIntents"/>
+            <not><columnExists schemaName="app" tableName="GooglePlayPurchaseIntents" columnName="IsRestore"/></not>
+        </preConditions>
+        <comment>Ticket: LF-0105. Bind restore intents to Google purchase tokens and obfuscated account ids. Index review: IX_GooglePlayPurchaseIntents_BoundTokenHash supports restore token lookup; ExpectedObfuscatedAccountId is equality-checked in-process. Performance note: restore hashes the token once then probes Google before creating a bound intent.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            ALTER TABLE app.GooglePlayPurchaseIntents ADD
+                IsRestore BIT NOT NULL
+                    CONSTRAINT DF_GooglePlayPurchaseIntents_IsRestore DEFAULT (0),
+                BoundPurchaseTokenHash NVARCHAR(64) NULL,
+                BoundPurchaseTokenHashVersion INT NULL,
+                ExpectedObfuscatedAccountId NVARCHAR(64) NULL,
+                GoogleOrderId NVARCHAR(256) NULL;
+
+            CREATE INDEX IX_GooglePlayPurchaseIntents_BoundTokenHash
+                ON app.GooglePlayPurchaseIntents (BoundPurchaseTokenHash)
+                WHERE DeletedAt IS NULL AND BoundPurchaseTokenHash IS NOT NULL;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                SET ANSI_NULLS ON;
+                DROP INDEX IF EXISTS IX_GooglePlayPurchaseIntents_BoundTokenHash ON app.GooglePlayPurchaseIntents;
+                ALTER TABLE app.GooglePlayPurchaseIntents DROP CONSTRAINT IF EXISTS DF_GooglePlayPurchaseIntents_IsRestore;
+                ALTER TABLE app.GooglePlayPurchaseIntents DROP COLUMN IF EXISTS
+                    IsRestore, BoundPurchaseTokenHash, BoundPurchaseTokenHashVersion, ExpectedObfuscatedAccountId, GoogleOrderId;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

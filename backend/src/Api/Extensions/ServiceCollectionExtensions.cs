@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -5,6 +6,7 @@ using Asp.Versioning;
 using LifeFitAI.Api.OpenApi;
 using LifeFitAI.Api.Security;
 using LifeFitAI.Application;
+using LifeFitAI.Application.Billing;
 using LifeFitAI.Application.Identity;
 using LifeFitAI.Application.Platform;
 using LifeFitAI.Infrastructure;
@@ -15,6 +17,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
+using DataProtectionOptions = LifeFitAI.Application.Billing.DataProtectionOptions;
 
 namespace LifeFitAI.Api.Extensions;
 
@@ -31,25 +34,7 @@ public static class ServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(environment);
 
-        var dataProtection = services.AddDataProtection().SetApplicationName("LifeFitAI");
-        var configuredKeys = configuration["DataProtection:KeysPath"];
-        // Production uses the shared host path when mounted. Development/Testing keep keys under the
-        // app content root so non-root CI runners are not forced to create /var/lifefit/dataprotection.
-        var keysPath = !string.IsNullOrWhiteSpace(configuredKeys)
-            ? configuredKeys
-            : environment.IsProduction()
-                ? "/var/lifefit/dataprotection"
-                : Path.Combine(environment.ContentRootPath, ".dataprotection-keys");
-        var keyRing = new DirectoryInfo(keysPath);
-        if (!environment.IsProduction() || !string.IsNullOrWhiteSpace(configuredKeys))
-        {
-            keyRing.Create();
-        }
-
-        if (keyRing.Exists)
-        {
-            dataProtection.PersistKeysToFileSystem(keyRing);
-        }
+        ConfigureDataProtection(services, configuration, environment);
         services.AddApplication();
         services.AddInfrastructure(configuration, environment);
         services.AddHttpContextAccessor();
@@ -152,7 +137,7 @@ public static class ServiceCollectionExtensions
                         },
                     },
                     Array.Empty<string>()
-                },
+                }
             });
         });
 
@@ -189,6 +174,58 @@ public static class ServiceCollectionExtensions
     }
 
     public const string ConfiguredCorsPolicy = "ConfiguredClients";
+
+    private static void ConfigureDataProtection(
+        IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
+    {
+        var options = configuration.GetSection(DataProtectionOptions.SectionName).Get<DataProtectionOptions>() ?? new DataProtectionOptions();
+        var dataProtection = services.AddDataProtection().SetApplicationName("LifeFitAI");
+
+        var keysPath = !string.IsNullOrWhiteSpace(options.KeysPath)
+            ? options.KeysPath
+            : !string.IsNullOrWhiteSpace(configuration["DataProtection:KeysPath"])
+                ? configuration["DataProtection:KeysPath"]!
+                : environment.IsProduction()
+                    ? "/var/lifefit/dataprotection"
+                    : Path.Combine(environment.ContentRootPath, ".dataprotection-keys");
+
+        var keyRing = new DirectoryInfo(keysPath);
+        keyRing.Create();
+        dataProtection.PersistKeysToFileSystem(keyRing);
+
+        if (!string.IsNullOrWhiteSpace(options.CertificatePath) && File.Exists(options.CertificatePath))
+        {
+            var certificate = string.IsNullOrWhiteSpace(options.CertificatePassword)
+                ? X509CertificateLoader.LoadCertificateFromFile(options.CertificatePath)
+                : X509CertificateLoader.LoadPkcs12FromFile(options.CertificatePath, options.CertificatePassword);
+            dataProtection.ProtectKeysWithCertificate(certificate);
+        }
+        else if (!string.IsNullOrWhiteSpace(options.CertificateThumbprint))
+        {
+            using var store = new X509Store(StoreName.My, StoreLocation.CurrentUser);
+            store.Open(OpenFlags.ReadOnly);
+            var found = store.Certificates.Find(X509FindType.FindByThumbprint, options.CertificateThumbprint, validOnly: false);
+            if (found.Count == 0)
+            {
+                using var machine = new X509Store(StoreName.My, StoreLocation.LocalMachine);
+                machine.Open(OpenFlags.ReadOnly);
+                found = machine.Certificates.Find(X509FindType.FindByThumbprint, options.CertificateThumbprint, validOnly: false);
+            }
+
+            if (found.Count == 0)
+            {
+                throw new InvalidOperationException($"DataProtection certificate thumbprint '{options.CertificateThumbprint}' was not found.");
+            }
+
+            dataProtection.ProtectKeysWithCertificate(found[0]);
+        }
+        else if (OperatingSystem.IsWindows() && !environment.IsProduction())
+        {
+            dataProtection.ProtectKeysWithDpapi(protectToLocalMachine: false);
+        }
+    }
 
     private static void AddConfiguredRateLimiter(this IServiceCollection services, IConfiguration configuration)
     {
@@ -229,4 +266,3 @@ public static class ServiceCollectionExtensions
         QueueLimit = 0,
     };
 }
-
