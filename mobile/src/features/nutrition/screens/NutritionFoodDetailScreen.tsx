@@ -15,6 +15,7 @@ import { MealSelector } from '../components/MealSelector';
 import { QuantityStepper } from '../components/QuantityStepper';
 import { StickyPrimaryAction } from '../components/StickyPrimaryAction';
 import { localDate } from '../dates';
+import { isWeightUnit } from '../foodServing';
 import { mealTypes, type MealType } from '../types';
 
 function scale(base: number, quantity: number, basis: number) {
@@ -30,7 +31,13 @@ export function NutritionFoodDetailScreen() {
   const params = route.params;
   const save = useCreateNutritionLog();
   const basis = params.basisQuantity > 0 ? params.basisQuantity : 1;
-  const [quantity, setQuantity] = useState(params.basisQuantity > 0 ? params.basisQuantity : 1);
+  const weightMode = isWeightUnit(params.unit);
+  const startingQuantity = params.initialQuantity && params.initialQuantity > 0
+    ? params.initialQuantity
+    : weightMode
+      ? basis
+      : 1;
+  const [quantity, setQuantity] = useState(startingQuantity);
   const initialMeal = (params.mealType && mealTypes.includes(params.mealType as MealType) ? params.mealType : 'Lunch') as MealType;
   const [mealType, setMealType] = useState<MealType>(initialMeal);
 
@@ -76,12 +83,18 @@ export function NutritionFoodDetailScreen() {
           <View style={{ gap: theme.spacing.sm }}>
             <AppText variant="label">{t('nutrition.servingSize')}</AppText>
             <AppText tone="muted">{params.unit}</AppText>
-            <QuantityStepper onChange={setQuantity} value={quantity} />
+            <QuantityStepper
+              max={weightMode ? 2000 : 20}
+              min={weightMode ? 1 : 0.5}
+              onChange={setQuantity}
+              step={weightMode ? 10 : 0.5}
+              value={quantity}
+            />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
               {[0.5, 1, 1.5, 2].map((factor) => (
                 <Pressable
                   key={factor}
-                  onPress={() => setQuantity(Math.round(basis * factor * 100) / 100)}
+                  onPress={() => setQuantity(Math.round(startingQuantity * factor * 100) / 100)}
                   style={{ backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radius.pill, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm }}
                 >
                   <AppText variant="caption">{factor}x</AppText>

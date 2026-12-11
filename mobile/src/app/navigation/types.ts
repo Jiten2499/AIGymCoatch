@@ -77,6 +77,8 @@ export type AppStackParamList = {
     fat: number;
     mealType?: string;
     date?: string;
+    /** Starting quantity for the serving stepper. Defaults to one basis serving when omitted. */
+    initialQuantity?: number;
   };
   AiNutrition: undefined;
   AiCoach: undefined;

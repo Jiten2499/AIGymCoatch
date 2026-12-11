@@ -27,6 +27,24 @@ export function HealthStep({ draft, issues, patch }: DraftEditor) {
       <FormField label={t('assessment.medications')}><AppTextInput multiline onChangeText={(value) => patch((current) => ({ ...current, health: { ...current.health, medications: value } }))} value={draft.health.medications} /></FormField>
       <FormField label={t('assessment.doctorRestrictions')}><AppTextInput multiline onChangeText={(value) => patch((current) => ({ ...current, health: { ...current.health, doctorRestrictions: value } }))} value={draft.health.doctorRestrictions} /></FormField>
       <FormField label={t('assessment.healthNotes')}><AppTextInput multiline onChangeText={(value) => patch((current) => ({ ...current, health: { ...current.health, additionalNotes: value } }))} value={draft.health.additionalNotes} /></FormField>
+      <AppText variant="label">{t('assessment.safetyFlagsTitle')}</AppText>
+      <AppText tone="muted" variant="caption">{t('assessment.safetyFlagsHint')}</AppText>
+      {([
+        ['isPregnant', 'isPregnant'],
+        ['isBreastfeeding', 'isBreastfeeding'],
+        ['hasKidneyDisease', 'hasKidneyDisease'],
+        ['hasHeartFailure', 'hasHeartFailure'],
+        ['hasPrescribedFluidRestriction', 'hasPrescribedFluidRestriction'],
+        ['hasEatingDisorderConcern', 'hasEatingDisorderConcern'],
+      ] as const).map(([key, labelKey]) => (
+        <ChoiceGroup
+          key={key}
+          label={t(`assessment.safetyFlags.${labelKey}`)}
+          onChange={(value) => patch((current) => ({ ...current, health: { ...current.health, [key]: value === 'Yes' } }))}
+          options={yesNo}
+          value={draft.health[key] == null ? '' : draft.health[key] ? 'Yes' : 'No'}
+        />
+      ))}
       <ChoiceGroup label={t('assessment.location')} onChange={(value) => patch((current) => ({ ...current, workout: { ...current.workout, location: value } }))} options={['Gym', 'Home', 'Outdoor', 'Mixed'].map((value) => ({ value, label: t(`assessment.locations.${value}`) }))} value={draft.workout.location} />
       <FormField label={t('assessment.experience')}><AppTextInput onChangeText={(value) => patch((current) => ({ ...current, workout: { ...current.workout, experience: value } }))} value={draft.workout.experience} /></FormField>
       <OptionChips

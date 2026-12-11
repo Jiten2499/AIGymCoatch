@@ -23,6 +23,33 @@ public sealed class MembersController : ApiControllerBase
     public async Task<IActionResult> Search(string? term, ProfileStatus? status, Guid? branchId, GymMembershipStatus? membershipStatus, int? page, int? pageSize, string? sort, CancellationToken cancellationToken) =>
         (await Sender.Send(new SearchMembersQuery(term, status, branchId, membershipStatus, page ?? 1, pageSize ?? 20, sort), cancellationToken)).ToActionResult();
 
+    [HttpGet("members/import/template")]
+    [RequiresPermission(PermissionCodes.MemberCreate)]
+    public async Task<IActionResult> ImportTemplate(CancellationToken cancellationToken)
+    {
+        var result = await Sender.Send(new GetMemberImportTemplateQuery(), cancellationToken);
+        if (result.IsFailure)
+        {
+            return result.ToActionResult();
+        }
+
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
+    }
+
+    [HttpPost("members/import")]
+    [RequiresPermission(PermissionCodes.MemberCreate)]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<IActionResult> Import(IFormFile? file, CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+        {
+            return Result.Failure<MemberImportReport>(GymErrors.ImportFileRequired).ToActionResult();
+        }
+
+        await using var stream = file.OpenReadStream();
+        return (await Sender.Send(new ImportMembersCommand(stream), cancellationToken)).ToActionResult();
+    }
+
     [HttpPost("members")]
     [RequiresPermission(PermissionCodes.MemberCreate)]
     public async Task<IActionResult> Create(CreateMemberRequest request, CancellationToken cancellationToken)

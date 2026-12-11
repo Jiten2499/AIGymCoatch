@@ -69,6 +69,13 @@ describe('NutritionScreen', () => {
     expect(view.getByText('Fuel your goals with the right nutrition.')).toBeTruthy();
   });
 
+  it('opens nutrition goals from the date-nav CTA even when AI nutrition is disabled', async () => {
+    jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'NUTRITION', enabled: true }, { featureCode: 'AI_NUTRITION', enabled: false }]);
+    const view = await renderWithProviders(<NutritionScreen />);
+    await fireEvent.press(await view.findByLabelText('Set nutrition goals'));
+    expect(mockNavigate).toHaveBeenCalledWith('NutritionProfile');
+  });
+
   it('shows the server summary and opens logging', async () => {
     jest.mocked(getNutritionDashboard).mockResolvedValue({
       ...emptyDashboard,

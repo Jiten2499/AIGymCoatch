@@ -6,16 +6,34 @@ export type FoodIconKind = 'meal' | 'protein' | 'carbs' | 'fat' | 'calories' | '
 
 const sizeMap = { sm: 28, md: 40, lg: 64 } as const;
 
-export function FoodCategoryIcon({ kind, size = 'md', accent }: { kind: FoodIconKind; size?: keyof typeof sizeMap; accent?: boolean }) {
+export function FoodCategoryIcon({
+  kind,
+  size = 'md',
+  accent,
+  bare,
+  color,
+}: {
+  kind: FoodIconKind;
+  size?: keyof typeof sizeMap;
+  accent?: boolean;
+  bare?: boolean;
+  color?: string;
+}) {
   const theme = useTheme();
   const px = sizeMap[size];
-  const fg = accent ? theme.colors.onAccent : theme.colors.accent;
+  const fg = color ?? (accent ? theme.colors.onAccent : theme.colors.accent);
   const bg = accent ? theme.colors.accent : theme.colors.surfaceMuted;
+  const svg = (
+    <Svg fill="none" height={bare ? px * 0.72 : px * 0.55} viewBox="0 0 24 24" width={bare ? px * 0.72 : px * 0.55}>
+      {glyph(kind, fg)}
+    </Svg>
+  );
+  if (bare) {
+    return svg;
+  }
   return (
     <View style={{ alignItems: 'center', backgroundColor: bg, borderRadius: px / 2.5, height: px, justifyContent: 'center', width: px }}>
-      <Svg fill="none" height={px * 0.55} viewBox="0 0 24 24" width={px * 0.55}>
-        {glyph(kind, fg)}
-      </Svg>
+      {svg}
     </View>
   );
 }
@@ -64,7 +82,28 @@ function glyph(kind: FoodIconKind, color: string) {
     case 'progress':
       return <Path d="M4 18V10M10 18V6M16 18v-8M20 18H3" stroke={color} strokeLinecap="round" strokeWidth={2} />;
     case 'ai':
-      return <Circle cx={12} cy={12} r={7} stroke={color} strokeWidth={2} />;
+      return (
+        <>
+          <Path
+            d="M11 3.5 12.4 8.6 17.5 10 12.4 11.4 11 16.5 9.6 11.4 4.5 10 9.6 8.6 11 3.5Z"
+            fill={color}
+            stroke={color}
+            strokeLinejoin="round"
+            strokeWidth={1.2}
+          />
+          <Path
+            d="M17.2 13.2 18 15.4 20.2 16.2 18 17 17.2 19.2 16.4 17 14.2 16.2 16.4 15.4 17.2 13.2Z"
+            fill={color}
+            stroke={color}
+            strokeLinejoin="round"
+            strokeWidth={1}
+          />
+          <Path
+            d="M6.5 14.5 7 16 8.5 16.5 7 17 6.5 18.5 6 17 4.5 16.5 6 16 6.5 14.5Z"
+            fill={color}
+          />
+        </>
+      );
     case 'grain':
       return <Path d="M12 20V8M12 8c-3 0-5 2-5 5M12 8c3 0 5 2 5 5" stroke={color} strokeWidth={2} />;
     case 'dairy':

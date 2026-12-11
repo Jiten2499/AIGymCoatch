@@ -27,6 +27,51 @@ public sealed class NutritionController : ApiControllerBase
     public async Task<IActionResult> SaveProfile(SaveNutritionProfileRequest request, CancellationToken cancellationToken) =>
         (await Sender.Send(new SaveNutritionProfileCommand(request.DailyCalorieTarget, request.ProteinTarget, request.CarbTarget, request.FatTarget, request.DietaryPreference, request.MealFrequency, request.WaterTargetMl), cancellationToken)).ToActionResult();
 
+    [HttpGet("nutrition/goals")]
+    [RequiresPermission(PermissionCodes.NutritionRead)]
+    public async Task<IActionResult> GetGoals(CancellationToken cancellationToken) =>
+        (await Sender.Send(new GetNutritionGoalsQuery(), cancellationToken)).ToActionResult();
+
+    [HttpPost("nutrition/goals/calculate")]
+    [RequiresPermission(PermissionCodes.NutritionRead)]
+    public async Task<IActionResult> CalculateGoals(CalculateNutritionGoalsRequest request, CancellationToken cancellationToken) =>
+        (await Sender.Send(new CalculateNutritionGoalsCommand(request.Goal, request.Pace, request.CalorieOverride), cancellationToken)).ToActionResult();
+
+    [HttpPut("nutrition/goals")]
+    [RequiresPermission(PermissionCodes.NutritionManage)]
+    public async Task<IActionResult> SaveGoals(SaveNutritionGoalsRequest request, CancellationToken cancellationToken) =>
+        (await Sender.Send(new SaveNutritionGoalsCommand(
+            request.CalculationMode,
+            request.NutritionGoal,
+            request.GoalPace,
+            request.DailyCalorieTarget,
+            request.ProteinTarget,
+            request.CarbTarget,
+            request.FatTarget,
+            request.WaterTargetMl,
+            request.MealFrequency,
+            request.DietaryPreference,
+            request.ManualOverrideFields,
+            request.Bmr,
+            request.Tdee,
+            request.CalorieAdjustment,
+            request.RecommendedCalories,
+            request.CalculationAlgorithmVersion,
+            request.Explanation,
+            request.AssessmentFingerprint,
+            request.RecommendedProteinGrams,
+            request.RecommendedCarbGrams,
+            request.RecommendedFatGrams,
+            request.RecommendedWaterMl,
+            request.AiProvider,
+            request.AiModel,
+            request.AiPromptVersion,
+            request.AiAssessmentSnapshotJson,
+            request.AiRawRecommendationJson,
+            request.AiValidatedRecommendationJson,
+            request.AiValidationStatus,
+            request.AiGeneratedAt), cancellationToken)).ToActionResult();
+
     [HttpPost("nutrition/profile/sync-assessment")]
     [RequiresPermission(PermissionCodes.NutritionManage)]
     public async Task<IActionResult> SyncAssessment([FromQuery] bool applySuggestedTargets, CancellationToken cancellationToken) =>

@@ -105,6 +105,20 @@ public sealed class NutritionRepository : INutritionRepository
     public Task AddProfileAsync(NutritionProfile profile, CancellationToken cancellationToken) =>
         _db.NutritionProfiles.AddAsync(profile, cancellationToken).AsTask();
 
+    public Task<NutritionGoalHistory?> GetGoalHistoryForDateAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken) =>
+        _db.NutritionGoalHistories.AsNoTracking()
+            .Where(item => item.TenantId == tenantId && item.UserId == userId && item.EffectiveFrom <= date)
+            .OrderByDescending(item => item.EffectiveFrom)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<NutritionGoalHistory?> GetGoalHistoryExactAsync(Guid tenantId, Guid userId, DateOnly effectiveFrom, CancellationToken cancellationToken) =>
+        _db.NutritionGoalHistories.FirstOrDefaultAsync(
+            item => item.TenantId == tenantId && item.UserId == userId && item.EffectiveFrom == effectiveFrom,
+            cancellationToken);
+
+    public Task AddGoalHistoryAsync(NutritionGoalHistory history, CancellationToken cancellationToken) =>
+        _db.NutritionGoalHistories.AddAsync(history, cancellationToken).AsTask();
+
     public async Task<PageResult<NutritionLog>> ListLogsAsync(Guid tenantId, Guid userId, DateOnly? date, PageQuery page, CancellationToken cancellationToken)
     {
         var query = _db.NutritionLogs.AsNoTracking().Where(log => log.TenantId == tenantId && log.UserId == userId);
@@ -149,14 +163,19 @@ public sealed class NutritionRepository : INutritionRepository
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
         var profile = await _db.NutritionProfiles.AsNoTracking().FirstOrDefaultAsync(item => item.TenantId == tenantId && item.UserId == userId, cancellationToken).ConfigureAwait(false);
+        var history = await _db.NutritionGoalHistories.AsNoTracking()
+            .Where(item => item.TenantId == tenantId && item.UserId == userId && item.EffectiveFrom <= date)
+            .OrderByDescending(item => item.EffectiveFrom)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
         var calories = totals?.Calories ?? 0;
         var protein = totals?.Protein ?? 0;
         var carbs = totals?.Carbohydrates ?? 0;
         var fat = totals?.Fat ?? 0;
-        var calorieTarget = profile?.DailyCalorieTarget ?? 0;
-        var proteinTarget = profile?.ProteinTarget ?? 0;
-        var carbTarget = profile?.CarbTarget ?? 0;
-        var fatTarget = profile?.FatTarget ?? 0;
+        var calorieTarget = history?.DailyCalorieTarget ?? profile?.DailyCalorieTarget ?? 0;
+        var proteinTarget = history?.ProteinTarget ?? profile?.ProteinTarget ?? 0;
+        var carbTarget = history?.CarbTarget ?? profile?.CarbTarget ?? 0;
+        var fatTarget = history?.FatTarget ?? profile?.FatTarget ?? 0;
         return new NutritionSummaryResponse(
             date,
             calories,

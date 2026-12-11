@@ -134,9 +134,9 @@ async function problemDetail(response: Response): Promise<string> {
   return body?.detail ?? body?.title ?? "The request could not be completed.";
 }
 
-export async function apiBlob(path: string): Promise<Blob | null> {
+export async function apiBlob(path: string, accept = "image/jpeg, image/png, image/webp, application/octet-stream, */*"): Promise<Blob | null> {
   const session = getSession();
-  const headers = new Headers({ Accept: "image/jpeg, image/png, image/webp" });
+  const headers = new Headers({ Accept: accept });
   if (session) {
     headers.set("Authorization", `Bearer ${session.accessToken}`);
   }

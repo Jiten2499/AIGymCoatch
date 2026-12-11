@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0110" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists schemaName="app" tableName="NutritionGoalHistory"/>
+            </not>
+        </preConditions>
+        <comment>Ticket: LF-0110. Effective-dated nutrition goal history so dashboard date views use the targets that applied on that day. Also stores recommended automatic macro snapshots for manual-override restore. Index review: IX_NutritionGoalHistory_User_Tenant_Effective supports as-of lookups; UX_NutritionGoalHistory_User_Tenant_Day keeps one version per calendar day. Performance note: summarize reads one latest history row by EffectiveFrom descending.</comment>
+        <sql splitStatements="true"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            ALTER TABLE app.NutritionProfiles ADD
+                RecommendedProteinGrams DECIMAL(8,2) NULL,
+                RecommendedCarbGrams DECIMAL(8,2) NULL,
+                RecommendedFatGrams DECIMAL(8,2) NULL,
+                RecommendedWaterMl INT NULL;
+            GO
+
+            CREATE TABLE app.NutritionGoalHistory
+            (
+                Id UNIQUEIDENTIFIER NOT NULL,
+                UserId UNIQUEIDENTIFIER NOT NULL,
+                TenantId UNIQUEIDENTIFIER NOT NULL,
+                EffectiveFrom DATE NOT NULL,
+                DailyCalorieTarget DECIMAL(8,2) NOT NULL,
+                ProteinTarget DECIMAL(8,2) NOT NULL,
+                CarbTarget DECIMAL(8,2) NOT NULL,
+                FatTarget DECIMAL(8,2) NOT NULL,
+                WaterTargetMl INT NOT NULL,
+                CalculationMode NVARCHAR(16) NOT NULL,
+                NutritionGoal NVARCHAR(32) NULL,
+                GoalPace NVARCHAR(32) NULL,
+                AlgorithmVersion NVARCHAR(32) NULL,
+                CreatedAt DATETIME2 NOT NULL,
+                CONSTRAINT PK_NutritionGoalHistory PRIMARY KEY CLUSTERED (Id),
+                CONSTRAINT FK_NutritionGoalHistory_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id),
+                CONSTRAINT FK_NutritionGoalHistory_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                CONSTRAINT CK_NutritionGoalHistory_Mode CHECK (CalculationMode IN (N'Automatic', N'Manual')),
+                CONSTRAINT CK_NutritionGoalHistory_Goal CHECK (NutritionGoal IS NULL OR NutritionGoal IN (N'LoseFat', N'MaintainWeight', N'BuildMuscle')),
+                CONSTRAINT CK_NutritionGoalHistory_Pace CHECK (GoalPace IS NULL OR GoalPace IN (N'Gentle', N'Moderate', N'Gradual', N'Maintain'))
+            );
+            CREATE UNIQUE INDEX UX_NutritionGoalHistory_User_Tenant_Day
+                ON app.NutritionGoalHistory (UserId, TenantId, EffectiveFrom);
+            CREATE INDEX IX_NutritionGoalHistory_User_Tenant_Effective
+                ON app.NutritionGoalHistory (UserId, TenantId, EffectiveFrom DESC);
+
+            INSERT INTO app.NutritionGoalHistory
+            (
+                Id, UserId, TenantId, EffectiveFrom,
+                DailyCalorieTarget, ProteinTarget, CarbTarget, FatTarget, WaterTargetMl,
+                CalculationMode, NutritionGoal, GoalPace, AlgorithmVersion, CreatedAt
+            )
+            SELECT
+                NEWID(),
+                p.UserId,
+                p.TenantId,
+                CAST(p.CreatedAt AS DATE),
+                p.DailyCalorieTarget,
+                p.ProteinTarget,
+                p.CarbTarget,
+                p.FatTarget,
+                p.WaterTargetMl,
+                p.CalculationMode,
+                p.NutritionGoal,
+                p.GoalPace,
+                p.CalculationAlgorithmVersion,
+                SYSUTCDATETIME()
+            FROM app.NutritionProfiles p
+            WHERE p.DeletedAt IS NULL;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="true"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                DROP TABLE IF EXISTS app.NutritionGoalHistory;
+                GO
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS RecommendedWaterMl;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS RecommendedFatGrams;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS RecommendedCarbGrams;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS RecommendedProteinGrams;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

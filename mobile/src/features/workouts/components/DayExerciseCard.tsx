@@ -44,9 +44,7 @@ export function DayExerciseCard({ exercise, index, onOpen }: DayExerciseCardProp
     >
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm + 2 }}>
         {media?.videoAvailable ? (
-          <Pressable accessibilityRole="button" onPress={onOpen}>
-            <ExerciseVideoPlayer compact height={68} media={media} />
-          </Pressable>
+          <ExerciseVideoPlayer compact height={68} media={media} />
         ) : (
           <MuscleGroupThumbnail exercise={detail.data ?? null} label={muscle} />
         )}

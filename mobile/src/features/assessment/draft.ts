@@ -29,6 +29,12 @@ export function emptyDraft(): AssessmentDraft {
       medications: '',
       doctorRestrictions: '',
       additionalNotes: '',
+      isPregnant: null,
+      isBreastfeeding: null,
+      hasKidneyDisease: null,
+      hasHeartFailure: null,
+      hasPrescribedFluidRestriction: null,
+      hasEatingDisorderConcern: null,
     },
     workout: {
       location: '',
@@ -229,6 +235,12 @@ function normalizeHealth(value: FitnessAssessment['health']) {
     medications: value.medications ?? '',
     doctorRestrictions: value.doctorRestrictions ?? '',
     additionalNotes: value.additionalNotes ?? '',
+    isPregnant: value.isPregnant ?? null,
+    isBreastfeeding: value.isBreastfeeding ?? null,
+    hasKidneyDisease: value.hasKidneyDisease ?? null,
+    hasHeartFailure: value.hasHeartFailure ?? null,
+    hasPrescribedFluidRestriction: value.hasPrescribedFluidRestriction ?? null,
+    hasEatingDisorderConcern: value.hasEatingDisorderConcern ?? null,
   };
 }
 

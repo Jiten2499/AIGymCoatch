@@ -1,8 +1,9 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { PageState } from "../../../components/AdminShell";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { UserAvatar } from "../../../components/UserAvatar";
 import { DataTable } from "../../../components/DataTable";
 import { api, ApiError } from "../../../lib/api";
@@ -14,8 +15,19 @@ export default function UsersPage() {
   const users = useQuery({ queryKey: ["platform-users"], queryFn: () => api<Page<PlatformUser>>("/platform/users?page=1&pageSize=100") });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [assigning, setAssigning] = useState(false);
+  const [revoking, setRevoking] = useState(false);
   const rows = users.data?.items ?? [];
   const selectedRows = rows.filter((row) => selected.has(row.id));
+  const selectedUser = selectedRows[0] ?? null;
+  const canRevoke = selectedRows.length === 1 && Boolean(selectedUser?.plan);
+
+  const revoke = useMutation({
+    mutationFn: (userId: string) => api(`/platform/users/${userId}/plan/revoke`, { method: "POST" }),
+    onSuccess: async () => {
+      setRevoking(false);
+      await client.invalidateQueries({ queryKey: ["platform-users"] });
+    },
+  });
 
   function toggle(row: PlatformUser) {
     setSelected((current) => {
@@ -47,10 +59,14 @@ export default function UsersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-semibold">Users</h1>
-          <p className="mt-2 max-w-3xl text-muted">Select one account, then Assign plan, to give that person a personal plan. A business workspace assigns seats to its own members from Business, then Users. {users.data ? `${users.data.totalCount} total.` : ""}</p>
+          <p className="mt-2 max-w-3xl text-muted">Select one account, then Assign plan or Revoke plan. Assign gives that person a personal plan. Revoke cancels their active personal subscription. A business workspace assigns seats to its own members from Business, then Users. {users.data ? `${users.data.totalCount} total.` : ""}</p>
         </div>
-        <button className="min-h-11 rounded-full border border-line px-4" disabled={selectedRows.length !== 1} onClick={() => setAssigning(true)} type="button">Assign plan</button>
+        <div className="flex flex-wrap gap-2">
+          <button className="min-h-11 rounded-full border border-line px-4" disabled={selectedRows.length !== 1} onClick={() => setAssigning(true)} type="button">Assign plan</button>
+          <button className="min-h-11 rounded-full border border-line px-4" disabled={!canRevoke} onClick={() => setRevoking(true)} type="button">Revoke plan</button>
+        </div>
       </div>
+      {revoke.error instanceof ApiError ? <p className="mt-4" role="alert">{revoke.error.message}</p> : null}
       <div className="mt-6">
         <DataTable
           columns={[
@@ -67,17 +83,27 @@ export default function UsersPage() {
           selection={{ isSelected: (row) => selected.has(row.id), label: (row) => `Select ${row.firstName} ${row.lastName}`, onToggle: toggle, onToggleVisible: toggleVisible }}
         />
       </div>
-      {assigning && selectedRows[0] ? (
+      {assigning && selectedUser ? (
         <AssignCatalogPlanDialog
           audience="personal"
-          description={`Choose the personal plan for ${selectedRows[0].firstName} ${selectedRows[0].lastName}.`}
+          description={`Choose the personal plan for ${selectedUser.firstName} ${selectedUser.lastName}.`}
           onCancel={() => setAssigning(false)}
           onSaved={async () => {
             setAssigning(false);
             await client.invalidateQueries({ queryKey: ["platform-users"] });
           }}
-          path={`/platform/users/${selectedRows[0].id}/plan`}
+          path={`/platform/users/${selectedUser.id}/plan`}
           title="Assign plan"
+        />
+      ) : null}
+      {revoking && selectedUser ? (
+        <ConfirmDialog
+          body={`Revoke the ${selectedUser.plan} plan from ${selectedUser.firstName} ${selectedUser.lastName}? They will lose personal plan features until another plan is assigned.`}
+          confirmLabel="Revoke plan"
+          onCancel={() => setRevoking(false)}
+          onConfirm={() => revoke.mutate(selectedUser.id)}
+          pending={revoke.isPending}
+          title="Revoke personal plan"
         />
       ) : null}
     </PageState>

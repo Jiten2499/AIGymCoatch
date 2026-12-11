@@ -12,7 +12,13 @@ public sealed record AssessmentHealthSection(
     string? FoodIntolerances,
     string? Medications,
     string? DoctorRestrictions,
-    string? AdditionalNotes);
+    string? AdditionalNotes,
+    bool? IsPregnant = null,
+    bool? IsBreastfeeding = null,
+    bool? HasKidneyDisease = null,
+    bool? HasHeartFailure = null,
+    bool? HasPrescribedFluidRestriction = null,
+    bool? HasEatingDisorderConcern = null);
 
 public sealed record AssessmentWorkoutSection(
     string? Location,

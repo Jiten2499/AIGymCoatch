@@ -5,6 +5,7 @@ using LifeFitAI.Application.Gym.Ledger;
 using LifeFitAI.Application.Gym.Members;
 using LifeFitAI.Application.Gym.Payments;
 using LifeFitAI.Application.Identity;
+using LifeFitAI.Application.Sms;
 using LifeFitAI.Domain.Gym;
 using LifeFitAI.Domain.Identity;
 using LifeFitAI.SharedKernel.Abstractions;
@@ -56,6 +57,7 @@ public sealed class CreateMembershipCommandHandler : IRequestHandler<CreateMembe
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _clock;
     private readonly IClientContext _client;
+    private readonly IMembershipLifecycleSms? _sms;
 
     public CreateMembershipCommandHandler(
         IOperationGuard guard,
@@ -71,7 +73,8 @@ public sealed class CreateMembershipCommandHandler : IRequestHandler<CreateMembe
         IAuditLogRepository audit,
         IUnitOfWork unitOfWork,
         IDateTimeProvider clock,
-        IClientContext client)
+        IClientContext client,
+        IMembershipLifecycleSms? sms = null)
     {
         _guard = guard;
         _actor = actor;
@@ -87,6 +90,7 @@ public sealed class CreateMembershipCommandHandler : IRequestHandler<CreateMembe
         _unitOfWork = unitOfWork;
         _clock = clock;
         _client = client;
+        _sms = sms;
     }
 
     public async Task<Result<GymMembershipResponse>> Handle(CreateMembershipCommand request, CancellationToken cancellationToken)
@@ -150,6 +154,7 @@ public sealed class CreateMembershipCommandHandler : IRequestHandler<CreateMembe
         }
 
         GymMembership? created = null;
+        MembershipPayment? recordedPayment = null;
         decimal totalPaid = 0m;
         Error? error = null;
         await _unitOfWork.ExecuteInTransactionAsync(async ct =>
@@ -201,6 +206,7 @@ public sealed class CreateMembershipCommandHandler : IRequestHandler<CreateMembe
 
                 await _audit.AddAsync(AuditLog.Create(Guid.NewGuid(), tenantId, actorId, "MembershipPaymentRecorded", "MembershipPayment", payment.Id, membership.Id.ToString(), $"{payment.Amount} {payment.Currency} {payment.PaymentMethod}", _client.IpAddress, _client.UserAgent, _clock.UtcNow), ct).ConfigureAwait(false);
                 totalPaid = payment.Amount;
+                recordedPayment = payment;
             }
 
             if (request.AssignAppAccess && request.AppSubscriptionId is Guid appSubscriptionId)
@@ -220,6 +226,15 @@ public sealed class CreateMembershipCommandHandler : IRequestHandler<CreateMembe
         if (error is not null)
         {
             return Result.Failure<GymMembershipResponse>(error);
+        }
+
+        if (_sms is not null && created is not null)
+        {
+            await _sms.NotifyMembershipActivatedAsync(tenantId, member, created, plan.Name, null, cancellationToken).ConfigureAwait(false);
+            if (recordedPayment is not null)
+            {
+                await _sms.NotifyPaymentConfirmationAsync(tenantId, member, recordedPayment, null, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         return Result.Success(Map(created!, today, totalPaid));

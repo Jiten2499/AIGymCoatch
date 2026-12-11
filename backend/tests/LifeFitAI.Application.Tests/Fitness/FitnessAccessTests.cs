@@ -142,6 +142,23 @@ public sealed class FitnessAccessTests
     }
 
     [Fact]
+    public async Task NutritionAdvice_AppendsDisclaimerWithoutFailingSafety()
+    {
+        var provider = Substitute.For<IAiProvider>();
+        provider.CompleteAsync(Arg.Any<AiCompletionRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new AiCompletionResult(true, "Balance protein across meals and keep carbs near training.", 10, 20, string.Empty));
+        var ai = Substitute.For<IAiRepository>();
+        var handler = AiHandler(Allow(), provider, ai);
+
+        var result = await handler.Handle(new NutritionAdviceCommand(null), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Message.Should().Contain("Balance protein across meals");
+        result.Value.Message.Should().Contain("not medical advice");
+        await ai.Received(2).AddMessageAsync(Arg.Any<AiMessage>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Coach_DoesNotStoreAnAssistantMessageWhenTheProviderFails()
     {
         var provider = Substitute.For<IAiProvider>();

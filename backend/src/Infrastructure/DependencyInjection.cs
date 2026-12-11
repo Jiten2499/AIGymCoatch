@@ -14,7 +14,9 @@ using LifeFitAI.Application.Gym.Dashboard;
 using LifeFitAI.Application.Gym.Trainers;
 using LifeFitAI.Application.Gym.Pt;
 using LifeFitAI.Application.Email;
+using LifeFitAI.Application.Sms;
 using LifeFitAI.Application.Identity;
+using LifeFitAI.Infrastructure.Sms;
 using LifeFitAI.Application.Authorization;
 using LifeFitAI.Application.Licensing;
 using LifeFitAI.Application.Platform;
@@ -76,6 +78,7 @@ public static class DependencyInjection
         services.AddSingleton<IAccessTokenFactory, JwtAccessTokenFactory>();
         services.AddSingleton<ITokenSettings, TokenSettings>();
         services.Configure<PublicAppEmailOptions>(configuration.GetSection(PublicAppEmailOptions.SectionName));
+        services.Configure<LifeFitAI.Application.Sms.SmsOptions>(configuration.GetSection(LifeFitAI.Application.Sms.SmsOptions.SectionName));
         services.AddSingleton<IEmailSecretProtector, DataProtectionEmailSecretProtector>();
         services.AddScoped<IEmailConfigStore, EmailConfigStore>();
         services.AddScoped<IEmailDeliveryStore, EmailDeliveryStore>();
@@ -87,6 +90,21 @@ public static class DependencyInjection
         services.AddSingleton<IPublicAppLinks, PublicAppLinks>();
         services.AddScoped<IAccountActivationMailer, AccountActivationMailer>();
         services.AddScoped<IPasswordResetNotifier, QueuedPasswordResetNotifier>();
+        services.AddSingleton<IPhoneNumberNormalizer, PhoneNumberNormalizer>();
+        services.AddSingleton<ISmsSecretProtector, DataProtectionSmsSecretProtector>();
+        services.AddScoped<ISmsConfigStore, SmsConfigStore>();
+        services.AddScoped<ISmsConfigCache, MemorySmsConfigCache>();
+        services.AddScoped<ISmsRuntimeSettingsAccessor, SmsRuntimeSettingsAccessor>();
+        services.AddScoped<ISmsDeliveryStore, SmsDeliveryStore>();
+        services.AddScoped<ISmsService, OutboxSmsService>();
+        services.AddScoped<ITransactionalSmsPublisher, TransactionalSmsPublisher>();
+        services.AddHttpClient<ISmsProvider, Msg91SmsProvider>((_, client) =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(20);
+        });
+        services.AddScoped<ISmsDeliveryQuery, SmsDeliveryQuery>();
+        services.AddScoped<IPhoneVerificationStore, PhoneVerificationStore>();
+        services.AddScoped<IMembershipLifecycleSms, MembershipLifecycleSms>();
         services.AddScoped<ICurrentActor, AnonymousActor>();
         services.AddScoped<IClientContext, AnonymousClient>();
         services.AddScoped<AuditableEntityInterceptor>();
@@ -104,6 +122,7 @@ public static class DependencyInjection
         services.AddScoped<LifeFitAI.Application.Gym.Configuration.ITenantCurrencyStore, TenantCurrencyStore>();
         services.AddScoped<IBranchRepository, BranchRepository>();
         services.AddScoped<IPeopleRepository, PeopleRepository>();
+        services.AddScoped<LifeFitAI.Application.Gym.Members.IMemberImportSpreadsheet, LifeFitAI.Infrastructure.Gym.ClosedXmlMemberImportSpreadsheet>();
         services.AddScoped<IBusinessProfileSoftDelete, BusinessProfileSoftDelete>();
         services.AddScoped<LifeFitAI.Application.Tenancy.IStaffDetailReader, StaffDetailReader>();
         services.AddScoped<ITrainerWorkspace, TrainerWorkspace>();

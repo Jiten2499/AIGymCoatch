@@ -214,6 +214,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<NutritionProfile> NutritionProfiles => Set<NutritionProfile>();
 
+    public DbSet<NutritionGoalHistory> NutritionGoalHistories => Set<NutritionGoalHistory>();
+
     public DbSet<NutritionLog> NutritionLogs => Set<NutritionLog>();
 
     public DbSet<MealPlanTemplate> MealPlanTemplates => Set<MealPlanTemplate>();
@@ -281,6 +283,12 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<EmailProviderConfiguration> EmailProviderConfigurations => Set<EmailProviderConfiguration>();
 
     public DbSet<EmailDeliveryLog> EmailDeliveryLogs => Set<EmailDeliveryLog>();
+
+    public DbSet<LifeFitAI.Domain.Sms.SmsDeliveryLog> SmsDeliveryLogs => Set<LifeFitAI.Domain.Sms.SmsDeliveryLog>();
+
+    public DbSet<LifeFitAI.Domain.Sms.PhoneVerificationChallenge> PhoneVerificationChallenges => Set<LifeFitAI.Domain.Sms.PhoneVerificationChallenge>();
+
+    public DbSet<LifeFitAI.Domain.Sms.SmsProviderConfiguration> SmsProviderConfigurations => Set<LifeFitAI.Domain.Sms.SmsProviderConfiguration>();
 
     public DbSet<TenantStorageConnection> TenantStorageConnections => Set<TenantStorageConnection>();
 

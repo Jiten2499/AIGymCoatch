@@ -12,13 +12,16 @@ import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
 import { featureCodes } from '../../../constants/access';
 import { errorText } from '../../../services/api/problem';
+import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
 import { ChatSearchField } from '../../chat/components/ChatSearchField';
 import { useFoodSearch } from '../api/queries';
+import { AiNutritionUpgradeDialog } from '../components/AiNutritionUpgradeDialog';
 import { FoodCategoryIcon } from '../components/FoodCategoryIcon';
 import { FoodFilterChips } from '../components/FoodFilterChips';
 import { FoodListItem } from '../components/FoodListItem';
 import { MealSelector } from '../components/MealSelector';
 import { localDate } from '../dates';
+import { foodDetailParamsFromCatalogue } from '../foodServing';
 import { mealTypes, type MealType } from '../types';
 
 export function FoodSearchScreen() {
@@ -34,7 +37,18 @@ export function FoodSearchScreen() {
     ? route.params.mealType
     : 'Breakfast') as MealType;
   const [mealType, setMealType] = useState<MealType>(initialMeal);
+  const [upgradeVisible, setUpgradeVisible] = useState(false);
+  const features = useWorkspaceFeatures();
+  const canScanFood = features.data?.[featureCodes.aiNutrition] === true;
   const search = useFoodSearch(debounced);
+
+  const openFoodScan = () => {
+    if (!canScanFood) {
+      setUpgradeVisible(true);
+      return;
+    }
+    navigation.navigate('FoodScan', { mealType, date: route.params?.date ?? localDate() });
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(term.trim()), 300);
@@ -116,19 +130,11 @@ export function FoodSearchScreen() {
                   addLabel={t('nutrition.addFood')}
                   macros={`${Math.round(food.caloriesPer100g)} kcal · P ${Math.round(food.proteinPer100g)} · C ${Math.round(food.carbohydratesPer100g)} · F ${Math.round(food.fatPer100g)}`}
                   name={food.name}
-                  onAdd={() => navigation.navigate('NutritionFoodDetail', {
-                    foodName: food.name,
-                    category: food.category,
-                    unit: food.defaultUnit,
-                    basisQuantity: 100,
-                    calories: food.caloriesPer100g,
-                    protein: food.proteinPer100g,
-                    carbohydrates: food.carbohydratesPer100g,
-                    fat: food.fatPer100g,
-                    mealType,
-                    date: route.params?.date ?? localDate(),
-                  })}
-                  subtitle={`${food.category}${food.preparation ? ` · ${food.preparation}` : ''} · per 100 g`}
+                  onAdd={() => navigation.navigate(
+                    'NutritionFoodDetail',
+                    foodDetailParamsFromCatalogue(food, mealType, route.params?.date ?? localDate()),
+                  )}
+                  subtitle={`${food.category}${food.preparation ? ` · ${food.preparation}` : ''} · ${food.defaultServingGrams} g / ${food.defaultUnit}`}
                 />
               ))}
             </View>
@@ -154,13 +160,18 @@ export function FoodSearchScreen() {
               </AppText>
               <View style={{ alignSelf: 'stretch', gap: theme.spacing.sm, marginTop: theme.spacing.sm }}>
                 <AppButton label={t('nutrition.useQuickAdd')} onPress={openQuickAdd} />
-                <AppButton label={t('nutrition.aiFoodScan')} onPress={() => navigation.navigate('FoodScan', { mealType, date: route.params?.date ?? localDate() })} variant="secondary" />
+                <AppButton label={t('nutrition.aiFoodScan')} onPress={openFoodScan} variant="secondary" />
                 <AppButton label={t('nutrition.scanBarcode')} onPress={() => navigation.navigate('FoodBarcode')} variant="secondary" />
               </View>
             </View>
           )}
         </ScrollView>
       </ScreenState>
+      <AiNutritionUpgradeDialog
+        onBuyPlan={() => navigation.navigate('PersonalPlans')}
+        onClose={() => setUpgradeVisible(false)}
+        visible={upgradeVisible}
+      />
     </FeatureGate>
   );
 }

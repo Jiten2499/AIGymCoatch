@@ -24,12 +24,13 @@ public sealed class NutritionMathTests
     }
 
     [Fact]
-    public void TargetCalculator_ClampsAndSplitsMacros()
+    public void TargetCalculator_NoLongerUsesDeterministicMifflinTargets()
     {
         var suggested = NutritionTargetCalculator.Suggest(80, 175, 30, "male", ActivityLevel.Moderate, FitnessGoalType.MuscleGain, 3m);
-        suggested.DailyCalories.Should().BeInRange(1200, 4500);
-        suggested.ProteinGrams.Should().BeGreaterThan(100);
+        suggested.DailyCalories.Should().Be(0);
+        suggested.ProteinGrams.Should().Be(0);
         suggested.WaterTargetMl.Should().Be(3000);
-        suggested.Methodology.Should().Be("mifflin-st-jeor-v1");
+        suggested.Methodology.Should().Be("ai-nutrition-goals-v1");
+        suggested.Methodology.Should().NotContain("mifflin");
     }
 }

@@ -16,6 +16,23 @@ public sealed class NutritionProfileConfiguration : IEntityTypeConfiguration<Nut
         builder.Property(entity => entity.CarbTarget).HasPrecision(8, 2);
         builder.Property(entity => entity.FatTarget).HasPrecision(8, 2);
         builder.Property(entity => entity.DietaryPreference).HasConversion<string>().HasMaxLength(32);
+        builder.Property(entity => entity.CalculationMode).HasConversion<string>().HasMaxLength(16);
+        builder.Property(entity => entity.NutritionGoal).HasConversion<string>().HasMaxLength(32);
+        builder.Property(entity => entity.GoalPace).HasConversion<string>().HasMaxLength(32);
+        builder.Property(entity => entity.Bmr).HasPrecision(8, 2);
+        builder.Property(entity => entity.Tdee).HasPrecision(8, 2);
+        builder.Property(entity => entity.CalorieAdjustment).HasPrecision(8, 2);
+        builder.Property(entity => entity.RecommendedCalories).HasPrecision(8, 2);
+        builder.Property(entity => entity.RecommendedProteinGrams).HasPrecision(8, 2);
+        builder.Property(entity => entity.RecommendedCarbGrams).HasPrecision(8, 2);
+        builder.Property(entity => entity.RecommendedFatGrams).HasPrecision(8, 2);
+        builder.Property(entity => entity.CalculationAlgorithmVersion).HasMaxLength(32);
+        builder.Property(entity => entity.ManualOverrideFields).HasMaxLength(256);
+        builder.Property(entity => entity.AssessmentFingerprint).HasMaxLength(128);
+        builder.Property(entity => entity.AiProvider).HasMaxLength(64);
+        builder.Property(entity => entity.AiModel).HasMaxLength(100);
+        builder.Property(entity => entity.AiPromptVersion).HasMaxLength(64);
+        builder.Property(entity => entity.AiValidationStatus).HasMaxLength(32);
         builder.Property(entity => entity.RowVersion).IsRowVersion();
         builder.HasOne<UserAccount>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Tenant>().WithMany().HasForeignKey(entity => entity.TenantId).OnDelete(DeleteBehavior.Restrict);
@@ -116,6 +133,26 @@ public sealed class ChallengeParticipantConfiguration : IEntityTypeConfiguration
         builder.HasOne<Challenge>().WithMany().HasForeignKey(entity => entity.ChallengeId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UserAccount>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Tenant>().WithMany().HasForeignKey(entity => entity.TenantId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class NutritionGoalHistoryConfiguration : IEntityTypeConfiguration<NutritionGoalHistory>
+{
+    public void Configure(EntityTypeBuilder<NutritionGoalHistory> builder)
+    {
+        builder.ToTable("NutritionGoalHistory", "app");
+        builder.HasKey(entity => entity.Id);
+        builder.Property(entity => entity.DailyCalorieTarget).HasPrecision(8, 2);
+        builder.Property(entity => entity.ProteinTarget).HasPrecision(8, 2);
+        builder.Property(entity => entity.CarbTarget).HasPrecision(8, 2);
+        builder.Property(entity => entity.FatTarget).HasPrecision(8, 2);
+        builder.Property(entity => entity.CalculationMode).HasConversion<string>().HasMaxLength(16);
+        builder.Property(entity => entity.NutritionGoal).HasConversion<string>().HasMaxLength(32);
+        builder.Property(entity => entity.GoalPace).HasConversion<string>().HasMaxLength(32);
+        builder.Property(entity => entity.AlgorithmVersion).HasMaxLength(32);
+        builder.HasOne<UserAccount>().WithMany().HasForeignKey(entity => entity.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Tenant>().WithMany().HasForeignKey(entity => entity.TenantId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(entity => new { entity.UserId, entity.TenantId, entity.EffectiveFrom }).IsUnique();
     }
 }
 

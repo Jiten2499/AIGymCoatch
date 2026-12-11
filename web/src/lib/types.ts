@@ -149,6 +149,72 @@ export type EmailDeliveryLog = {
 
 export type EmailDeliveryPage = { items: EmailDeliveryLog[]; page: number; pageSize: number; totalCount: number };
 
+export type SmsTemplateMapping = {
+  code: string;
+  displayName: string;
+  flowId: string;
+  enabled: boolean;
+  description: string;
+};
+
+export type SmsConfiguration = {
+  id: string | null;
+  provider: string;
+  displayName: string;
+  isEnabled: boolean;
+  isActive: boolean;
+  authKeyConfigured: boolean;
+  authKeyMasked: string;
+  senderId: string;
+  dltEntityId: string;
+  baseUrl: string;
+  defaultCountryCode: string;
+  allowedCountryCodes: string;
+  requestTimeoutSeconds: number;
+  maxDeliveryAttempts: number;
+  retryBaseDelaySeconds: number;
+  templates: SmsTemplateMapping[];
+  status: string;
+  healthStatus: string;
+  lastTestedAt: string | null;
+  lastTestStatus: string | null;
+  lastTestMessage: string | null;
+  lastSmsSentAt: string | null;
+  lastSmsStatus: string | null;
+  configVersion: number;
+  updatedAt: string | null;
+  updatedByName: string | null;
+};
+
+export type SmsTestResult = {
+  succeeded: boolean;
+  status: string;
+  message: string;
+  recipientMasked: string | null;
+  providerMessageId: string | null;
+  testedAt: string;
+  deliveryLogId: string | null;
+};
+
+export type SmsDeliveryLog = {
+  id: string;
+  tenantId: string;
+  recipientMasked: string;
+  templateCode: string;
+  provider: string;
+  status: string;
+  classification: string;
+  attemptCount: number;
+  providerMessageId: string | null;
+  failureCode: string | null;
+  failureReason: string | null;
+  queuedAt: string;
+  submittedAt: string | null;
+  deliveredAt: string | null;
+};
+
+export type SmsDeliveryPage = { items: SmsDeliveryLog[]; page: number; pageSize: number; totalCount: number };
+
 export type Plan = {
   id: string;
   code: string;

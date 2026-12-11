@@ -63,15 +63,27 @@ public sealed class NutritionEngagementHandler :
     private readonly ICurrentActor _actor;
     private readonly INutritionRepository _nutrition;
     private readonly IFitnessRepository _fitness;
+    private readonly INutritionCalculationService _calculator;
+    private readonly IAINutritionRecommendationService _recommendations;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _clock;
 
-    public NutritionEngagementHandler(IOperationGuard guard, ICurrentActor actor, INutritionRepository nutrition, IFitnessRepository fitness, IUnitOfWork unitOfWork, IDateTimeProvider clock)
+    public NutritionEngagementHandler(
+        IOperationGuard guard,
+        ICurrentActor actor,
+        INutritionRepository nutrition,
+        IFitnessRepository fitness,
+        INutritionCalculationService calculator,
+        IAINutritionRecommendationService recommendations,
+        IUnitOfWork unitOfWork,
+        IDateTimeProvider clock)
     {
         _guard = guard;
         _actor = actor;
         _nutrition = nutrition;
         _fitness = fitness;
+        _calculator = calculator;
+        _recommendations = recommendations;
         _unitOfWork = unitOfWork;
         _clock = clock;
     }
@@ -310,14 +322,47 @@ public sealed class NutritionEngagementHandler :
 
     public async Task<Result<SuggestedTargetsResponse>> Handle(SuggestNutritionTargetsQuery request, CancellationToken cancellationToken)
     {
-        var scope = await Scope.Open(_guard, _actor, PermissionCodes.NutritionRead, FeatureCodes.Nutrition, cancellationToken).ConfigureAwait(false);
+        var scope = await Scope.Open(_guard, _actor, PermissionCodes.NutritionRead, FeatureCodes.AiNutrition, cancellationToken).ConfigureAwait(false);
         if (scope.IsFailure)
         {
-            return Result.Failure<SuggestedTargetsResponse>(scope.Error);
+            return Result.Failure<SuggestedTargetsResponse>(AiErrors.Unavailable);
         }
 
-        var suggested = await BuildSuggestionAsync(scope.Value.TenantId, scope.Value.UserId, cancellationToken).ConfigureAwait(false);
-        return Result.Success(new SuggestedTargetsResponse(suggested.DailyCalories, suggested.ProteinGrams, suggested.CarbGrams, suggested.FatGrams, suggested.WaterTargetMl, suggested.Methodology));
+        var assessment = await _fitness.GetAssessmentAsync(scope.Value.TenantId, scope.Value.UserId, cancellationToken).ConfigureAwait(false);
+        var today = DateOnly.FromDateTime(_clock.UtcNow);
+        var summary = _calculator.SummarizeAssessment(assessment, today);
+        var goal = NutritionCalculationPolicy.MapAssessmentGoal(summary.PrimaryGoal);
+        var pace = NutritionCalculationPolicy.DefaultPace(goal);
+        var lifestyleLitres = assessment is null
+            ? null
+            : AssessmentWorkoutBrief.Read<AssessmentLifestyleSection>(assessment.LifestyleJson)?.DailyWaterLitres;
+        var lifestyleWater = lifestyleLitres is > 0 and <= 8
+            ? (int?)Math.Round(lifestyleLitres.Value * 1000m, MidpointRounding.AwayFromZero)
+            : null;
+        var result = await _recommendations.RecommendAsync(
+            new AiNutritionRecommendationRequest(
+                scope.Value.UserId,
+                scope.Value.TenantId,
+                summary,
+                goal,
+                pace,
+                null,
+                assessment?.HealthJson,
+                lifestyleWater,
+                _clock.UtcNow),
+            cancellationToken).ConfigureAwait(false);
+        if (!result.Succeeded || result.DailyCalorieTarget is null)
+        {
+            return Result.Failure<SuggestedTargetsResponse>(MapRecommendationError(result));
+        }
+
+        return Result.Success(new SuggestedTargetsResponse(
+            result.DailyCalorieTarget.Value,
+            result.ProteinGrams ?? 0,
+            result.CarbohydrateGrams ?? 0,
+            result.FatGrams ?? 0,
+            result.WaterTargetMl ?? 3000,
+            result.AlgorithmVersion));
     }
 
     public async Task<Result<NutritionProfileResponse>> Handle(SyncNutritionFromAssessmentCommand request, CancellationToken cancellationToken)
@@ -329,8 +374,9 @@ public sealed class NutritionEngagementHandler :
         }
 
         var assessment = await _fitness.GetAssessmentAsync(scope.Value.TenantId, scope.Value.UserId, cancellationToken).ConfigureAwait(false);
+        var today = DateOnly.FromDateTime(_clock.UtcNow);
+        var summary = _calculator.SummarizeAssessment(assessment, today);
         var diet = assessment is null ? null : AssessmentWorkoutBrief.Read<AssessmentDietSection>(assessment.DietJson);
-        var lifestyle = assessment is null ? null : AssessmentWorkoutBrief.Read<AssessmentLifestyleSection>(assessment.LifestyleJson);
         var profile = await _nutrition.GetProfileAsync(scope.Value.TenantId, scope.Value.UserId, cancellationToken).ConfigureAwait(false);
         if (profile is null)
         {
@@ -338,56 +384,143 @@ public sealed class NutritionEngagementHandler :
             await _nutrition.AddProfileAsync(profile, cancellationToken).ConfigureAwait(false);
         }
 
-        var preference = MapPreference(diet?.DietType);
-        var meals = diet?.MealsPerDay is >= 1 and <= 8 ? diet.MealsPerDay!.Value : profile.MealFrequency;
-        var water = lifestyle?.DailyWaterLitres is > 0 ? (int)Math.Round(lifestyle.DailyWaterLitres.Value * 1000m) : profile.WaterTargetMl;
+        var preference = summary.DietaryPreference ?? MapPreference(diet?.DietType) ?? profile.DietaryPreference;
+        var meals = summary.MealsPerDay ?? profile.MealFrequency;
+        var water = profile.WaterTargetMl;
         var calories = profile.DailyCalorieTarget;
         var protein = profile.ProteinTarget;
         var carbs = profile.CarbTarget;
         var fat = profile.FatTarget;
         if (request.ApplySuggestedTargets)
         {
-            var suggested = await BuildSuggestionAsync(scope.Value.TenantId, scope.Value.UserId, cancellationToken).ConfigureAwait(false);
-            calories = suggested.DailyCalories;
-            protein = suggested.ProteinGrams;
-            carbs = suggested.CarbGrams;
-            fat = suggested.FatGrams;
-            water = suggested.WaterTargetMl;
+            var aiScope = await Scope.Open(_guard, _actor, PermissionCodes.NutritionManage, FeatureCodes.AiNutrition, cancellationToken).ConfigureAwait(false);
+            if (aiScope.IsFailure)
+            {
+                return Result.Failure<NutritionProfileResponse>(AiErrors.Unavailable);
+            }
+
+            var goal = NutritionCalculationPolicy.MapAssessmentGoal(summary.PrimaryGoal);
+            var pace = NutritionCalculationPolicy.DefaultPace(goal);
+            var lifestyleLitres = assessment is null
+                ? null
+                : AssessmentWorkoutBrief.Read<AssessmentLifestyleSection>(assessment.LifestyleJson)?.DailyWaterLitres;
+            var lifestyleWater = lifestyleLitres is > 0 and <= 8
+                ? (int?)Math.Round(lifestyleLitres.Value * 1000m, MidpointRounding.AwayFromZero)
+                : null;
+            var calculated = await _recommendations.RecommendAsync(
+                new AiNutritionRecommendationRequest(
+                    scope.Value.UserId,
+                    scope.Value.TenantId,
+                    summary,
+                    goal,
+                    pace,
+                    null,
+                    assessment?.HealthJson,
+                    lifestyleWater,
+                    _clock.UtcNow),
+                cancellationToken).ConfigureAwait(false);
+            if (!calculated.Succeeded || calculated.DailyCalorieTarget is null)
+            {
+                return Result.Failure<NutritionProfileResponse>(MapRecommendationError(calculated));
+            }
+
+            calories = calculated.DailyCalorieTarget.Value;
+            protein = calculated.ProteinGrams ?? protein;
+            carbs = calculated.CarbohydrateGrams ?? carbs;
+            fat = calculated.FatGrams ?? fat;
+            water = calculated.WaterTargetMl ?? water;
+            profile.ApplyGoals(
+                calories,
+                protein,
+                carbs,
+                fat,
+                preference,
+                meals,
+                water,
+                NutritionCalculationMode.Automatic,
+                goal,
+                pace,
+                calculated.Bmr,
+                calculated.Tdee,
+                calculated.CalorieAdjustment,
+                calculated.RecommendedCalories,
+                calculated.AlgorithmVersion,
+                calculated.Explanation is null ? null : System.Text.Json.JsonSerializer.Serialize(NutritionGoalsHandler.MapCalculation(calculated).Explanation),
+                null,
+                _clock.UtcNow,
+                summary.AssessmentFingerprint,
+                calculated.ProteinGrams,
+                calculated.CarbohydrateGrams,
+                calculated.FatGrams,
+                calculated.WaterTargetMl,
+                calculated.Provider,
+                calculated.Model,
+                calculated.PromptVersion,
+                calculated.AssessmentSnapshotJson,
+                calculated.RawRecommendationJson,
+                calculated.ValidatedRecommendationJson,
+                calculated.ValidationStatus,
+                calculated.GeneratedAt,
+                _clock.UtcNow);
+
+            var historyDay = today;
+            var existingHistory = await _nutrition.GetGoalHistoryExactAsync(scope.Value.TenantId, scope.Value.UserId, historyDay, cancellationToken).ConfigureAwait(false);
+            if (existingHistory is null)
+            {
+                await _nutrition.AddGoalHistoryAsync(
+                    NutritionGoalHistory.Create(
+                        Guid.NewGuid(),
+                        scope.Value.UserId,
+                        scope.Value.TenantId,
+                        historyDay,
+                        calories,
+                        protein,
+                        carbs,
+                        fat,
+                        water,
+                        NutritionCalculationMode.Automatic,
+                        goal,
+                        pace,
+                        calculated.AlgorithmVersion,
+                        _clock.UtcNow),
+                    cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                existingHistory.ReplaceTargets(calories, protein, carbs, fat, water, NutritionCalculationMode.Automatic, goal, pace, calculated.AlgorithmVersion, _clock.UtcNow);
+            }
+        }
+        else
+        {
+            profile.Update(calories, protein, carbs, fat, preference, meals, water);
         }
 
-        profile.Update(calories, protein, carbs, fat, preference, meals, water);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(NutritionProfileHandler.Map(profile));
     }
 
-    private async Task<SuggestedNutritionTargets> BuildSuggestionAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken)
-    {
-        var fitness = await _fitness.GetProfileAsync(tenantId, userId, cancellationToken).ConfigureAwait(false);
-        var assessment = await _fitness.GetAssessmentAsync(tenantId, userId, cancellationToken).ConfigureAwait(false);
-        var lifestyle = assessment is null ? null : AssessmentWorkoutBrief.Read<AssessmentLifestyleSection>(assessment.LifestyleJson);
-        int? age = null;
-        if (assessment?.DateOfBirth is DateOnly dob)
+    private static Error MapRecommendationError(AiNutritionRecommendationResult result) =>
+        result.FailureCode switch
         {
-            var today = DateOnly.FromDateTime(_clock.UtcNow);
-            age = today.Year - dob.Year - (today < dob.AddYears(today.Year - dob.Year) ? 1 : 0);
-        }
+            "nutrition.assessment_incomplete" => NutritionErrors.AssessmentIncomplete,
+            "nutrition.manual_required" => NutritionErrors.ManualRequired,
+            "nutrition.invalid_pace" => NutritionErrors.InvalidPace,
+            "nutrition.calorie_out_of_range" => NutritionErrors.CalorieOutOfRange,
+            "nutrition.macros_infeasible" => NutritionErrors.MacrosInfeasible,
+            "nutrition.macros_inconsistent" => NutritionErrors.MacrosInconsistent,
+            "ai.quota" => AiErrors.Quota,
+            "ai.unavailable" => AiErrors.Unavailable,
+            "ai.invalid_output" => AiErrors.InvalidOutput,
+            _ => NutritionErrors.CalculationFailed,
+        };
 
-        return NutritionTargetCalculator.Suggest(
-            assessment?.CurrentWeightKg ?? fitness?.Weight,
-            assessment?.HeightCm ?? fitness?.Height,
-            age,
-            assessment?.Gender,
-            fitness?.ActivityLevel ?? ActivityLevel.Moderate,
-            fitness?.PrimaryGoal,
-            lifestyle?.DailyWaterLitres);
-    }
-
-    private static DietaryPreference MapPreference(string? dietType) =>
+    private static DietaryPreference? MapPreference(string? dietType) =>
         dietType?.Trim().ToLowerInvariant() switch
         {
             "vegetarian" or "eggetarian" => DietaryPreference.Vegetarian,
             "vegan" => DietaryPreference.Vegan,
             "nonvegetarian" or "non-vegetarian" or "pescatarian" => DietaryPreference.NonVegetarian,
+            null or "" => null,
             _ => DietaryPreference.Custom,
         };
 }

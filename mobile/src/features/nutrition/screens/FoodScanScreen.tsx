@@ -6,11 +6,12 @@ import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
-import { FeatureGate } from '../../../components/access/FeatureGate';
+import { ScreenState } from '../../../components/feedback/ScreenState';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
 import { featureCodes } from '../../../constants/access';
 import { errorText } from '../../../services/api/problem';
+import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
 import { useAnalyzeFoodScan } from '../api/queries';
 import { FoodCategoryIcon } from '../components/FoodCategoryIcon';
 import { MealSelector } from '../components/MealSelector';
@@ -25,6 +26,7 @@ export function FoodScanScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const route = useRoute<RouteProp<AppStackParamList, 'FoodScan'>>();
+  const features = useWorkspaceFeatures();
   const analyze = useAnalyzeFoodScan();
   const initialMeal = (route.params?.mealType && mealTypes.includes(route.params.mealType as MealType)
     ? route.params.mealType
@@ -33,6 +35,25 @@ export function FoodScanScreen() {
   const [photo, setPhoto] = useState<PickedFoodPhoto | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
   const [phase, setPhase] = useState<'ready' | 'uploading' | 'identifying' | 'matching' | 'calculating'>('ready');
+
+  if (features.isLoading) {
+    return <ScreenState loading />;
+  }
+
+  if (features.isError) {
+    return <ScreenState error={errorText(features.error, t('common.offline'))} onRetry={() => void features.refetch()} />;
+  }
+
+  if (features.data?.[featureCodes.aiNutrition] !== true) {
+    return (
+      <View style={{ backgroundColor: theme.colors.background, flex: 1, gap: theme.spacing.lg, justifyContent: 'center', padding: theme.spacing.xl }}>
+        <AppText variant="title">{t('nutrition.aiFoodScan')}</AppText>
+        <AppText tone="muted">{t('nutrition.scanRequiresSubscription')}</AppText>
+        <AppButton label={t('nutrition.buyGrowFitPlan')} onPress={() => navigation.navigate('PersonalPlans')} />
+        <AppButton label={t('common.cancel')} onPress={() => navigation.goBack()} variant="secondary" />
+      </View>
+    );
+  }
 
   const pick = async (source: 'camera' | 'library') => {
     setPickError(null);
@@ -81,64 +102,62 @@ export function FoodScanScreen() {
   }[phase];
 
   return (
-    <FeatureGate code={featureCodes.nutrition} alternateCode={featureCodes.aiNutrition}>
-      <View style={{ backgroundColor: theme.colors.background, flex: 1 }}>
-        <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl, paddingBottom: theme.spacing.xxl + insets.bottom }}>
-          <AppText tone="muted">{t('nutrition.scanSubtitle')}</AppText>
+    <View style={{ backgroundColor: theme.colors.background, flex: 1 }}>
+      <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl, paddingBottom: theme.spacing.xxl + insets.bottom }}>
+        <AppText tone="muted">{t('nutrition.scanSubtitle')}</AppText>
 
-          <MealSelector
-            label={t('nutrition.selectMeal')}
-            mealLabel={(meal) => t(`nutrition.mealTypeValue.${meal}`)}
-            onChange={setMealType}
-            selectLabel={t('nutrition.selectMeal')}
-            value={mealType}
-          />
-
-          <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => { void pick('camera'); }}
-              style={{ alignItems: 'center', backgroundColor: theme.colors.accent, borderRadius: theme.radius.lg, flex: 1, gap: theme.spacing.sm, minHeight: 96, justifyContent: 'center', padding: theme.spacing.md }}
-            >
-              <FoodCategoryIcon accent kind="scan" size="md" />
-              <AppText style={{ color: theme.colors.onAccent, fontWeight: '700', textAlign: 'center' }}>{t('nutrition.takePhoto')}</AppText>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => { void pick('library'); }}
-              style={{ alignItems: 'center', backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.lg, borderWidth: 1, flex: 1, gap: theme.spacing.sm, minHeight: 96, justifyContent: 'center', padding: theme.spacing.md }}
-            >
-              <FoodCategoryIcon kind="foods" size="md" />
-              <AppText style={{ fontWeight: '700', textAlign: 'center' }}>{t('nutrition.chooseGallery')}</AppText>
-            </Pressable>
-          </View>
-
-          {photo ? (
-            <View style={{ gap: theme.spacing.sm }}>
-              <Image accessibilityIgnoresInvertColors source={{ uri: photo.uri }} style={{ backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radius.lg, height: 220, width: '100%' }} />
-              <AppButton label={t('nutrition.retakePhoto')} onPress={() => setPhoto(null)} variant="secondary" />
-            </View>
-          ) : (
-            <View style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.lg, borderWidth: 1, gap: theme.spacing.sm, padding: theme.spacing.lg }}>
-              <AppText variant="label">{t('nutrition.scanTipsTitle')}</AppText>
-              {[t('nutrition.scanTip1'), t('nutrition.scanTip2'), t('nutrition.scanTip3'), t('nutrition.scanTip4'), t('nutrition.scanTip5')].map((tip) => (
-                <AppText key={tip} tone="muted" variant="caption">• {tip}</AppText>
-              ))}
-            </View>
-          )}
-
-          <AppText tone="muted" variant="caption">{t('nutrition.scanPrivacy')}</AppText>
-          {pickError ? <AppText tone="danger">{pickError}</AppText> : null}
-          {analyze.isError ? <AppText accessibilityRole="alert" tone="danger">{errorText(analyze.error, t('nutrition.scanUnavailable'))}</AppText> : null}
-          {analyze.isPending ? <AppText tone="accent">{phaseLabel}</AppText> : null}
-        </ScrollView>
-        <StickyPrimaryAction
-          disabled={!photo || analyze.isPending}
-          label={analyze.isPending ? phaseLabel : t('nutrition.analyzeFood')}
-          loading={analyze.isPending}
-          onPress={() => { void submit(); }}
+        <MealSelector
+          label={t('nutrition.selectMeal')}
+          mealLabel={(meal) => t(`nutrition.mealTypeValue.${meal}`)}
+          onChange={setMealType}
+          selectLabel={t('nutrition.selectMeal')}
+          value={mealType}
         />
-      </View>
-    </FeatureGate>
+
+        <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => { void pick('camera'); }}
+            style={{ alignItems: 'center', backgroundColor: theme.colors.accent, borderRadius: theme.radius.lg, flex: 1, gap: theme.spacing.sm, minHeight: 96, justifyContent: 'center', padding: theme.spacing.md }}
+          >
+            <FoodCategoryIcon accent kind="scan" size="md" />
+            <AppText style={{ color: theme.colors.onAccent, fontWeight: '700', textAlign: 'center' }}>{t('nutrition.takePhoto')}</AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => { void pick('library'); }}
+            style={{ alignItems: 'center', backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.lg, borderWidth: 1, flex: 1, gap: theme.spacing.sm, minHeight: 96, justifyContent: 'center', padding: theme.spacing.md }}
+          >
+            <FoodCategoryIcon kind="foods" size="md" />
+            <AppText style={{ fontWeight: '700', textAlign: 'center' }}>{t('nutrition.chooseGallery')}</AppText>
+          </Pressable>
+        </View>
+
+        {photo ? (
+          <View style={{ gap: theme.spacing.sm }}>
+            <Image accessibilityIgnoresInvertColors source={{ uri: photo.uri }} style={{ backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radius.lg, height: 220, width: '100%' }} />
+            <AppButton label={t('nutrition.retakePhoto')} onPress={() => setPhoto(null)} variant="secondary" />
+          </View>
+        ) : (
+          <View style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.lg, borderWidth: 1, gap: theme.spacing.sm, padding: theme.spacing.lg }}>
+            <AppText variant="label">{t('nutrition.scanTipsTitle')}</AppText>
+            {[t('nutrition.scanTip1'), t('nutrition.scanTip2'), t('nutrition.scanTip3'), t('nutrition.scanTip4'), t('nutrition.scanTip5')].map((tip) => (
+              <AppText key={tip} tone="muted" variant="caption">• {tip}</AppText>
+            ))}
+          </View>
+        )}
+
+        <AppText tone="muted" variant="caption">{t('nutrition.scanPrivacy')}</AppText>
+        {pickError ? <AppText tone="danger">{pickError}</AppText> : null}
+        {analyze.isError ? <AppText accessibilityRole="alert" tone="danger">{errorText(analyze.error, t('nutrition.scanUnavailable'))}</AppText> : null}
+        {analyze.isPending ? <AppText tone="accent">{phaseLabel}</AppText> : null}
+      </ScrollView>
+      <StickyPrimaryAction
+        disabled={!photo || analyze.isPending}
+        label={analyze.isPending ? phaseLabel : t('nutrition.analyzeFood')}
+        loading={analyze.isPending}
+        onPress={() => { void submit(); }}
+      />
+    </View>
   );
 }

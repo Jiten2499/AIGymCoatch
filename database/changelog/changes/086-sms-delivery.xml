@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0106" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists schemaName="app" tableName="SmsDeliveryLogs"/></not>
+        </preConditions>
+        <comment>Ticket: LF-0106. MSG91 SMS delivery logs and backend-owned phone verification challenges. Index review: PK_SmsDeliveryLogs; UX_SmsDeliveryLogs_IdempotencyKey prevents duplicate sends; IX_SmsDeliveryLogs_Status_CreatedAtUtc supports admin filters; IX_SmsDeliveryLogs_ProviderMessageId matches webhooks; UX_PhoneVerificationChallenges_ActiveUser one open challenge per user; IX_PhoneVerificationChallenges_ExpiresAt cleans expired rows. Performance note: workers look up by idempotency key first; webhook updates use provider message id.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            CREATE TABLE app.SmsDeliveryLogs
+            (
+                Id UNIQUEIDENTIFIER NOT NULL,
+                TenantId UNIQUEIDENTIFIER NOT NULL,
+                RelatedTenantId UNIQUEIDENTIFIER NULL,
+                RecipientUserId UNIQUEIDENTIFIER NULL,
+                RecipientMasked NVARCHAR(32) NOT NULL,
+                RecipientE164Hash NVARCHAR(64) NOT NULL,
+                TemplateCode NVARCHAR(64) NOT NULL,
+                Provider NVARCHAR(32) NOT NULL,
+                Status NVARCHAR(32) NOT NULL,
+                Classification NVARCHAR(32) NOT NULL,
+                AttemptCount INT NOT NULL,
+                MaxAttempts INT NOT NULL,
+                ProviderMessageId NVARCHAR(200) NULL,
+                FailureCode NVARCHAR(64) NULL,
+                FailureReason NVARCHAR(500) NULL,
+                IdempotencyKey NVARCHAR(200) NOT NULL,
+                OutboxMessageId UNIQUEIDENTIFIER NULL,
+                CorrelationId NVARCHAR(100) NULL,
+                QueuedAt DATETIME2 NOT NULL,
+                SubmittedAt DATETIME2 NULL,
+                DeliveredAt DATETIME2 NULL,
+                LastAttemptAt DATETIME2 NULL,
+                CreatedAt DATETIME2 NOT NULL,
+                UpdatedAt DATETIME2 NOT NULL,
+                DeletedAt DATETIME2 NULL,
+                CreatedBy UNIQUEIDENTIFIER NULL,
+                UpdatedBy UNIQUEIDENTIFIER NULL,
+                RowVersion ROWVERSION NOT NULL,
+                CONSTRAINT PK_SmsDeliveryLogs PRIMARY KEY CLUSTERED (Id),
+                CONSTRAINT FK_SmsDeliveryLogs_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                CONSTRAINT FK_SmsDeliveryLogs_RelatedTenant FOREIGN KEY (RelatedTenantId) REFERENCES app.Tenants (Id),
+                CONSTRAINT CK_SmsDeliveryLogs_Status CHECK (Status IN (
+                    N'Queued', N'Processing', N'Submitted', N'Delivered', N'Retrying', N'Failed', N'Rejected', N'Unknown', N'Suppressed')),
+                CONSTRAINT CK_SmsDeliveryLogs_Classification CHECK (Classification IN (N'Security', N'Transactional', N'Test')),
+                CONSTRAINT CK_SmsDeliveryLogs_Provider CHECK (Provider IN (N'MSG91', N'None')),
+                CONSTRAINT UX_SmsDeliveryLogs_IdempotencyKey UNIQUE (IdempotencyKey)
+            );
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            CREATE INDEX IX_SmsDeliveryLogs_Status_CreatedAtUtc ON app.SmsDeliveryLogs (Status, CreatedAt) WHERE DeletedAt IS NULL;
+            CREATE INDEX IX_SmsDeliveryLogs_TenantId_CreatedAtUtc ON app.SmsDeliveryLogs (TenantId, CreatedAt) WHERE DeletedAt IS NULL;
+            CREATE INDEX IX_SmsDeliveryLogs_ProviderMessageId ON app.SmsDeliveryLogs (ProviderMessageId) WHERE DeletedAt IS NULL AND ProviderMessageId IS NOT NULL;
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            CREATE TABLE app.PhoneVerificationChallenges
+            (
+                Id UNIQUEIDENTIFIER NOT NULL,
+                UserId UNIQUEIDENTIFIER NOT NULL,
+                TenantId UNIQUEIDENTIFIER NULL,
+                PhoneE164Hash NVARCHAR(64) NOT NULL,
+                PhoneMasked NVARCHAR(32) NOT NULL,
+                CodeHash NVARCHAR(128) NOT NULL,
+                Purpose NVARCHAR(32) NOT NULL,
+                AttemptCount INT NOT NULL,
+                MaxAttempts INT NOT NULL,
+                ExpiresAt DATETIME2 NOT NULL,
+                ConsumedAt DATETIME2 NULL,
+                CreatedAt DATETIME2 NOT NULL,
+                UpdatedAt DATETIME2 NOT NULL,
+                DeletedAt DATETIME2 NULL,
+                CreatedBy UNIQUEIDENTIFIER NULL,
+                UpdatedBy UNIQUEIDENTIFIER NULL,
+                RowVersion ROWVERSION NOT NULL,
+                CONSTRAINT PK_PhoneVerificationChallenges PRIMARY KEY CLUSTERED (Id),
+                CONSTRAINT FK_PhoneVerificationChallenges_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id),
+                CONSTRAINT CK_PhoneVerificationChallenges_Purpose CHECK (Purpose IN (N'PhoneVerification', N'PasswordReset')),
+                CONSTRAINT CK_PhoneVerificationChallenges_Attempts CHECK (AttemptCount >= 0 AND MaxAttempts BETWEEN 1 AND 10)
+            );
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            CREATE UNIQUE INDEX UX_PhoneVerificationChallenges_ActiveUser
+                ON app.PhoneVerificationChallenges (UserId, Purpose)
+                WHERE ConsumedAt IS NULL AND DeletedAt IS NULL;
+            CREATE INDEX IX_PhoneVerificationChallenges_ExpiresAt
+                ON app.PhoneVerificationChallenges (ExpiresAt)
+                WHERE ConsumedAt IS NULL AND DeletedAt IS NULL;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                DROP TABLE IF EXISTS app.PhoneVerificationChallenges;
+                DROP TABLE IF EXISTS app.SmsDeliveryLogs;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

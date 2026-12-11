@@ -13,7 +13,9 @@ import {
   deleteWaterLog,
   generateMealPlan,
   getActiveMealPlan,
+  calculateNutritionGoals,
   getNutritionDashboard,
+  getNutritionGoals,
   getNutritionProfile,
   getNutritionProgress,
   getNutritionSummary,
@@ -26,6 +28,7 @@ import {
   logPlannedMeal,
   logRecipe,
   replacePlannedItem,
+  saveNutritionGoals,
   saveNutritionProfile,
   searchFoods,
   setHabit,
@@ -33,7 +36,7 @@ import {
   syncNutritionAssessment,
   toggleRecipeFavorite,
 } from './nutrition.api';
-import type { FoodScanConfirmItem, MealType, NutritionLogInput, NutritionProfileInput } from '../types';
+import type { CalculateNutritionGoalsInput, FoodScanConfirmItem, MealType, NutritionLogInput, NutritionProfileInput, SaveNutritionGoalsInput } from '../types';
 
 function invalidateNutrition(client: ReturnType<typeof useQueryClient>, tenantId: string) {
   return Promise.all([
@@ -59,6 +62,34 @@ export function useSaveNutritionProfile() {
     mutationFn: (body: NutritionProfileInput) => saveNutritionProfile(body),
     onSuccess: async (profile) => {
       client.setQueryData(tenantKey(tenantId, 'nutrition', 'profile'), profile);
+      await invalidateNutrition(client, tenantId);
+    },
+  });
+}
+
+export function useNutritionGoals() {
+  const tenantId = useTenantId();
+  return useQuery({
+    queryKey: tenantKey(tenantId, 'nutrition', 'goals'),
+    enabled: Boolean(tenantId),
+    queryFn: ({ signal }) => getNutritionGoals(signal),
+  });
+}
+
+export function useCalculateNutritionGoals() {
+  return useMutation({
+    mutationFn: (body: CalculateNutritionGoalsInput) => calculateNutritionGoals(body),
+  });
+}
+
+export function useSaveNutritionGoals() {
+  const tenantId = useTenantId();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SaveNutritionGoalsInput) => saveNutritionGoals(body),
+    onSuccess: async (goals) => {
+      client.setQueryData(tenantKey(tenantId, 'nutrition', 'goals'), goals);
+      client.setQueryData(tenantKey(tenantId, 'nutrition', 'profile'), goals.profile);
       await invalidateNutrition(client, tenantId);
     },
   });

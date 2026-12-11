@@ -8,6 +8,7 @@
     <ProjectReference Include="..\SharedKernel\LifeFitAI.SharedKernel.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="ClosedXML" />
     <PackageReference Include="Google.Apis.Auth" />
     <PackageReference Include="Hangfire.AspNetCore" />
     <PackageReference Include="Hangfire.SqlServer" />

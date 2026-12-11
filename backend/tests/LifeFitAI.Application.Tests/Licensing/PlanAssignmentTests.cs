@@ -78,10 +78,47 @@ public sealed class PlanAssignmentTests
         rejected.Error.Code.Should().Be("license.plan_missing");
     }
 
+    [Fact]
+    public async Task RevokeUserPlan_CancelsActivePersonalSubscription()
+    {
+        var user = UserAccount.Create(Guid.NewGuid(), Guid.NewGuid(), "ada@gym.test", null, "hash", "salt", "Ada", "Lovelace");
+        var personal = ActivePlan("PERSONAL", "Personal", 1);
+        var subscription = Subscription.ForUser(Guid.NewGuid(), user.Id, personal.Id, _now, 1);
+        var users = Substitute.For<IUserAccountRepository>();
+        var store = Substitute.For<ILicenseAdminStore>();
+        users.GetByIdAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
+        store.GetActiveUserSubscriptionAsync(user.Id, Arg.Any<CancellationToken>()).Returns(subscription);
+        store.GetPlanAsync(personal.Id, Arg.Any<CancellationToken>()).Returns(personal);
+
+        var revoked = await RevokeHandler(store, users).Handle(new RevokeUserPlanCommand(user.Id), CancellationToken.None);
+
+        revoked.IsSuccess.Should().BeTrue();
+        subscription.Status.Should().Be(SubscriptionStatus.Cancelled);
+        subscription.RevokedAt.Should().Be(_now);
+    }
+
+    [Fact]
+    public async Task RevokeUserPlan_FailsWhenNoActivePlan()
+    {
+        var user = UserAccount.Create(Guid.NewGuid(), Guid.NewGuid(), "ada@gym.test", null, "hash", "salt", "Ada", "Lovelace");
+        var users = Substitute.For<IUserAccountRepository>();
+        var store = Substitute.For<ILicenseAdminStore>();
+        users.GetByIdAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
+        store.GetActiveUserSubscriptionAsync(user.Id, Arg.Any<CancellationToken>()).Returns((Subscription?)null);
+
+        var revoked = await RevokeHandler(store, users).Handle(new RevokeUserPlanCommand(user.Id), CancellationToken.None);
+
+        revoked.IsFailure.Should().BeTrue();
+        revoked.Error.Code.Should().Be("license.not_found");
+    }
+
     private AssignTenantPlanCommandHandler TenantHandler(ILicenseAdminStore store, ITenantRepository? tenants = null, bool superAdmin = true) =>
         new(Actor(), Roles(superAdmin), Permissions(superAdmin), tenants ?? Substitute.For<ITenantRepository>(), store, Substitute.For<IAuditLogRepository>(), Substitute.For<IPermissionCacheInvalidator>(), Substitute.For<IUnitOfWork>(), Clock(), Substitute.For<IClientContext>());
 
     private AssignUserPlanCommandHandler UserHandler(ILicenseAdminStore store, IUserAccountRepository users) =>
+        new(Actor(), Roles(true), Permissions(true), users, store, Substitute.For<IAuditLogRepository>(), Substitute.For<IPermissionCacheInvalidator>(), Substitute.For<IUnitOfWork>(), Clock(), Substitute.For<IClientContext>());
+
+    private RevokeUserPlanCommandHandler RevokeHandler(ILicenseAdminStore store, IUserAccountRepository users) =>
         new(Actor(), Roles(true), Permissions(true), users, store, Substitute.For<IAuditLogRepository>(), Substitute.For<IPermissionCacheInvalidator>(), Substitute.For<IUnitOfWork>(), Clock(), Substitute.For<IClientContext>());
 
     private ICurrentActor Actor()

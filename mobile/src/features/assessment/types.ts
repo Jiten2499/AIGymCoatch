@@ -11,6 +11,12 @@ export type AssessmentHealth = {
   medications: string;
   doctorRestrictions: string;
   additionalNotes: string;
+  isPregnant: boolean | null;
+  isBreastfeeding: boolean | null;
+  hasKidneyDisease: boolean | null;
+  hasHeartFailure: boolean | null;
+  hasPrescribedFluidRestriction: boolean | null;
+  hasEatingDisorderConcern: boolean | null;
 };
 
 export type AssessmentWorkout = {

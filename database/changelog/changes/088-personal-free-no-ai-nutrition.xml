@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0108" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists schemaName="app" tableName="Plans"/>
+                <tableExists schemaName="app" tableName="PlanFeatures"/>
+                <sqlCheck expectedResult="1">
+                    SELECT CASE WHEN EXISTS (
+                        SELECT 1
+                        FROM app.PlanFeatures pf
+                        INNER JOIN app.Plans p ON p.Id = pf.PlanId
+                        WHERE p.Code = N'PERSONAL_FREE'
+                          AND p.DeletedAt IS NULL
+                          AND pf.FeatureCode = N'AI_NUTRITION'
+                          AND pf.[Enabled] = 1
+                    ) THEN 1 ELSE 0 END
+                </sqlCheck>
+            </and>
+        </preConditions>
+        <comment>Ticket: LF-0108. Food scan and AI nutrition analysis are paid GrowFit features. Disable AI_NUTRITION on PERSONAL_FREE so free personal accounts keep manual nutrition logging but cannot scan or analyze food with AI. Index review: no new indexes; update uses plan code and feature code uniqueness. Performance note: single-row plan feature flip.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            UPDATE pf
+            SET
+                pf.[Enabled] = 0,
+                pf.UpdatedAt = SYSUTCDATETIME()
+            FROM app.PlanFeatures pf
+            INNER JOIN app.Plans p ON p.Id = pf.PlanId
+            WHERE p.Code = N'PERSONAL_FREE'
+              AND p.DeletedAt IS NULL
+              AND pf.FeatureCode = N'AI_NUTRITION'
+              AND pf.[Enabled] = 1;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                UPDATE pf
+                SET
+                    pf.[Enabled] = 1,
+                    pf.UpdatedAt = SYSUTCDATETIME()
+                FROM app.PlanFeatures pf
+                INNER JOIN app.Plans p ON p.Id = pf.PlanId
+                WHERE p.Code = N'PERSONAL_FREE'
+                  AND p.DeletedAt IS NULL
+                  AND pf.FeatureCode = N'AI_NUTRITION';
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

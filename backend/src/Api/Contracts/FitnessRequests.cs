@@ -1,3 +1,4 @@
+using LifeFitAI.Application.Fitness;
 using LifeFitAI.Domain.Fitness;
 
 namespace LifeFitAI.Api.Contracts;
@@ -29,6 +30,40 @@ public sealed record RecordMeasurementRequest(UnitSystem UnitSystem, DateOnly Me
 public sealed record RecordBodyScanRequest(DateOnly ScanDate, BodyScanSource Source, string StorageReference);
 
 public sealed record SaveNutritionProfileRequest(decimal DailyCalorieTarget, decimal ProteinTarget, decimal CarbTarget, decimal FatTarget, DietaryPreference DietaryPreference, int MealFrequency, int? WaterTargetMl = null);
+
+public sealed record CalculateNutritionGoalsRequest(NutritionGoalKind Goal, NutritionGoalPace Pace, decimal? CalorieOverride = null);
+
+public sealed record SaveNutritionGoalsRequest(
+    NutritionCalculationMode CalculationMode,
+    NutritionGoalKind? NutritionGoal,
+    NutritionGoalPace? GoalPace,
+    decimal DailyCalorieTarget,
+    decimal ProteinTarget,
+    decimal CarbTarget,
+    decimal FatTarget,
+    int WaterTargetMl,
+    int MealFrequency,
+    DietaryPreference DietaryPreference,
+    IReadOnlyList<string>? ManualOverrideFields = null,
+    decimal? Bmr = null,
+    decimal? Tdee = null,
+    decimal? CalorieAdjustment = null,
+    decimal? RecommendedCalories = null,
+    string? CalculationAlgorithmVersion = null,
+    NutritionGoalsExplanationResponse? Explanation = null,
+    string? AssessmentFingerprint = null,
+    decimal? RecommendedProteinGrams = null,
+    decimal? RecommendedCarbGrams = null,
+    decimal? RecommendedFatGrams = null,
+    int? RecommendedWaterMl = null,
+    string? AiProvider = null,
+    string? AiModel = null,
+    string? AiPromptVersion = null,
+    string? AiAssessmentSnapshotJson = null,
+    string? AiRawRecommendationJson = null,
+    string? AiValidatedRecommendationJson = null,
+    string? AiValidationStatus = null,
+    DateTime? AiGeneratedAt = null);
 
 public sealed record CreateNutritionLogRequest(DateOnly LogDate, MealType MealType, string FoodName, decimal Quantity, string Unit, decimal Calories, decimal Protein, decimal Carbohydrates, decimal Fat, NutritionLogSource? Source = null, string? Notes = null, string? ClientRequestId = null);
 

@@ -3,6 +3,7 @@ using System.Text.Json;
 using LifeFitAI.Application.Email;
 using LifeFitAI.Application.Gym.Communications;
 using LifeFitAI.Application.Identity;
+using LifeFitAI.Application.Sms;
 using LifeFitAI.Domain.Email;
 using LifeFitAI.Domain.Identity;
 using LifeFitAI.Domain.Platform;
@@ -137,17 +138,23 @@ public sealed class QueuedPasswordResetNotifier : Application.Identity.IPassword
     private readonly IEmailService _email;
     private readonly IEmailTemplateRenderer _templates;
     private readonly IOptions<PublicAppEmailOptions> _options;
+    private readonly IUserAccountRepository _users;
+    private readonly ITransactionalSmsPublisher _sms;
     private readonly ILogger<QueuedPasswordResetNotifier> _logger;
 
     public QueuedPasswordResetNotifier(
         IEmailService email,
         IEmailTemplateRenderer templates,
         IOptions<PublicAppEmailOptions> options,
+        IUserAccountRepository users,
+        ITransactionalSmsPublisher sms,
         ILogger<QueuedPasswordResetNotifier> logger)
     {
         _email = email;
         _templates = templates;
         _options = options;
+        _users = users;
+        _sms = sms;
         _logger = logger;
     }
 
@@ -177,6 +184,33 @@ public sealed class QueuedPasswordResetNotifier : Application.Identity.IPassword
         if (result.IsFailure)
         {
             _logger.LogWarning("Account email {Template} was not queued for {Email}: {Code}", key, email, result.Error.Code);
+        }
+
+        var user = await _users.GetByEmailAsync(email.Trim().ToLowerInvariant(), cancellationToken).ConfigureAwait(false);
+        if (user is null || string.IsNullOrWhiteSpace(user.Phone))
+        {
+            return;
+        }
+
+        var smsResult = await _sms.QueueAsync(
+            SmsTemplateCodes.PasswordReset,
+            user.Phone,
+            new Dictionary<string, string>
+            {
+                ["VAR1"] = link,
+                ["ResetLink"] = link,
+            },
+            PlatformConstants.PlatformTenantId,
+            relatedTenantId,
+            user.Id,
+            SmsClassificationsApp.Security,
+            $"sms:password.reset:{user.Id:D}:{rawToken.GetHashCode(StringComparison.Ordinal)}",
+            null,
+            cancellationToken).ConfigureAwait(false);
+
+        if (!smsResult.Succeeded && smsResult.FailureCode != SmsErrors.Disabled.Code)
+        {
+            _logger.LogWarning("Password reset SMS was not queued for user {UserId}: {Code}", user.Id, smsResult.FailureCode);
         }
     }
 }

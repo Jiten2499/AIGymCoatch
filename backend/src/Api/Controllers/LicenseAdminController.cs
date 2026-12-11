@@ -125,6 +125,10 @@ public sealed class LicenseAdminController : ApiControllerBase
     public async Task<IActionResult> AssignUserPlan(Guid userId, [FromBody] AssignPlanBody body, CancellationToken cancellationToken) =>
         (await Sender.Send(new AssignUserPlanCommand(userId, body.PlanId), cancellationToken)).ToActionResult();
 
+    [HttpPost("platform/users/{userId:guid}/plan/revoke")]
+    public async Task<IActionResult> RevokeUserPlan(Guid userId, CancellationToken cancellationToken) =>
+        (await Sender.Send(new RevokeUserPlanCommand(userId), cancellationToken)).ToActionResult();
+
     [HttpPost("platform/tenants/{tenantId:guid}/license-assignments")]
     public async Task<IActionResult> AssignSeat(Guid tenantId, [FromBody] AssignLicenseBody body, CancellationToken cancellationToken) =>
         (await Sender.Send(new AssignPlatformSeatCommand(tenantId, body.UserId), cancellationToken)).ToActionResult();

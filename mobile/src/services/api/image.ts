@@ -1,9 +1,36 @@
 import { apiClient } from './client';
 import { toApiError } from './problem';
 
+/**
+ * Paths for axios must be relative to `apiRoot` (`…/api/v1`).
+ * Backend media summaries already include `/api/v1/...`; strip that prefix so we do not request `/api/v1/api/v1/...`.
+ */
+export function toApiClientPath(path: string): string {
+  const trimmed = path.trim();
+  if (!trimmed) {
+    return trimmed;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const url = new URL(trimmed);
+      const pathname = url.pathname + url.search;
+      return toApiClientPath(pathname);
+    } catch {
+      return trimmed;
+    }
+  }
+  if (trimmed.startsWith('/api/v1/')) {
+    return trimmed.slice('/api/v1'.length) || '/';
+  }
+  if (trimmed.startsWith('api/v1/')) {
+    return `/${trimmed.slice('api/v1'.length)}`;
+  }
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+}
+
 export async function imageDataUri(path: string, signal?: AbortSignal): Promise<string | null> {
   try {
-    const response = await apiClient.get<ArrayBuffer>(path, { responseType: 'arraybuffer', signal });
+    const response = await apiClient.get<ArrayBuffer>(toApiClientPath(path), { responseType: 'arraybuffer', signal });
     const type = String(response.headers['content-type'] ?? 'image/jpeg').split(';')[0];
     const bytes = toBytes(response.data);
     if (bytes.length === 0 || !type.startsWith('image/')) {

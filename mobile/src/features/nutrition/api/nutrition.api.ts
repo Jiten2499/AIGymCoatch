@@ -1,6 +1,7 @@
 import { apiClient } from '../../../services/api/client';
 import type { PageResult } from '../../../types/api';
 import type {
+  CalculateNutritionGoalsInput,
   FoodScanAnalyzeResult,
   FoodScanConfirmItem,
   FoodSearchPage,
@@ -8,6 +9,8 @@ import type {
   MealPlanSummary,
   MealType,
   NutritionDashboard,
+  NutritionGoalsCalculation,
+  NutritionGoalsState,
   NutritionHabitStatus,
   NutritionLog,
   NutritionLogInput,
@@ -18,6 +21,7 @@ import type {
   NutritionWaterSummary,
   RecipeDetail,
   RecipeListItem,
+  SaveNutritionGoalsInput,
 } from '../types';
 
 export async function getNutritionProfile(signal?: AbortSignal): Promise<NutritionProfile> {
@@ -27,6 +31,21 @@ export async function getNutritionProfile(signal?: AbortSignal): Promise<Nutriti
 
 export async function saveNutritionProfile(body: NutritionProfileInput, signal?: AbortSignal): Promise<NutritionProfile> {
   const response = await apiClient.put<NutritionProfile>('/nutrition/profile', body, { signal });
+  return response.data;
+}
+
+export async function getNutritionGoals(signal?: AbortSignal): Promise<NutritionGoalsState> {
+  const response = await apiClient.get<NutritionGoalsState>('/nutrition/goals', { signal });
+  return response.data;
+}
+
+export async function calculateNutritionGoals(body: CalculateNutritionGoalsInput, signal?: AbortSignal): Promise<NutritionGoalsCalculation> {
+  const response = await apiClient.post<NutritionGoalsCalculation>('/nutrition/goals/calculate', body, { signal });
+  return response.data;
+}
+
+export async function saveNutritionGoals(body: SaveNutritionGoalsInput, signal?: AbortSignal): Promise<NutritionGoalsState> {
+  const response = await apiClient.put<NutritionGoalsState>('/nutrition/goals', body, { signal });
   return response.data;
 }
 

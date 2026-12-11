@@ -15,6 +15,17 @@ public static class FitnessErrors
     public static readonly Error MediaTooLarge = new("fitness.media_too_large", "The exercise media file exceeds the allowed size.");
 }
 
+public static class NutritionErrors
+{
+    public static readonly Error AssessmentIncomplete = new("nutrition.assessment_incomplete", "Assessment details required for automatic calculation are missing.");
+    public static readonly Error ManualRequired = new("nutrition.manual_required", "Automatic fat-loss or muscle-gain targets are not available for this assessment. Use maintain or manual targets with professional guidance.");
+    public static readonly Error InvalidPace = new("nutrition.invalid_pace", "The selected goal pace is not allowed for this goal.");
+    public static readonly Error CalorieOutOfRange = new("nutrition.calorie_out_of_range", "Calorie override is outside the permitted policy range.");
+    public static readonly Error MacrosInfeasible = new("nutrition.macros_infeasible", "Protein and fat targets do not fit inside the calorie target.");
+    public static readonly Error MacrosInconsistent = new("nutrition.macros_inconsistent", "Macro energy does not reconcile with the calorie target.");
+    public static readonly Error CalculationFailed = new("nutrition.calculation_failed", "Nutrition targets could not be calculated from the assessment.");
+}
+
 public static class AiErrors
 {
     public static readonly Error Unavailable = new("ai.unavailable", "The AI service is not available.");
@@ -181,6 +192,12 @@ public interface INutritionRepository
     Task<NutritionProfile?> GetProfileAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
 
     Task AddProfileAsync(NutritionProfile profile, CancellationToken cancellationToken);
+
+    Task<NutritionGoalHistory?> GetGoalHistoryForDateAsync(Guid tenantId, Guid userId, DateOnly date, CancellationToken cancellationToken);
+
+    Task<NutritionGoalHistory?> GetGoalHistoryExactAsync(Guid tenantId, Guid userId, DateOnly effectiveFrom, CancellationToken cancellationToken);
+
+    Task AddGoalHistoryAsync(NutritionGoalHistory history, CancellationToken cancellationToken);
 
     Task<PageResult<NutritionLog>> ListLogsAsync(Guid tenantId, Guid userId, DateOnly? date, PageQuery page, CancellationToken cancellationToken);
 

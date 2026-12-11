@@ -1,4 +1,4 @@
-import { CommonActions, DarkTheme, NavigationContainer, type Theme as NavigationTheme } from '@react-navigation/native';
+import { DarkTheme, NavigationContainer, type Theme as NavigationTheme } from '@react-navigation/native';
 import { navigationRef } from './navigationRef';
 import { consumePendingPush } from '../../services/push/pushBridge';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -6,8 +6,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, View } from 'react-native';
-import { AppText } from '../../components/ui/AppText';
+import { ActivityIndicator, View } from 'react-native';
 import { ForgotPasswordScreen } from '../../features/auth/screens/ForgotPasswordScreen';
 import { LoginScreen } from '../../features/auth/screens/LoginScreen';
 import { RegisterScreen } from '../../features/auth/screens/RegisterScreen';
@@ -137,34 +136,10 @@ function MemberTabs() {
       <Tabs.Screen
         name="Nutrition"
         component={NutritionScreen}
-        options={({ navigation }) => ({
+        options={{
           title: t('nav.nutrition'),
           tabBarIcon: ({ color, size }) => <TabGlyph color={color} name="nutrition" size={size} />,
-          headerRight: () => (
-            <View style={{ alignItems: 'center', flexDirection: 'row', marginRight: 8 }}>
-              <NotificationBellButton />
-              <Pressable
-                accessibilityLabel={t('nutrition.profile')}
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={() => navigation.dispatch(CommonActions.navigate({ name: 'NutritionProfile' }))}
-                style={{
-                  alignItems: 'center',
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderRadius: theme.radius.pill,
-                  borderWidth: 1,
-                  height: 36,
-                  justifyContent: 'center',
-                  marginLeft: 4,
-                  width: 36,
-                }}
-              >
-                <AppText style={{ fontSize: 14 }}>⋯</AppText>
-              </Pressable>
-            </View>
-          ),
-        })}
+        }}
       />
       <Tabs.Screen name="Progress" component={ProgressScreen} options={{ title: t('nav.progress'), tabBarIcon: ({ color, size }) => <TabGlyph color={color} name="progress" size={size} /> }} />
       <Tabs.Screen
@@ -220,7 +195,7 @@ function AuthenticatedStack() {
       <AppStack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: t('journey.sessionDetail') }} />
       <AppStack.Screen name="Measurements" component={MeasurementsScreen} options={{ title: t('journey.measurements') }} />
       <AppStack.Screen name="AiInsight" component={AiProgressInsightScreen} options={{ title: t('journey.aiLabel') }} />
-      <AppStack.Screen name="NutritionProfile" component={NutritionProfileScreen} options={{ title: t('nutrition.profile') }} />
+      <AppStack.Screen name="NutritionProfile" component={NutritionProfileScreen} options={{ title: t('nutrition.goals.title') }} />
       <AppStack.Screen
         name="LogMeal"
         component={LogMealScreen}

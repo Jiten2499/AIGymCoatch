@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0107" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists schemaName="app" tableName="SmsProviderConfigurations"/></not>
+        </preConditions>
+        <comment>Ticket: LF-0107. Platform SMS provider configuration for Super Admin Email &amp; Delivery. AuthKey stored only as ProtectedAuthKey (Data Protection). Index review: PK; UX_SmsProviderConfigurations_IsActive one active row. Performance note: workers read the single active configuration.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            CREATE TABLE app.SmsProviderConfigurations
+            (
+                Id UNIQUEIDENTIFIER NOT NULL,
+                Provider NVARCHAR(32) NOT NULL,
+                DisplayName NVARCHAR(200) NOT NULL,
+                IsEnabled BIT NOT NULL,
+                IsActive BIT NOT NULL,
+                ProtectedAuthKey NVARCHAR(4000) NULL,
+                SenderId NVARCHAR(32) NOT NULL,
+                DltEntityId NVARCHAR(64) NOT NULL,
+                BaseUrl NVARCHAR(255) NOT NULL,
+                DefaultCountryCode NVARCHAR(8) NOT NULL,
+                AllowedCountryCodes NVARCHAR(64) NOT NULL,
+                RequestTimeoutSeconds INT NOT NULL,
+                MaxDeliveryAttempts INT NOT NULL,
+                RetryBaseDelaySeconds INT NOT NULL,
+                TemplateOtp NVARCHAR(120) NOT NULL,
+                TemplatePasswordReset NVARCHAR(120) NOT NULL,
+                TemplateMembershipActivated NVARCHAR(120) NOT NULL,
+                TemplatePaymentConfirmation NVARCHAR(120) NOT NULL,
+                TemplateMembershipExpiry NVARCHAR(120) NOT NULL,
+                TemplateAppointmentReminder NVARCHAR(120) NOT NULL,
+                TemplateTest NVARCHAR(120) NOT NULL,
+                TemplateOtpEnabled BIT NOT NULL,
+                TemplatePasswordResetEnabled BIT NOT NULL,
+                TemplateMembershipActivatedEnabled BIT NOT NULL,
+                TemplatePaymentConfirmationEnabled BIT NOT NULL,
+                TemplateMembershipExpiryEnabled BIT NOT NULL,
+                TemplateAppointmentReminderEnabled BIT NOT NULL,
+                TemplateTestEnabled BIT NOT NULL,
+                ConfigVersion INT NOT NULL,
+                LastTestedAt DATETIME2 NULL,
+                LastTestStatus NVARCHAR(32) NULL,
+                LastTestMessage NVARCHAR(500) NULL,
+                LastSmsSentAt DATETIME2 NULL,
+                LastSmsStatus NVARCHAR(32) NULL,
+                HealthStatus NVARCHAR(32) NOT NULL,
+                CreatedAt DATETIME2 NOT NULL,
+                UpdatedAt DATETIME2 NOT NULL,
+                DeletedAt DATETIME2 NULL,
+                CreatedBy UNIQUEIDENTIFIER NULL,
+                UpdatedBy UNIQUEIDENTIFIER NULL,
+                RowVersion ROWVERSION NOT NULL,
+                CONSTRAINT PK_SmsProviderConfigurations PRIMARY KEY CLUSTERED (Id),
+                CONSTRAINT CK_SmsProviderConfigurations_Provider CHECK (Provider IN (N'MSG91')),
+                CONSTRAINT CK_SmsProviderConfigurations_Health CHECK (HealthStatus IN (N'NotTested', N'Healthy', N'Failed', N'Disabled', N'NotConfigured')),
+                CONSTRAINT CK_SmsProviderConfigurations_Timeout CHECK (RequestTimeoutSeconds BETWEEN 5 AND 60),
+                CONSTRAINT CK_SmsProviderConfigurations_Attempts CHECK (MaxDeliveryAttempts BETWEEN 1 AND 20),
+                CONSTRAINT CK_SmsProviderConfigurations_Retry CHECK (RetryBaseDelaySeconds BETWEEN 5 AND 3600)
+            );
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            CREATE UNIQUE INDEX UX_SmsProviderConfigurations_IsActive
+                ON app.SmsProviderConfigurations (IsActive)
+                WHERE IsActive = 1 AND DeletedAt IS NULL;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                DROP TABLE IF EXISTS app.SmsProviderConfigurations;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

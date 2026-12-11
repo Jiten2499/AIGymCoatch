@@ -42,4 +42,15 @@ public static class NutritionMath
     }
 
     public static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    public static decimal? CarbohydrateFromRemainder(decimal calories, decimal proteinGrams, decimal fatGrams)
+    {
+        var carbCalories = calories - (proteinGrams * 4m) - (fatGrams * 9m);
+        if (carbCalories < 0)
+        {
+            return null;
+        }
+
+        return Round(carbCalories / 4m);
+    }
 }

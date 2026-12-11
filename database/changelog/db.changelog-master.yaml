@@ -259,3 +259,22 @@ databaseChangeLog:
   - include:
       file: changes/085-google-play-restore-intent-binding.xml
       relativeToChangelogFile: true
+  - include:
+      file: changes/086-sms-delivery.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/087-sms-provider-configuration.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/088-personal-free-no-ai-nutrition.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/089-nutrition-goals-calculation.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/090-nutrition-goal-history.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/091-nutrition-ai-goals.xml
+      relativeToChangelogFile: true
+

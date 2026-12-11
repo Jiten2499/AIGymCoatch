@@ -250,3 +250,159 @@ export type NutritionLogInput = {
 };
 
 export type NutritionProfileInput = Omit<NutritionProfile, 'id'>;
+
+export const nutritionGoals = ['LoseFat', 'MaintainWeight', 'BuildMuscle'] as const;
+export const nutritionGoalPaces = ['Gentle', 'Moderate', 'Gradual', 'Maintain'] as const;
+export const nutritionCalculationModes = ['Automatic', 'Manual'] as const;
+
+export type NutritionGoalKind = (typeof nutritionGoals)[number];
+export type NutritionGoalPace = (typeof nutritionGoalPaces)[number];
+export type NutritionCalculationMode = (typeof nutritionCalculationModes)[number];
+
+export type NutritionGoalsAssessment = {
+  assessmentExists: boolean;
+  isCompleted: boolean;
+  ageYears: number | null;
+  gender: string | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  targetWeightKg: number | null;
+  activityLevel: string | null;
+  primaryGoal: string | null;
+  dietaryPreference: DietaryPreference | null;
+  mealsPerDay: number | null;
+  missingFields: string[];
+  canCalculateAutomatic: boolean;
+  blocksAggressiveGoals: boolean;
+  safetyFlags: string[];
+};
+
+export type NutritionGoalsExplanation = {
+  bmr: number | null;
+  tdee: number | null;
+  activityMultiplier: number;
+  calorieAdjustment: number;
+  dailyCalorieTarget: number;
+  proteinGrams: number;
+  carbohydrateGrams: number;
+  fatGrams: number;
+  waterTargetMl: number;
+  proteinCalories: number;
+  carbohydrateCalories: number;
+  fatCalories: number;
+  proteinBasis: string;
+  fatBasis: string;
+  carbohydrateBasis: string;
+  waterBasis: string;
+  bmrLabel?: string;
+  tdeeLabel?: string;
+  adjustmentLabel?: string;
+  calorieLabel?: string;
+  proteinLabel?: string;
+  fatLabel?: string;
+  carbohydrateLabel?: string;
+  waterLabel?: string;
+};
+
+export type NutritionGoalsMealShare = {
+  mealIndex: number;
+  label: string;
+  calorieSharePercent: number;
+};
+
+export type NutritionGoalsCalculation = {
+  succeeded: boolean;
+  canUseAutomatic: boolean;
+  blocksAggressiveGoals: boolean;
+  missingFields: string[];
+  warnings: string[];
+  algorithmVersion: string;
+  bmr: number | null;
+  tdee: number | null;
+  calorieAdjustment: number;
+  recommendedCalories: number | null;
+  minCalories: number | null;
+  maxCalories: number | null;
+  dailyCalorieTarget: number | null;
+  proteinGrams: number | null;
+  carbohydrateGrams: number | null;
+  fatGrams: number | null;
+  waterTargetMl: number | null;
+  explanation: NutritionGoalsExplanation | null;
+  failureCode: string | null;
+  failureMessage: string | null;
+  assumptions?: string[] | null;
+  mealDistribution?: NutritionGoalsMealShare[] | null;
+  confidence?: string | null;
+  suitabilityStatus?: string | null;
+  requiresProfessionalReview?: boolean;
+  promptVersion?: string | null;
+  aiProvider?: string | null;
+  aiModel?: string | null;
+  assessmentSnapshotJson?: string | null;
+  rawRecommendationJson?: string | null;
+  validatedRecommendationJson?: string | null;
+  validationStatus?: string | null;
+  generatedAt?: string | null;
+};
+
+export type NutritionGoalsState = {
+  assessment: NutritionGoalsAssessment;
+  profile: NutritionProfile;
+  calculationMode: NutritionCalculationMode;
+  nutritionGoal: NutritionGoalKind | null;
+  goalPace: NutritionGoalPace | null;
+  bmr: number | null;
+  tdee: number | null;
+  calorieAdjustment: number | null;
+  recommendedCalories: number | null;
+  recommendedProteinGrams: number | null;
+  recommendedCarbGrams: number | null;
+  recommendedFatGrams: number | null;
+  recommendedWaterMl: number | null;
+  calculationAlgorithmVersion: string | null;
+  explanation: NutritionGoalsExplanation | null;
+  manualOverrideFields: string[];
+  calculatedAt: string | null;
+  needsRecalculation: boolean;
+  allowedPaces: NutritionGoalPace[];
+};
+
+export type CalculateNutritionGoalsInput = {
+  goal: NutritionGoalKind;
+  pace: NutritionGoalPace;
+  calorieOverride?: number | null;
+};
+
+export type SaveNutritionGoalsInput = {
+  calculationMode: NutritionCalculationMode;
+  nutritionGoal: NutritionGoalKind | null;
+  goalPace: NutritionGoalPace | null;
+  dailyCalorieTarget: number;
+  proteinTarget: number;
+  carbTarget: number;
+  fatTarget: number;
+  waterTargetMl: number;
+  mealFrequency: number;
+  dietaryPreference: DietaryPreference;
+  manualOverrideFields?: string[];
+  bmr?: number | null;
+  tdee?: number | null;
+  calorieAdjustment?: number | null;
+  recommendedCalories?: number | null;
+  calculationAlgorithmVersion?: string | null;
+  explanation?: NutritionGoalsExplanation | null;
+  assessmentFingerprint?: string | null;
+  recommendedProteinGrams?: number | null;
+  recommendedCarbGrams?: number | null;
+  recommendedFatGrams?: number | null;
+  recommendedWaterMl?: number | null;
+  aiProvider?: string | null;
+  aiModel?: string | null;
+  aiPromptVersion?: string | null;
+  aiAssessmentSnapshotJson?: string | null;
+  aiRawRecommendationJson?: string | null;
+  aiValidatedRecommendationJson?: string | null;
+  aiValidationStatus?: string | null;
+  aiGeneratedAt?: string | null;
+};

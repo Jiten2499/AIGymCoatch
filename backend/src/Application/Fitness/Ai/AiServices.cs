@@ -113,6 +113,7 @@ public static class FitnessPrompts
     public const string WorkoutVersion = "workout-generation-v2";
     public const string WorkoutMonthVersion = "workout-generation-v3";
     public const string NutritionVersion = "nutrition-advice-v1";
+    public const string NutritionGoalsVersion = "nutrition-goals-ai-v1";
     public const string FoodVisionVersion = "food-vision-v1";
 
     public static string Coach(AiUserContext context) =>
@@ -141,6 +142,18 @@ public static class FitnessPrompts
 
     public static string Progress(AiUserContext context) =>
         Trim($"Summarize general training consistency ({CoachVersion}). Workouts: {string.Join(", ", context.RecentWorkoutDates)}. Goal {context.Goal}. Do not diagnose.");
+
+    public static string NutritionGoals() =>
+        $$"""
+        You are GrowFit's personalized nutrition recommendation assistant ({{NutritionGoalsVersion}}). Analyze the complete assessment JSON in the user message.
+        Consider the selected fitness goal and goal pace. Produce personalized, conservative recommendations — not generic one-size-fits-all targets.
+        Use consistent units from the payload (kcal, g, ml, kg, cm). Ensure calorie and macro values are internally consistent: protein*4 + carbs*4 + fat*9 ≈ recommendedCaloriesKcal within 15 kcal.
+        Never invent missing assessment details. If required fields are absent or contradictory, set suitabilityStatus to InsufficientData and fill rejectionCode/rejectionMessage; do not invent numbers.
+        Flag special populations and medical restrictions with suitabilityStatus UnsupportedPopulation or NeedsProfessionalReview and requiresProfessionalReview true. Avoid unsupported medical recommendations, diagnoses, medications, or supplements.
+        Avoid aggressive weight-loss or muscle-gain targets. Keep deficits within maxDeficitFraction and surpluses within maxSurplusFraction of TDEE. Distinguish estimated hydration from prescribed fluid intake.
+        Return only one JSON object with this shape:
+        {"bmrKcal":0,"tdeeKcal":0,"recommendedCaloriesKcal":0,"calorieAdjustmentKcal":0,"proteinGrams":0,"carbohydrateGrams":0,"fatGrams":0,"waterTargetMl":0,"minCaloriesKcal":0,"maxCaloriesKcal":0,"mealDistribution":[{"mealIndex":1,"label":"Breakfast","calorieSharePercent":25}],"explanation":{"summary":"string","bmrBasis":"string","tdeeBasis":"string","adjustmentBasis":"string","proteinBasis":"string","fatBasis":"string","carbohydrateBasis":"string","waterBasis":"string"},"assumptions":["string"],"warnings":["string"],"confidence":"High|Medium|Low","suitabilityStatus":"Suitable|NeedsProfessionalReview|InsufficientData|UnsupportedPopulation","requiresProfessionalReview":false,"rejectionCode":null,"rejectionMessage":null}
+        """;
 
     public static string FoodVision() =>
         $$"""

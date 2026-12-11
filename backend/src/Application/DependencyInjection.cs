@@ -4,6 +4,7 @@ using LifeFitAI.Application.Authorization;
 using LifeFitAI.Application.Common.Behaviors;
 using LifeFitAI.Application.Fitness;
 using LifeFitAI.Application.Fitness.Ai;
+using LifeFitAI.Application.Fitness.Nutrition;
 using LifeFitAI.Application.Gym;
 using LifeFitAI.Application.Gym.Dashboard;
 using LifeFitAI.Application.Gym.Members;
@@ -46,6 +47,8 @@ public static class DependencyInjection
         services.AddScoped<IAiSafetyService, AiSafetyService>();
         services.AddScoped<IAiQuotaService, AiQuotaService>();
         services.AddScoped<IAiContextBuilder, AiContextBuilder>();
+        services.AddSingleton<INutritionCalculationService, NutritionCalculationService>();
+        services.AddScoped<IAINutritionRecommendationService, AiNutritionRecommendationService>();
 
         return services;
     }

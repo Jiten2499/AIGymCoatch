@@ -14,7 +14,9 @@ import { AppText } from '../../../components/ui/AppText';
 import { AppTextInput } from '../../../components/ui/AppTextInput';
 import { featureCodes } from '../../../constants/access';
 import { errorText } from '../../../services/api/problem';
+import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
 import { useCreateNutritionLog, useUpdateNutritionLog } from '../api/queries';
+import { AiNutritionUpgradeDialog } from '../components/AiNutritionUpgradeDialog';
 import { FoodCategoryIcon, type FoodIconKind } from '../components/FoodCategoryIcon';
 import { MealSelector } from '../components/MealSelector';
 import { QuantityStepper } from '../components/QuantityStepper';
@@ -68,6 +70,7 @@ export function LogMealScreen() {
   const route = useRoute<RouteProp<AppStackParamList, 'LogMeal'>>();
   const create = useCreateNutritionLog();
   const update = useUpdateNutritionLog();
+  const features = useWorkspaceFeatures();
   const params = route.params;
   const logId = params?.logId;
   const isEditing = Boolean(logId && params?.foodName);
@@ -77,6 +80,8 @@ export function LogMealScreen() {
   const initialDate = params?.date ?? localDate();
   const [quantity, setQuantity] = useState(params?.quantity && params.quantity > 0 ? params.quantity : 1);
   const [mode, setMode] = useState<'quick' | 'custom'>(params?.notes ? 'custom' : 'quick');
+  const [upgradeVisible, setUpgradeVisible] = useState(false);
+  const canScanFood = features.data?.[featureCodes.aiNutrition] === true;
   const savePending = create.isPending || update.isPending;
   const saveError = create.error ?? update.error;
   const saveSuccess = create.isSuccess || update.isSuccess;
@@ -149,8 +154,16 @@ export function LogMealScreen() {
   const unit = form.watch('unit');
   const mealValue = (mealTypes.includes(selectedMeal as MealType) ? selectedMeal : '') as MealType | '';
   const gramMode = unit.trim().toLowerCase() === 'g' || unit.trim().toLowerCase() === 'gram' || unit.trim().toLowerCase() === 'grams';
-  const actions: { id: string; label: string; icon: FoodIconKind; onPress: () => void; selected?: boolean; primary?: boolean }[] = [
-    { id: 'scan', label: t('nutrition.aiFoodScan'), icon: 'scan', primary: true, onPress: () => navigation.navigate('FoodScan', { mealType: mealValue || initialMeal, date: form.getValues('logDate') }) },
+  const openFoodScan = () => {
+    if (!canScanFood) {
+      setUpgradeVisible(true);
+      return;
+    }
+    navigation.navigate('FoodScan', { mealType: mealValue || initialMeal, date: form.getValues('logDate') });
+  };
+
+  const actions: { id: string; label: string; icon: FoodIconKind; onPress: () => void; selected?: boolean; primary?: boolean; locked?: boolean }[] = [
+    { id: 'scan', label: t('nutrition.aiFoodScan'), icon: 'scan', primary: true, locked: !canScanFood, onPress: openFoodScan },
     { id: 'search', label: t('nutrition.searchFood'), icon: 'search', onPress: () => navigation.navigate('FoodSearch', { mealType: mealValue || initialMeal, date: form.getValues('logDate') }) },
     { id: 'quick', label: t('nutrition.quickAdd'), icon: 'quick', selected: true, onPress: () => setMode('quick') },
     { id: 'foods', label: t('nutrition.myFoods'), icon: 'foods', onPress: () => navigation.navigate('FoodSearch', { mealType: mealValue || initialMeal, date: form.getValues('logDate'), filter: 'my' }) },
@@ -168,22 +181,29 @@ export function LogMealScreen() {
                 {actions.map((action) => (
                   <Pressable
                     key={action.id}
+                    accessibilityLabel={action.label}
                     accessibilityRole="button"
+                    accessibilityState={action.locked ? { disabled: false } : undefined}
                     onPress={action.onPress}
                     style={{
                       alignItems: 'center',
-                      backgroundColor: action.primary || action.selected ? theme.colors.accent : theme.colors.surface,
+                      backgroundColor: action.locked
+                        ? theme.colors.surfaceMuted
+                        : action.primary || action.selected
+                          ? theme.colors.accent
+                          : theme.colors.surface,
                       borderColor: theme.colors.border,
                       borderRadius: theme.radius.lg,
-                      borderWidth: action.primary || action.selected ? 0 : 1,
+                      borderWidth: action.primary || action.selected || action.locked ? 0 : 1,
                       flex: 1,
                       gap: theme.spacing.xs,
                       minHeight: 84,
+                      opacity: action.locked ? 0.75 : 1,
                       padding: theme.spacing.sm,
                     }}
                   >
-                    <FoodCategoryIcon accent={action.primary || action.selected} kind={action.icon} size="sm" />
-                    <AppText numberOfLines={2} style={{ color: action.primary || action.selected ? theme.colors.onAccent : theme.colors.text, fontSize: 11, fontWeight: '600', textAlign: 'center' }}>{action.label}</AppText>
+                    <FoodCategoryIcon accent={!action.locked && Boolean(action.primary || action.selected)} kind={action.icon} size="sm" />
+                    <AppText numberOfLines={2} style={{ color: !action.locked && (action.primary || action.selected) ? theme.colors.onAccent : theme.colors.text, fontSize: 11, fontWeight: '600', textAlign: 'center' }}>{action.label}</AppText>
                   </Pressable>
                 ))}
               </View>
@@ -249,6 +269,11 @@ export function LogMealScreen() {
           label={isEditing ? t('nutrition.saveChanges') : t('nutrition.saveAndLog')}
           loading={savePending}
           onPress={() => { void submit(); }}
+        />
+        <AiNutritionUpgradeDialog
+          onBuyPlan={() => navigation.navigate('PersonalPlans')}
+          onClose={() => setUpgradeVisible(false)}
+          visible={upgradeVisible}
         />
       </KeyboardAvoidingView>
     </FeatureGate>

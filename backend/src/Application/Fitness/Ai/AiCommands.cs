@@ -114,14 +114,14 @@ public sealed class AiCommandHandler :
         }
 
         var answer = completion.Value.Content ?? string.Empty;
-        if (nutritionDisclaimer)
-        {
-            answer += " This is general nutrition information, not a medical diagnosis or treatment.";
-        }
-
         if (_safety.Screen(answer).IsFailure)
         {
             return Result.Failure<AiChatResponse>(AiErrors.Safety);
+        }
+
+        if (nutritionDisclaimer)
+        {
+            answer += " This is general nutrition information, not medical advice.";
         }
 
         conversation ??= AiConversation.Open(Guid.NewGuid(), scope.Value.UserId, scope.Value.TenantId, "New conversation");

@@ -29,4 +29,8 @@ public static class GymErrors
     public static readonly Error LeaveDateRange = new("gym.leave_dates", "Leave end date must be on or after the start date.");
     public static readonly Error StaffProfileRequired = new("gym.staff_required", "A staff profile is required to apply for leave.");
     public static readonly Error ActiveSeatBlocksDeletion = new("profile.active_seat", "This user currently has an assigned business seat. Revoke the seat before deleting this profile.");
+    public static readonly Error ImportFileRequired = new("member.import_file_required", "Upload an Excel workbook (.xlsx) to import members.");
+    public static readonly Error ImportFileInvalid = new("member.import_file_invalid", "The Excel file could not be read. Download the template and try again.");
+    public static readonly Error ImportEmpty = new("member.import_empty", "The Excel file has no member rows to import.");
+    public static readonly Error ImportTooLarge = new("member.import_too_large", "Import at most 200 members in one file.");
 }

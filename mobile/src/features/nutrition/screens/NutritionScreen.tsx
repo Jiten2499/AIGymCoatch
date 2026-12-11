@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppStackParamList, MemberTabParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
@@ -17,6 +17,7 @@ import { errorText } from '../../../services/api/problem';
 import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
 import { useNutritionDashboard } from '../api/queries';
 import { CalorieProgressRing } from '../components/CalorieProgressRing';
+import { FoodCategoryIcon } from '../components/FoodCategoryIcon';
 import { MacroProgressCard } from '../components/MacroProgressCard';
 import { MealSummaryCard } from '../components/MealSummaryCard';
 import { NutritionDateNav } from '../components/NutritionDateNav';
@@ -68,6 +69,41 @@ export function NutritionScreen() {
             todayLabel={t('nutrition.today')}
             value={date}
           />
+
+          <Pressable
+            accessibilityLabel={t('nutrition.aiGoalsCta')}
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('NutritionProfile')}
+            style={{
+              alignItems: 'center',
+              backgroundColor: theme.colors.accent,
+              borderRadius: theme.radius.lg,
+              flexDirection: 'row',
+              gap: theme.spacing.md,
+              minHeight: theme.control.minTouch,
+              paddingHorizontal: theme.spacing.lg,
+              paddingVertical: theme.spacing.md,
+            }}
+          >
+            <View
+              style={{
+                alignItems: 'center',
+                backgroundColor: theme.colors.onAccent,
+                borderRadius: 14,
+                height: 36,
+                justifyContent: 'center',
+                width: 36,
+              }}
+            >
+              <FoodCategoryIcon bare color={theme.colors.accent} kind="ai" size="sm" />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText style={{ color: theme.colors.onAccent, fontWeight: '700' }}>{t('nutrition.aiGoalsCta')}</AppText>
+              <AppText numberOfLines={2} style={{ color: theme.colors.onAccent, fontSize: 12, opacity: 0.9 }}>
+                {t('nutrition.aiGoalsCtaHint')}
+              </AppText>
+            </View>
+          </Pressable>
 
           {summary ? (
             <View style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.lg, borderWidth: 1, gap: theme.spacing.lg, padding: theme.spacing.lg }}>

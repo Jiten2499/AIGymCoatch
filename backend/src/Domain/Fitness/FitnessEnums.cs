@@ -103,6 +103,27 @@ public enum DietaryPreference
     Custom = 4,
 }
 
+public enum NutritionCalculationMode
+{
+    Automatic = 1,
+    Manual = 2,
+}
+
+public enum NutritionGoalKind
+{
+    LoseFat = 1,
+    MaintainWeight = 2,
+    BuildMuscle = 3,
+}
+
+public enum NutritionGoalPace
+{
+    Gentle = 1,
+    Moderate = 2,
+    Gradual = 3,
+    Maintain = 4,
+}
+
 public enum MealType
 {
     Breakfast = 1,
@@ -172,6 +193,7 @@ public enum AiRequestType
     ProgressInsight = 4,
     BusinessInsights = 5,
     FoodScan = 6,
+    NutritionGoals = 7,
 }
 
 public enum BodyScanSource

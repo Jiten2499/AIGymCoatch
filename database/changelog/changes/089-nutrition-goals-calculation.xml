@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0109" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists schemaName="app" tableName="NutritionProfiles"/>
+                <not>
+                    <columnExists schemaName="app" tableName="NutritionProfiles" columnName="CalculationMode"/>
+                </not>
+            </and>
+        </preConditions>
+        <comment>Ticket: LF-0109. Extend NutritionProfiles with assessment-based goal calculation metadata (mode, goal, pace, BMR/TDEE snapshot, algorithm version, overrides, fingerprint). Index review: no new indexes; UX_NutritionProfiles_User_Tenant remains the lookup path. Performance note: nullable metadata columns add no write amplification beyond the existing one-row profile update.</comment>
+        <sql splitStatements="true"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            ALTER TABLE app.NutritionProfiles ADD
+                CalculationMode NVARCHAR(16) NOT NULL
+                    CONSTRAINT DF_NutritionProfiles_CalculationMode DEFAULT (N'Manual'),
+                NutritionGoal NVARCHAR(32) NULL,
+                GoalPace NVARCHAR(32) NULL,
+                Bmr DECIMAL(8,2) NULL,
+                Tdee DECIMAL(8,2) NULL,
+                CalorieAdjustment DECIMAL(8,2) NULL,
+                RecommendedCalories DECIMAL(8,2) NULL,
+                CalculationAlgorithmVersion NVARCHAR(32) NULL,
+                CalculationDetailsJson NVARCHAR(MAX) NULL,
+                ManualOverrideFields NVARCHAR(256) NULL,
+                CalculatedAt DATETIME2 NULL,
+                AssessmentFingerprint NVARCHAR(128) NULL;
+            GO
+
+            ALTER TABLE app.NutritionProfiles WITH CHECK ADD CONSTRAINT CK_NutritionProfiles_CalculationMode
+                CHECK (CalculationMode IN (N'Automatic', N'Manual'));
+            ALTER TABLE app.NutritionProfiles WITH CHECK ADD CONSTRAINT CK_NutritionProfiles_NutritionGoal
+                CHECK (NutritionGoal IS NULL OR NutritionGoal IN (N'LoseFat', N'MaintainWeight', N'BuildMuscle'));
+            ALTER TABLE app.NutritionProfiles WITH CHECK ADD CONSTRAINT CK_NutritionProfiles_GoalPace
+                CHECK (GoalPace IS NULL OR GoalPace IN (N'Gentle', N'Moderate', N'Gradual', N'Maintain'));
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                ALTER TABLE app.NutritionProfiles DROP CONSTRAINT IF EXISTS CK_NutritionProfiles_GoalPace;
+                ALTER TABLE app.NutritionProfiles DROP CONSTRAINT IF EXISTS CK_NutritionProfiles_NutritionGoal;
+                ALTER TABLE app.NutritionProfiles DROP CONSTRAINT IF EXISTS CK_NutritionProfiles_CalculationMode;
+                ALTER TABLE app.NutritionProfiles DROP CONSTRAINT IF EXISTS DF_NutritionProfiles_CalculationMode;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS AssessmentFingerprint;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS CalculatedAt;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS ManualOverrideFields;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS CalculationDetailsJson;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS CalculationAlgorithmVersion;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS RecommendedCalories;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS CalorieAdjustment;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS Tdee;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS Bmr;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS GoalPace;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS NutritionGoal;
+                ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS CalculationMode;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

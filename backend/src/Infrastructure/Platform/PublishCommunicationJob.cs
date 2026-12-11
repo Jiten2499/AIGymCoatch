@@ -140,6 +140,12 @@ public sealed class OutboxDispatcher : BackgroundService
                 continue;
             }
 
+            if (message.MessageType == LifeFitAI.Application.Sms.SmsOutboxPayload.MessageType)
+            {
+                await LifeFitAI.Infrastructure.Sms.SmsOutboxDelivery.ApplyAsync(scope.ServiceProvider, message, clock.UtcNow, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
             if (message.MessageType != "Communication.Publish")
             {
                 continue;

@@ -14,6 +14,7 @@ import type { GymMember, GymMemberDetails } from "../../../lib/gym";
 import type { Page } from "../../../lib/types";
 import { getSession, subscribeSession } from "../../../lib/session";
 import { EditMemberDialog } from "./EditMemberDialog";
+import { ImportMembersDialog } from "./ImportMembersDialog";
 import { AddMemberDialog } from "./MemberDialogs";
 import { memberDetailsHref } from "./memberAccess";
 
@@ -26,6 +27,7 @@ export default function MembersPage() {
   const statusFilter = params.get("status") ?? "";
   const [term, setTerm] = useState("");
   const [adding, setAdding] = useState(params.get("action") === "add");
+  const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -81,6 +83,7 @@ export default function MembersPage() {
         <div className="flex flex-wrap gap-2">
           {selected ? <Link className="inline-flex min-h-11 items-center rounded-full bg-accent px-4 font-semibold text-background" href={memberDetailsHref(selected)}>View Details</Link> : null}
           {selected ? <button className="min-h-11 rounded-full border border-line px-4" onClick={() => setEditing(true)} type="button">Edit</button> : null}
+          <button className="min-h-11 rounded-full border border-line px-4" onClick={() => setImporting(true)} type="button">Import Excel</button>
           <button className="min-h-11 rounded-full border border-line px-4" onClick={() => setAdding(true)} type="button">Add member</button>
         </div>
       </div>
@@ -131,6 +134,14 @@ export default function MembersPage() {
         </section>
       ) : null}
       {adding ? <AddMemberDialog onCancel={() => setAdding(false)} onCreated={async () => { setAdding(false); await client.invalidateQueries({ queryKey: ["members", tenantId] }); }} /> : null}
+      {importing ? (
+        <ImportMembersDialog
+          onCancel={() => setImporting(false)}
+          onImported={async () => {
+            await client.invalidateQueries({ queryKey: ["members", tenantId] });
+          }}
+        />
+      ) : null}
       {editing && selected ? <EditMemberDialog memberId={selected} onCancel={() => setEditing(false)} onSaved={async () => { setEditing(false); await client.invalidateQueries({ queryKey: ["members", tenantId] }); await client.invalidateQueries({ queryKey: ["member", tenantId, selected] }); }} /> : null}
       {confirmDelete && selected ? (
         <ProfileDeleteDialog
