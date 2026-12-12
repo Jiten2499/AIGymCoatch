@@ -174,10 +174,13 @@ public sealed class CrmFoundationTests
         });
         MemberProfile? saved = null;
         people.AddMemberAsync(Arg.Do<MemberProfile>(profile => saved = profile), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
-        var create = ConvertHandler(leads, people, plans, branches);
+        var seats = Substitute.For<IMemberAppSeatAssigner>();
+        seats.EnableBasicAccessAsync(_tenantA, _userA, Arg.Any<MemberProfile>(), "rahul@example.com", Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(Result.Success(new MemberAppAccessResponse(call.Arg<MemberProfile>().Id, Guid.NewGuid(), true, false, "Active", "None", null, null, null, null, null, null))));
+        var create = ConvertHandler(leads, people, plans, branches, seats);
         (await create.Handle(new ConvertLeadCommand(open.Id, null, "Rahul", "Shah", "9876543210", "rahul@example.com", null, null, null, null, null, join, null, null, null, null, null), CancellationToken.None)).IsSuccess.Should().BeTrue();
         saved.Should().NotBeNull();
-        saved!.UserId.Should().BeNull();
+        await seats.Received(1).EnableBasicAccessAsync(_tenantA, _userA, saved!, "rahul@example.com", Arg.Any<CancellationToken>());
         open.Status.Should().Be(LeadStatus.Converted);
         open.ConvertedMemberId.Should().Be(saved.Id);
         open.ConvertedByUserId.Should().Be(_userA);
@@ -310,11 +313,11 @@ public sealed class CrmFoundationTests
         return unit;
     }
 
-    private ConvertLeadCommandHandler ConvertHandler(ILeadRepository leads, IPeopleRepository people, IMembershipRepository plans, IBranchRepository branches)
+    private ConvertLeadCommandHandler ConvertHandler(ILeadRepository leads, IPeopleRepository people, IMembershipRepository plans, IBranchRepository branches, IMemberAppSeatAssigner? seats = null)
     {
         var permissions = Substitute.For<IPermissionService>();
         permissions.HasPermissionAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), PermissionCodes.LicenseManage, Arg.Any<CancellationToken>()).Returns(true);
-        return new(Guard(null), Actor(), permissions, leads, people, plans, branches, Substitute.For<IMemberAppSeatAssigner>(), Audit(), Unit(), Clock(), Client());
+        return new(Guard(null), Actor(), permissions, leads, people, plans, branches, seats ?? Substitute.For<IMemberAppSeatAssigner>(), Audit(), Unit(), Clock(), Client());
     }
 
     private static IClientContext Client() => Substitute.For<IClientContext>();

@@ -251,9 +251,11 @@ public sealed class ConvertLeadCommandHandler : IRequestHandler<ConvertLeadComma
                     await _plans.AddHistoryAsync(MembershipHistoryEntry.Create(Guid.NewGuid(), tenantId, membership.Id, MembershipAction.Created, null, membership.Status, start, "Lead conversion", userId, _clock.UtcNow), ct).ConfigureAwait(false);
                 }
 
-                if (request.EnableBasicAppAccess && member.UserId is null && !string.IsNullOrWhiteSpace(request.Email))
+                var loginEmail = string.IsNullOrWhiteSpace(request.Email) ? lead.Email : request.Email;
+                var createdMember = request.MemberProfileId is null;
+                if ((request.EnableBasicAppAccess || createdMember) && member.UserId is null && !string.IsNullOrWhiteSpace(loginEmail))
                 {
-                    var basic = await _appSeats.EnableBasicAccessAsync(tenantId, userId, member, request.Email, ct).ConfigureAwait(false);
+                    var basic = await _appSeats.EnableBasicAccessAsync(tenantId, userId, member, loginEmail.Trim(), ct).ConfigureAwait(false);
                     if (basic.IsFailure)
                     {
                         throw new MemberOnboardingException(basic.Error);

@@ -53,7 +53,7 @@ export function ConvertLeadDialog({ lead, onCancel, onConverted }: { lead: LeadD
           planId: draft.planId || null,
           branchId: emptyToNull(draft.branchId),
           startDate: draft.planId ? draft.startDate : null,
-          enableBasicAppAccess: draft.enableBasicAppAccess || draft.assignAppAccess,
+          enableBasicAppAccess: draft.enableBasicAppAccess || draft.assignAppAccess || (draft.createNew && Boolean(draft.email.trim())),
           assignAppAccess: draft.assignAppAccess,
           appSubscriptionId: draft.assignAppAccess ? draft.appSubscriptionId || null : null,
         }),
@@ -180,7 +180,8 @@ export function ConvertLeadDialog({ lead, onCancel, onConverted }: { lead: LeadD
             <h3 className="mt-2 font-semibold">Membership</h3>
             <p>{selectedPlan ? `${selectedPlan.name} · ${draft.startDate} → ${term.data?.endDate ?? "…"} · ${term.data?.status ?? ""}` : "No membership package selected"}</p>
             <h3 className="mt-2 font-semibold">LifeFit App</h3>
-            <p>Basic login: {draft.enableBasicAppAccess || draft.assignAppAccess ? "Yes" : "No"}</p>
+            <p>Basic login: {draft.enableBasicAppAccess || draft.assignAppAccess || (draft.createNew && draft.email.trim()) ? "Yes" : "No"}</p>
+            <p>Welcome email: {draft.createNew && draft.email.trim() ? "Will be sent with a password set link" : "Not sent"}</p>
             <p>App plan seat: {draft.assignAppAccess ? "Yes" : "No"}</p>
           </>
         ) : null}
