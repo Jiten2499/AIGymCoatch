@@ -1,6 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { AppStackParamList } from '../../../app/navigation/types';
@@ -9,7 +8,6 @@ import { AppButton } from '../../../components/ui/AppButton';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
 import { NotificationPreferencesCard } from '../NotificationPreferences';
-import { endSession } from '../../../services/auth/session';
 import { supportedLocales, type LocaleId } from '../../../services/localization/i18n';
 import { usePreferencesStore } from '../../../store/preferencesStore';
 import { useSessionStore } from '../../../store/sessionStore';
@@ -27,7 +25,6 @@ export function SettingsScreen() {
   const setAppearance = usePreferencesStore((state) => state.setAppearance);
   const setAccent = usePreferencesStore((state) => state.setAccent);
   const setLocale = usePreferencesStore((state) => state.setLocale);
-  const [signingOut, setSigningOut] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const tenantType = useSessionStore((state) => state.currentTenant?.type ?? '');
   const personal = tenantType === 'Platform' || tenantType === 'Personal';
@@ -67,7 +64,6 @@ export function SettingsScreen() {
         <AppText variant="title">{t('settings.account')}</AppText>
         <AppText tone="muted">{t('settings.preferencesLocal')}</AppText>
         <NotificationPreferencesCard />
-        <AppButton label={t('profile.logout')} loading={signingOut} onPress={() => { setSigningOut(true); void endSession(); }} />
       </AppCard>
     </ScrollView>
   );

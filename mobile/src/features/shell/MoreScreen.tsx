@@ -1,14 +1,17 @@
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Pressable, ScrollView } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { getApprovalCount } from '../approvals/api/approvals.api';
 import type { AppStackParamList } from '../../app/navigation/types';
 import { useTheme } from '../../app/providers/ThemeProvider';
 import { RequireAccess } from '../../components/access/RequireAccess';
+import { AppButton } from '../../components/ui/AppButton';
 import { AppText } from '../../components/ui/AppText';
 import { canAccessBusiness, canManageLicenses, featureCodes } from '../../constants/access';
+import { endSession } from '../../services/auth/session';
 import { useWorkspaceFeatures } from '../licensing/api/featureQuery';
 import { useSessionStore } from '../../store/sessionStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -32,6 +35,7 @@ export function MoreScreen() {
   const isTrainer = roles.includes('Trainer');
   const licenses = current ? canManageLicenses(current.type, roles) : false;
   const features = useWorkspaceFeatures();
+  const [signingOut, setSigningOut] = useState(false);
   const membersEnabled = features.data?.[featureCodes.memberManagement] === true;
   const membershipsEnabled = features.data?.[featureCodes.membershipManagement] === true;
   const leadsEnabled = features.data?.[featureCodes.gymCrm] === true;
@@ -66,6 +70,15 @@ export function MoreScreen() {
       <RequireAccess allowed={licenses}>
         <Link label={t('nav.licenses')} onPress={() => navigation.navigate('Licenses')} />
       </RequireAccess>
+      <AppButton
+        label={t('profile.logout')}
+        loading={signingOut}
+        onPress={() => {
+          setSigningOut(true);
+          void endSession();
+        }}
+        style={{ backgroundColor: theme.colors.danger, marginTop: theme.spacing.md }}
+      />
     </ScrollView>
   );
 }

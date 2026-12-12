@@ -1,18 +1,23 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent } from '@testing-library/react-native';
-import { endSession } from '../../../services/auth/session';
 import { memorySecretDriver, setSecretDriver } from '../../../services/storage/secretDriver';
 import { usePreferencesStore } from '../../../store/preferencesStore';
+import { useSessionStore } from '../../../store/sessionStore';
 import { renderWithProviders } from '../../../test/render';
 import { SettingsScreen } from './SettingsScreen';
 
-jest.mock('../../../services/auth/session', () => ({ endSession: jest.fn(async () => undefined) }));
+jest.mock('@react-navigation/native', () => {
+  const actual = jest.requireActual<typeof import('@react-navigation/native')>('@react-navigation/native');
+  return { ...actual, useNavigation: () => ({ navigate: jest.fn() }) };
+});
 
 describe('SettingsScreen', () => {
   beforeEach(() => {
     setSecretDriver(memorySecretDriver());
     usePreferencesStore.setState({ appearance: 'system', accent: 'lime', locale: 'en' });
-    jest.mocked(endSession).mockClear();
+    useSessionStore.setState({
+      currentTenant: { id: 'tenant-a', name: 'Ada Personal', type: 'Personal', status: 'Active' },
+    });
   });
 
   it('stores a light appearance choice', async () => {
@@ -37,9 +42,8 @@ describe('SettingsScreen', () => {
     expect(usePreferencesStore.getState().locale).toBe('hi');
   });
 
-  it('logs out through the existing session flow', async () => {
+  it('does not show logout on settings', async () => {
     const view = await renderWithProviders(<SettingsScreen />);
-    fireEvent.press(view.getByRole('button', { name: 'Log out' }));
-    expect(endSession).toHaveBeenCalledTimes(1);
+    expect(view.queryByRole('button', { name: 'Log out' })).toBeNull();
   });
 });

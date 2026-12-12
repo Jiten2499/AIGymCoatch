@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent } from '@testing-library/react-native';
+import { endSession } from '../../services/auth/session';
 import { useSessionStore } from '../../store/sessionStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { renderWithProviders } from '../../test/render';
@@ -10,16 +11,30 @@ jest.mock('@react-navigation/native', () => {
   const actual = jest.requireActual<typeof import('@react-navigation/native')>('@react-navigation/native');
   return { ...actual, useNavigation: () => ({ navigate: mockNavigate }) };
 });
+jest.mock('../../services/auth/session', () => ({ endSession: jest.fn(async () => undefined) }));
+jest.mock('../licensing/api/featureQuery', () => ({
+  useWorkspaceFeatures: () => ({ data: {} }),
+}));
+jest.mock('../approvals/api/approvals.api', () => ({
+  getApprovalCount: jest.fn(async () => ({ pendingCount: 0 })),
+}));
 
 describe('MoreScreen', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
+    jest.mocked(endSession).mockClear();
     useSessionStore.setState({
       status: 'authenticated', accessToken: 'token', refreshToken: 'refresh', expiresAt: '2099-01-01T00:00:00Z',
       user: { id: 'user-1', email: 'ada@example.com', firstName: 'Ada', lastName: 'Lovelace' },
       currentTenant: { id: 'tenant-a', name: 'Ada Personal', type: 'Personal', status: 'Active' },
     });
     useWorkspaceStore.setState({ workspaces: [{ id: 'tenant-a', name: 'Ada Personal', type: 'Personal', status: 'Active', roles: ['PersonalOwner'] }] });
+  });
+
+  it('logs out from the More tab', async () => {
+    const view = await renderWithProviders(<MoreScreen />);
+    fireEvent.press(view.getByLabelText('Log out'));
+    expect(endSession).toHaveBeenCalledTimes(1);
   });
 
   it('opens coach, challenges, settings, and GrowFit subscription for a personal workspace', async () => {
