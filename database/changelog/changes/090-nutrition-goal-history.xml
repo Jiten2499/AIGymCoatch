@@ -11,7 +11,7 @@
             </not>
         </preConditions>
         <comment>Ticket: LF-0110. Effective-dated nutrition goal history so dashboard date views use the targets that applied on that day. Also stores recommended automatic macro snapshots for manual-override restore. Index review: IX_NutritionGoalHistory_User_Tenant_Effective supports as-of lookups; UX_NutritionGoalHistory_User_Tenant_Day keeps one version per calendar day. Performance note: summarize reads one latest history row by EffectiveFrom descending.</comment>
-        <sql splitStatements="true"><![CDATA[
+        <sql splitStatements="false"><![CDATA[
             SET QUOTED_IDENTIFIER ON;
             SET ANSI_NULLS ON;
 
@@ -20,7 +20,10 @@
                 RecommendedCarbGrams DECIMAL(8,2) NULL,
                 RecommendedFatGrams DECIMAL(8,2) NULL,
                 RecommendedWaterMl INT NULL;
-            GO
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
 
             CREATE TABLE app.NutritionGoalHistory
             (
@@ -75,10 +78,9 @@
             WHERE p.DeletedAt IS NULL;
         ]]></sql>
         <rollback>
-            <sql splitStatements="true"><![CDATA[
+            <sql splitStatements="false"><![CDATA[
                 SET QUOTED_IDENTIFIER ON;
                 DROP TABLE IF EXISTS app.NutritionGoalHistory;
-                GO
                 ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS RecommendedWaterMl;
                 ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS RecommendedFatGrams;
                 ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS RecommendedCarbGrams;

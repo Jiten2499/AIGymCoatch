@@ -11,7 +11,7 @@
             </not>
         </preConditions>
         <comment>Ticket: LF-0111. Persist AI nutrition goal recommendation metadata (provider, model, prompt version, assessment snapshot, raw and validated JSON, validation status, timestamps) so saved targets keep an audit trail without rewriting historical food logs. Widens AiUsageRecords request types for NutritionGoals. Index review: no new indexes; profile is loaded by existing UX_NutritionProfiles_User_Tenant. Performance note: AI JSON is written only on user-confirmed save.</comment>
-        <sql splitStatements="true"><![CDATA[
+        <sql splitStatements="false"><![CDATA[
             SET QUOTED_IDENTIFIER ON;
             SET ANSI_NULLS ON;
 
@@ -25,19 +25,25 @@
                 AiValidationStatus NVARCHAR(32) NULL,
                 AiGeneratedAt DATETIME2 NULL,
                 AiSavedAt DATETIME2 NULL;
-            GO
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
 
             ALTER TABLE app.NutritionProfiles DROP CONSTRAINT IF EXISTS CK_NutritionProfiles_AiValidationStatus;
             ALTER TABLE app.NutritionProfiles ADD CONSTRAINT CK_NutritionProfiles_AiValidationStatus
                 CHECK (AiValidationStatus IS NULL OR AiValidationStatus IN (N'Valid', N'Invalid', N'Rejected', N'ProviderFailure'));
-            GO
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
 
             ALTER TABLE app.AiUsageRecords DROP CONSTRAINT IF EXISTS CK_AiUsageRecords_Type;
             ALTER TABLE app.AiUsageRecords ADD CONSTRAINT CK_AiUsageRecords_Type
                 CHECK (RequestType IN (N'Coach', N'WorkoutGeneration', N'NutritionAdvice', N'ProgressInsight', N'BusinessInsights', N'FoodScan', N'NutritionGoals'));
         ]]></sql>
         <rollback>
-            <sql splitStatements="true"><![CDATA[
+            <sql splitStatements="false"><![CDATA[
                 SET QUOTED_IDENTIFIER ON;
                 ALTER TABLE app.NutritionProfiles DROP CONSTRAINT IF EXISTS CK_NutritionProfiles_AiValidationStatus;
                 ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS AiSavedAt;
@@ -49,7 +55,6 @@
                 ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS AiPromptVersion;
                 ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS AiModel;
                 ALTER TABLE app.NutritionProfiles DROP COLUMN IF EXISTS AiProvider;
-                GO
                 ALTER TABLE app.AiUsageRecords DROP CONSTRAINT IF EXISTS CK_AiUsageRecords_Type;
                 ALTER TABLE app.AiUsageRecords ADD CONSTRAINT CK_AiUsageRecords_Type
                     CHECK (RequestType IN (N'Coach', N'WorkoutGeneration', N'NutritionAdvice', N'ProgressInsight', N'BusinessInsights', N'FoodScan'));

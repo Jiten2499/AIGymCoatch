@@ -14,7 +14,7 @@
             </and>
         </preConditions>
         <comment>Ticket: LF-0109. Extend NutritionProfiles with assessment-based goal calculation metadata (mode, goal, pace, BMR/TDEE snapshot, algorithm version, overrides, fingerprint). Index review: no new indexes; UX_NutritionProfiles_User_Tenant remains the lookup path. Performance note: nullable metadata columns add no write amplification beyond the existing one-row profile update.</comment>
-        <sql splitStatements="true"><![CDATA[
+        <sql splitStatements="false"><![CDATA[
             SET QUOTED_IDENTIFIER ON;
             SET ANSI_NULLS ON;
 
@@ -32,7 +32,10 @@
                 ManualOverrideFields NVARCHAR(256) NULL,
                 CalculatedAt DATETIME2 NULL,
                 AssessmentFingerprint NVARCHAR(128) NULL;
-            GO
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
 
             ALTER TABLE app.NutritionProfiles WITH CHECK ADD CONSTRAINT CK_NutritionProfiles_CalculationMode
                 CHECK (CalculationMode IN (N'Automatic', N'Manual'));
