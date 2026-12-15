@@ -237,7 +237,7 @@ public sealed class FitnessAccessTests
         var handler = new StubHandler(_ => new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("{") });
         var provider = new OpenAiCompatibleAiProvider(Factory(handler), Runtime("test-key"), Options(), NullLogger<OpenAiCompatibleAiProvider>.Instance);
         var invalid = await provider.CompleteAsync(new AiCompletionRequest("model", [], 10), CancellationToken.None);
-        invalid.FailureCode.Should().Be("unavailable");
+        invalid.FailureCode.Should().Be("invalid");
     }
 
     [Fact]
