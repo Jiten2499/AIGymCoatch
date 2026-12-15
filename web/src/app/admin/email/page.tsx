@@ -59,7 +59,7 @@ const emptyForm: FormState = {
   authenticationEnabled: true,
   username: "notifications@mindgridtech.com",
   password: "",
-  senderName: "LifeFit AI",
+  senderName: "GrowFit AI",
   senderEmail: "notifications@mindgridtech.com",
   replyToEmail: "support@mindgridtech.com",
   connectionTimeoutSeconds: 30,

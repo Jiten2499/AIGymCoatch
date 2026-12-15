@@ -14,6 +14,7 @@ const muscleGroupImages: Record<MuscleGroupId, number> = {
   obliques: require('../../../assets/muscle-groups/obliques.png'),
   serratus_anterior: require('../../../assets/muscle-groups/serratus_anterior.png'),
   quadriceps: require('../../../assets/muscle-groups/quadriceps.png'),
+  hip_flexors: require('../../../assets/muscle-groups/quadriceps.png'),
   hamstrings: require('../../../assets/muscle-groups/hamstrings.png'),
   glutes: require('../../../assets/muscle-groups/glutes.png'),
   calves: require('../../../assets/muscle-groups/calves.png'),

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0113" author="lifefit-architecture">
+        <comment>Ticket: LF-0113. Show GrowFit instead of LifeFit on the platform workspace name and the saved email sender name. Index review: none; both updates match a primary key or an equality on a single configuration row. Performance note: two single-row updates.</comment>
+        <sql splitStatements="false"><![CDATA[
+            UPDATE app.Tenants
+            SET Name = N'GrowFit AI', UpdatedAt = SYSUTCDATETIME()
+            WHERE Id = '33333333-3333-4333-8333-333333333001' AND Name = N'LifeFit AI';
+
+            UPDATE app.EmailProviderConfigurations
+            SET SenderName = N'GrowFit AI', DisplayName = CASE WHEN DisplayName = N'LifeFit AI' THEN N'GrowFit AI' ELSE DisplayName END
+            WHERE SenderName = N'LifeFit AI' OR DisplayName = N'LifeFit AI';
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                UPDATE app.Tenants
+                SET Name = N'LifeFit AI', UpdatedAt = SYSUTCDATETIME()
+                WHERE Id = '33333333-3333-4333-8333-333333333001' AND Name = N'GrowFit AI';
+
+                UPDATE app.EmailProviderConfigurations
+                SET SenderName = N'LifeFit AI', DisplayName = CASE WHEN DisplayName = N'GrowFit AI' THEN N'LifeFit AI' ELSE DisplayName END
+                WHERE SenderName = N'GrowFit AI' OR DisplayName = N'GrowFit AI';
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

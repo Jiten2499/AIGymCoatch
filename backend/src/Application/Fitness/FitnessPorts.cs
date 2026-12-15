@@ -37,6 +37,8 @@ public static class AiErrors
     public static readonly Error AssessmentRequired = new("ai.assessment_required", "Complete your workout assessment before generating a workout plan.");
     public static readonly Error MedicalClearance = new("ai.medical_clearance", "A clinician should clear exercise before a plan is generated from these restrictions.");
     public static readonly Error NoMatchingExercises = new("ai.no_matching_exercises", "No catalog exercises match the equipment in the assessment.");
+    public static readonly Error NoMuscleExercises = new("ai.no_muscle_exercises", "No suitable exercises were found for the selected muscles and equipment.");
+    public static readonly Error MuscleSelection = new("ai.muscle_selection", "Select at least one muscle group to continue.");
     public static readonly Error FrequencyMismatch = new("ai.invalid_output", "The workout plan did not match the weekly training frequency from the assessment.");
     public static readonly Error RestrictedExercise = new("ai.invalid_output", "The workout plan included an exercise the assessment says to avoid.");
     public static readonly Error NoProgression = new("ai.invalid_output", "The workout plan repeated the same sessions without weekly progression.");
@@ -128,6 +130,8 @@ public interface IFitnessRepository
     Task<IReadOnlyList<ExerciseOption>> ListExerciseOptionsAsync(Guid tenantId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<GenerationExercise>> ListGenerationExercisesAsync(Guid tenantId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<CatalogMuscleExercise>> ListCatalogMuscleExercisesAsync(Guid tenantId, CancellationToken cancellationToken);
 
     Task<PageResult<BodyMeasurement>> ListMeasurementsAsync(Guid tenantId, Guid userId, PageQuery page, CancellationToken cancellationToken);
 

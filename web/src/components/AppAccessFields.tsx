@@ -24,10 +24,10 @@ export function appAccessPayload(draft: AppAccessDraft) {
 
 export function appAccessError(draft: AppAccessDraft, email?: string): string | null {
   if ((draft.enableBasicAppAccess || draft.assignAppAccess) && email !== undefined && !email.trim()) {
-    return "Enter an email for LifeFit app login.";
+    return "Enter an email for GrowFit app login.";
   }
   if (draft.assignAppAccess && !draft.appSubscriptionId) {
-    return "Select a LifeFit app plan.";
+    return "Select a GrowFit app plan.";
   }
   return null;
 }
@@ -53,7 +53,7 @@ export function AppAccessFields({
   return (
     <section className="grid gap-4 rounded-xl border border-line p-4">
       <div>
-        <h3 className="font-semibold">LifeFit App Access</h3>
+        <h3 className="font-semibold">GrowFit App Access</h3>
         <p className="text-sm text-muted">Basic login is free for every gym member. An optional app plan seat unlocks premium features such as AI.</p>
       </div>
 
@@ -71,10 +71,10 @@ export function AppAccessFields({
             }}
             type="checkbox"
           />
-          Give this member basic LifeFit app login
+          Give this member basic GrowFit app login
         </label>
         {requireEmailHint && (draft.enableBasicAppAccess || draft.assignAppAccess) ? (
-          <p className="text-sm text-muted">An email is required for basic LifeFit login. No tenant seat is used.</p>
+          <p className="text-sm text-muted">An email is required for basic GrowFit login. No tenant seat is used.</p>
         ) : null}
       </div>
 
@@ -90,14 +90,14 @@ export function AppAccessFields({
               })}
               type="checkbox"
             />
-            Also assign a LifeFit App Plan (uses 1 seat)
+            Also assign a GrowFit App Plan (uses 1 seat)
           </label>
           {draft.assignAppAccess ? (
             <>
               <label className="grid gap-2 text-sm">
                 App plan
                 <select
-                  aria-label="LifeFit app plan"
+                  aria-label="GrowFit app plan"
                   className="field"
                   onChange={(event) => onChange({ appSubscriptionId: event.target.value })}
                   value={draft.appSubscriptionId}
@@ -116,10 +116,10 @@ export function AppAccessFields({
                 </p>
               ) : null}
               {selected && selected.available <= 0 ? <p role="alert">No seats available for this plan.</p> : null}
-              <p className="text-sm text-muted">Premium app features require one seat from your tenant&apos;s LifeFit license. Gym membership stays separate.</p>
+              <p className="text-sm text-muted">Premium app features require one seat from your tenant&apos;s GrowFit license. Gym membership stays separate.</p>
             </>
           ) : (
-            <p className="text-sm text-muted">Member can sign in to the LifeFit app without a paid seat.</p>
+            <p className="text-sm text-muted">Member can sign in to the GrowFit app without a paid seat.</p>
           )}
         </div>
       ) : null}

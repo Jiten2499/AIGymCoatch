@@ -110,7 +110,7 @@ export default function LoginPage() {
         <section className="flex h-full min-h-0 items-center overflow-hidden bg-background px-6 py-6 sm:px-12 lg:px-16">
           <div className="w-full max-w-md">
             <p className="text-sm font-semibold tracking-[0.16em] text-accent uppercase">
-              LifeFit AI
+              GrowFit AI
             </p>
             {mode === "sign-in" ? (
               <>
@@ -169,7 +169,7 @@ export default function LoginPage() {
               <>
                 <h1 className="mt-3 text-3xl font-semibold">Reset your password</h1>
                 <p className="mt-2 text-muted">
-                  Enter the email registered on your LifeFit AI account. If it matches an active
+                  Enter the email registered on your GrowFit AI account. If it matches an active
                   account, a reset link is emailed.
                 </p>
                 {forgotSent ? (

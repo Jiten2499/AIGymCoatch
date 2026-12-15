@@ -16,7 +16,7 @@ export const growfitArticles: DocArticle[] = [
     sections: [
       {
         heading: "Overview",
-        paragraphs: ["GrowFit is the LifeFit phone app. Sign in uses the email and password for your existing account. Create account is only for a new personal registration. A gym should not ask a member to register twice."],
+        paragraphs: ["Sign in uses the email and password for your existing GrowFit account. Create account is only for a new personal registration. A gym should not ask a member to register twice."],
       },
       {
         heading: "Who can use this feature?",

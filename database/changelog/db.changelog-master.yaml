@@ -277,4 +277,13 @@ databaseChangeLog:
   - include:
       file: changes/091-nutrition-ai-goals.xml
       relativeToChangelogFile: true
+  - include:
+      file: changes/092-workout-reviews.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/093-growfit-display-name.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/094-muscle-workout-feature-flags.xml
+      relativeToChangelogFile: true
 

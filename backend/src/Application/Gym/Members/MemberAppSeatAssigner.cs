@@ -228,7 +228,7 @@ public sealed class MemberAppSeatAssigner : IMemberAppSeatAssigner
         if (_activation is not null)
         {
             var business = _tenants is null ? null : await _tenants.GetAsync(tenantId, cancellationToken).ConfigureAwait(false);
-            await _activation.SendAsync(new AccountActivationNotice(user.Id, user.Email, user.FirstName, user.LastName, RoleNames.Member, tenantId, business?.Name ?? "LifeFit AI", existingAccount), cancellationToken).ConfigureAwait(false);
+            await _activation.SendAsync(new AccountActivationNotice(user.Id, user.Email, user.FirstName, user.LastName, RoleNames.Member, tenantId, business?.Name ?? "GrowFit AI", existingAccount), cancellationToken).ConfigureAwait(false);
         }
 
         return Result.Success(user.Id);

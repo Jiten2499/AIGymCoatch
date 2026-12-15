@@ -20,7 +20,7 @@ export default function Home() {
     <div className="flex flex-1 flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
         <span className="text-sm font-semibold tracking-[0.18em] text-accent uppercase">
-          LifeFit AI
+          GrowFit AI
         </span>
         <nav className="flex gap-4 text-sm">
           <Link className="text-accent" href="/docs">
@@ -41,7 +41,7 @@ export default function Home() {
             The operating system for modern fitness businesses.
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-8 text-muted">
-            LifeFit AI is the platform shell for gyms, studios, and coaches. SuperAdmin platform
+            GrowFit AI is the platform shell for gyms, studios, and coaches. SuperAdmin platform
             administration is separate from the member application.
           </p>
         </section>
@@ -58,7 +58,7 @@ export default function Home() {
 
       <footer className="border-t border-line px-6 py-6 text-sm text-muted">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap gap-4">
-          <span>LifeFit AI</span>
+          <span>GrowFit AI</span>
           <Link className="text-accent" href="/docs">
             Documentation
           </Link>

@@ -28,18 +28,18 @@ describe("add member wizard", () => {
     expect(stepError(4, draft)).toBe("Enter a membership start date.");
   });
 
-  it("allows basic LifeFit login without a plan seat", () => {
+  it("allows basic GrowFit login without a plan seat", () => {
     const draft = emptyDraft("2026-10-07");
     draft.joinDate = "2026-10-07";
     expect(draft.enableBasicAppAccess).toBe(false);
     expect(draft.assignAppAccess).toBe(false);
     expect(stepError(3, draft)).toBeNull();
     draft.enableBasicAppAccess = true;
-    expect(stepError(3, draft)).toBe("Enter an email for LifeFit app login.");
+    expect(stepError(3, draft)).toBe("Enter an email for GrowFit app login.");
     draft.email = "rahul@gym.test";
     expect(stepError(3, draft)).toBeNull();
     draft.assignAppAccess = true;
-    expect(stepError(3, draft)).toBe("Select a LifeFit app plan.");
+    expect(stepError(3, draft)).toBe("Select a GrowFit app plan.");
     draft.appSubscriptionId = "sub-1";
     expect(stepError(3, draft)).toBeNull();
   });

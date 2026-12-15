@@ -167,7 +167,7 @@ function AssignDialog({ tenantId, onCancel, onCreated }: { tenantId: string | nu
         onSubmit={(event) => {
           event.preventDefault();
           if (appAccess.assignAppAccess && !appAccess.appSubscriptionId) {
-            setMessage("Select a LifeFit app plan.");
+            setMessage("Select a GrowFit app plan.");
             return;
           }
           if (paymentAmount.trim() && !paymentDate) {

@@ -36,10 +36,18 @@ describe('AiNutritionScreen', () => {
     const view = await renderWithProviders(<AiNutritionScreen />);
     expect(await view.findByText('Calories: 500')).toBeTruthy();
     expect(view.getByText('AI-generated fitness guidance is for general wellness and does not replace professional medical advice.')).toBeTruthy();
-    expect(view.getByText('LifeFit AI is not a medical diagnosis system.')).toBeTruthy();
+    expect(view.getByText('GrowFit AI is not a medical diagnosis system.')).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Ask' }));
     expect(await view.findByText('Keep the same lunch tomorrow.')).toBeTruthy();
     expect(view.getByText('AI insight')).toBeTruthy();
+  });
+
+  it('explains an empty day instead of showing zero intake', async () => {
+    jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'AI_NUTRITION', enabled: true }, { featureCode: 'NUTRITION', enabled: true }]);
+    jest.mocked(getNutritionSummary).mockResolvedValue({ date: '2026-12-13', calories: 0, protein: 0, carbohydrates: 0, fat: 0, calorieTarget: 2000, proteinTarget: 120, carbTarget: 180, fatTarget: 50, caloriesRemaining: 2000, caloriesExceeded: 0, proteinRemaining: 120, carbRemaining: 180, fatRemaining: 50, progressPercent: 0 });
+    const view = await renderWithProviders(<AiNutritionScreen />);
+    expect(await view.findByText('No meals logged today yet. Log a meal and your measured intake will appear here.')).toBeTruthy();
+    expect(view.queryByText('Calories: 0')).toBeNull();
   });
 
   it('shows an error when guidance fails', async () => {

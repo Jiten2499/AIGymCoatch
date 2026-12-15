@@ -129,9 +129,9 @@ export function MemberReview({
       {draft.planId && draft.paymentAmount.trim() ? <p>Paid {draft.paymentAmount} by {draft.paymentMethod} on {draft.paymentDate}</p> : null}
       {editing ? <p>Saving updates the profile, photo, trainer, and status. The membership and PT package stay as shown.</p> : (
         <>
-          <p>Basic LifeFit login: {draft.enableBasicAppAccess || draft.assignAppAccess || draft.sendActivationLink || draft.email ? "Yes" : "No"}</p>
+          <p>Basic GrowFit login: {draft.enableBasicAppAccess || draft.assignAppAccess || draft.sendActivationLink || draft.email ? "Yes" : "No"}</p>
           <p>Activation email: {draft.sendActivationLink ? "Will be sent" : "Not requested"}</p>
-          <p>LifeFit app plan seat: {draft.assignAppAccess ? "Yes" : "No"}</p>
+          <p>GrowFit app plan seat: {draft.assignAppAccess ? "Yes" : "No"}</p>
         </>
       )}
     </div>

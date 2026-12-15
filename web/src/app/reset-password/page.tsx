@@ -21,7 +21,7 @@ function ResetPasswordForm() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
-      <p className="text-sm font-semibold tracking-[0.16em] text-accent uppercase">LifeFit AI</p>
+      <p className="text-sm font-semibold tracking-[0.16em] text-accent uppercase">GrowFit AI</p>
       <h1 className="mt-3 text-3xl font-semibold">Choose a new password</h1>
       <p className="mt-2 text-muted">Use the link from your email once. After you save a password, sign in with it.</p>
       {!token ? <p className="mt-6" role="alert">This reset link is missing a token.</p> : null}

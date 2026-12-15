@@ -22,8 +22,10 @@ export function canManageLicenses(type: string, roles: readonly string[]): boole
 
 export const featureCodes = {
   workoutPlans: 'WORKOUT_PLANS',
+  muscleWorkout: 'MUSCLE_WORKOUT',
   aiCoach: 'AI_COACH',
   aiWorkoutGeneration: 'AI_WORKOUT_GENERATION',
+  aiMuscleWorkout: 'AI_MUSCLE_WORKOUT',
   aiProgressInsights: 'AI_PROGRESS_INSIGHTS',
   nutrition: 'NUTRITION',
   aiNutrition: 'AI_NUTRITION',

@@ -198,21 +198,28 @@ public sealed class OpenAiCompatibleAiProvider : IAiProvider
                 return new AiCompletionResult(false, null, 0, 0, "unavailable");
             }
 
-            using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false), cancellationToken: timeout.Token).ConfigureAwait(false);
-            var choice = document.RootElement.GetProperty("choices")[0];
+            var payload = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
+            using var document = JsonDocument.Parse(payload);
+            if (!document.RootElement.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() == 0)
+            {
+                _logger.LogWarning("AI provider response had no choices: {Body}", Snippet(payload));
+                return new AiCompletionResult(false, null, 0, 0, "invalid");
+            }
+
+            var choice = choices[0];
             var content = ReadContent(choice);
             var input = 0;
             var output = 0;
             if (document.RootElement.TryGetProperty("usage", out var usage))
             {
-                input = usage.TryGetProperty("prompt_tokens", out var prompt) ? prompt.GetInt32() : 0;
-                output = usage.TryGetProperty("completion_tokens", out var completion) ? completion.GetInt32() : 0;
+                input = ReadCount(usage, "prompt_tokens");
+                output = ReadCount(usage, "completion_tokens");
             }
 
             if (string.IsNullOrWhiteSpace(content))
             {
                 var finish = choice.TryGetProperty("finish_reason", out var reason) ? reason.GetString() : null;
-                _logger.LogWarning("AI provider returned no content. Finish reason {FinishReason}", finish);
+                _logger.LogWarning("AI provider returned no content. Finish reason {FinishReason}. Body {Body}", finish, Snippet(payload));
                 return new AiCompletionResult(false, null, input, output, "invalid");
             }
 
@@ -223,11 +230,34 @@ public sealed class OpenAiCompatibleAiProvider : IAiProvider
             _logger.LogWarning("AI provider timed out");
             return new AiCompletionResult(false, null, 0, 0, "timeout");
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException)
         {
-            _logger.LogWarning("AI provider request failed");
-            return new AiCompletionResult(false, null, 0, 0, "unavailable");
+            _logger.LogWarning(exception, "AI provider response could not be read");
+            return new AiCompletionResult(false, null, 0, 0, "invalid");
         }
+    }
+
+    private static string Snippet(string? body) =>
+        string.IsNullOrWhiteSpace(body) ? "(empty)" : body.Length <= 400 ? body : body[..400];
+
+    private static int ReadCount(JsonElement usage, string name)
+    {
+        if (!usage.TryGetProperty(name, out var value) || value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+        {
+            return 0;
+        }
+
+        if (value.ValueKind != JsonValueKind.Number)
+        {
+            return value.ValueKind == JsonValueKind.String && int.TryParse(value.GetString(), out var parsed) ? parsed : 0;
+        }
+
+        if (value.TryGetInt32(out var number))
+        {
+            return number;
+        }
+
+        return value.TryGetDouble(out var fractional) ? (int)fractional : 0;
     }
 
     private static object SerializeMessage(AiPromptMessage message)
@@ -281,6 +311,11 @@ public sealed class OpenAiCompatibleAiProvider : IAiProvider
         if (value.ValueKind == JsonValueKind.String)
         {
             return value.GetString();
+        }
+
+        if (value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
+        {
+            return value.GetRawText();
         }
 
         if (value.ValueKind != JsonValueKind.Array)

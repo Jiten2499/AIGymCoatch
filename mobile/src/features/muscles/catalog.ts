@@ -12,6 +12,7 @@ export const muscleGroupCatalog = [
   { id: 'obliques', displayName: 'Obliques', anatomicalName: 'External and internal obliques' },
   { id: 'serratus_anterior', displayName: 'Serratus anterior', anatomicalName: 'Serratus anterior' },
   { id: 'quadriceps', displayName: 'Quadriceps', anatomicalName: 'Quadriceps femoris group' },
+  { id: 'hip_flexors', displayName: 'Hip flexors', anatomicalName: 'Iliopsoas' },
   { id: 'hamstrings', displayName: 'Hamstrings', anatomicalName: 'Hamstring muscle group' },
   { id: 'glutes', displayName: 'Glutes', anatomicalName: 'Gluteus maximus, medius and minimus' },
   { id: 'calves', displayName: 'Calves', anatomicalName: 'Gastrocnemius and soleus' },

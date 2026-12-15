@@ -35,7 +35,7 @@ describe('AiConversationScreen', () => {
     const view = await renderWithProviders(<AiConversationScreen navigation={navigation} route={route} />);
     expect(await view.findByText('Start with a short walk.')).toBeTruthy();
     expect(view.getByText('AI insight')).toBeTruthy();
-    expect(view.getByText('LifeFit AI is not a medical diagnosis system.')).toBeTruthy();
+    expect(view.getByText('GrowFit AI is not a medical diagnosis system.')).toBeTruthy();
   });
 
   it('sends one message and keeps the draft when the request fails', async () => {

@@ -51,7 +51,7 @@ public sealed class EmailProviderConfiguration : BaseEntity
 
     public string? ProtectedPassword { get; private set; }
 
-    public string SenderName { get; private set; } = "LifeFit AI";
+    public string SenderName { get; private set; } = "GrowFit AI";
 
     public string SenderEmail { get; private set; } = string.Empty;
 
@@ -92,7 +92,7 @@ public sealed class EmailProviderConfiguration : BaseEntity
             Encryption = EmailEncryption.SslTls,
             AuthenticationEnabled = true,
             Username = "notifications@mindgridtech.com",
-            SenderName = "LifeFit AI",
+            SenderName = "GrowFit AI",
             SenderEmail = "notifications@mindgridtech.com",
             ReplyToEmail = "support@mindgridtech.com",
             ConnectionTimeoutSeconds = 30,

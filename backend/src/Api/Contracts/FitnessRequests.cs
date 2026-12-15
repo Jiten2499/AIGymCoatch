@@ -93,4 +93,8 @@ public sealed record CoachChatRequest(string Message, Guid? ConversationId);
 
 public sealed record GenerateWorkoutRequest(string? Notes, int? PlanDays);
 
+public sealed record MuscleWorkoutRequest(IReadOnlyList<string>? TargetMuscleGroupIds, string? FitnessGoal, string? ExperienceLevel, int? DurationMinutes, IReadOnlyList<string>? Equipment);
+
 public sealed record NutritionAdviceRequest(string? Question);
+
+public sealed record GenerateWorkoutReviewRequest(bool? Regenerate);

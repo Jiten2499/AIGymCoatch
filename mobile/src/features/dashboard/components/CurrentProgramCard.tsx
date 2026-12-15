@@ -3,6 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { AppButton } from '../../../components/ui/AppButton';
+import { AiSparkIcon } from '../../../components/ui/AiSparkIcon';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
 import type { WorkoutProgram } from '../../fitness/types';
@@ -32,7 +33,7 @@ export function CurrentProgramCard({ program, completedDays, onOpenPlan, onConti
       <AppCard style={{ backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.border }}>
         <AppText tone="accent" variant="caption">{t('journey.planCard').toUpperCase()}</AppText>
         <AppText tone="muted">{t('journey.noWorkout')}</AppText>
-        <AppButton label={t('journey.generate')} onPress={onGenerate} />
+        <AppButton icon={(color) => <AiSparkIcon color={color} />} label={t('journey.generateAi')} onPress={onGenerate} />
       </AppCard>
     );
   }

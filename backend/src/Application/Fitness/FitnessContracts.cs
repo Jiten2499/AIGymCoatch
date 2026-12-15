@@ -14,6 +14,10 @@ public sealed record ExerciseOption(Guid Id, string Name, string ExerciseType);
 
 public sealed record GenerationExercise(Guid Id, string Name, string ExerciseType, string MuscleGroup, string? Equipment, string Difficulty);
 
+public sealed record CatalogMuscleTarget(string Role, string MuscleName);
+
+public sealed record CatalogMuscleExercise(Guid Id, string Name, string MuscleGroup, string? Equipment, string Difficulty, string ExerciseType, IReadOnlyList<CatalogMuscleTarget> Targets);
+
 public sealed record ProgramExerciseResponse(Guid Id, Guid ExerciseId, int Sequence, int? Sets, int? TargetReps, int? TargetDurationSeconds, decimal? TargetDistance, decimal? TargetWeight, int? RestSeconds, string? Notes, ExerciseMediaSummary? Media = null);
 
 public sealed record ProgramDayResponse(Guid Id, int DayNumber, string Name, string? Description, bool RestDay, IReadOnlyList<ProgramExerciseResponse> Exercises);

@@ -45,6 +45,7 @@ import { NutritionAssessmentScreen } from '../../features/assessment/screens/Nut
 import { WorkoutAssessmentScreen } from '../../features/assessment/screens/WorkoutAssessmentScreen';
 import { PlanCalendarScreen } from '../../features/plan/screens/PlanCalendarScreen';
 import { PlanGenerateScreen } from '../../features/plan/screens/PlanGenerateScreen';
+import { MuscleWorkoutScreen } from '../../features/muscleWorkout/screens/MuscleWorkoutScreen';
 import { FitnessScreen } from '../../features/fitness/screens/FitnessScreen';
 import { ChatListScreen } from '../../features/chat/screens/ChatListScreen';
 import { ChatNewScreen } from '../../features/chat/screens/ChatNewScreen';
@@ -83,6 +84,7 @@ import { MyPlanEditScreen } from '../../features/workouts/screens/MyPlanEditScre
 import { WorkoutPlanScreen } from '../../features/workouts/screens/WorkoutPlanScreen';
 import { WorkoutSessionScreen } from '../../features/workouts/screens/WorkoutSessionScreen';
 import { WorkoutSummaryScreen } from '../../features/workouts/screens/WorkoutSummaryScreen';
+import { WorkoutReviewScreen } from '../../features/workoutReview/screens/WorkoutReviewScreen';
 import { WorkoutsScreen } from '../../features/workouts/screens/WorkoutsScreen';
 import { TrainerActiveScreen } from '../../features/trainers/screens/TrainerActiveScreen';
 import { TrainerAlertsScreen } from '../../features/trainers/screens/TrainerAlertsScreen';
@@ -184,6 +186,7 @@ function AuthenticatedStack() {
       <AppStack.Screen name="NutritionAssessment" component={NutritionAssessmentScreen} options={{ title: t('assessment.nutritionCardTitle') }} />
       <AppStack.Screen name="AssessmentProfile" component={AssessmentProfileScreen} options={{ title: t('assessment.sharedProfile') }} />
       <AppStack.Screen name="PlanGenerate" component={PlanGenerateScreen} options={{ title: t('journey.generate') }} />
+      <AppStack.Screen name="MuscleWorkout" component={MuscleWorkoutScreen} options={{ headerShown: false }} />
       <AppStack.Screen name="PlanCalendar" component={PlanCalendarScreen} options={{ title: t('journey.calendarHeader') }} />
       <AppStack.Screen name="WorkoutPlan" component={WorkoutPlanScreen} options={{ title: t('nav.workouts') }} />
       <AppStack.Screen name="MyPlanEdit" component={MyPlanEditScreen} options={{ title: t('journey.editPlan') }} />
@@ -192,6 +195,7 @@ function AuthenticatedStack() {
       <AppStack.Screen name="WorkoutSession" component={WorkoutSessionScreen} options={{ headerRight: () => null, title: t('journey.sessionTitle') }} />
       <AppStack.Screen name="WorkoutSummary" component={WorkoutSummaryScreen} options={{ title: t('journey.summaryTitle') }} />
       <AppStack.Screen name="WorkoutHistory" component={WorkoutHistoryScreen} options={{ title: t('journey.historyTitle') }} />
+      <AppStack.Screen name="WorkoutReview" component={WorkoutReviewScreen} options={{ title: t('workoutReview.title') }} />
       <AppStack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: t('journey.sessionDetail') }} />
       <AppStack.Screen name="Measurements" component={MeasurementsScreen} options={{ title: t('journey.measurements') }} />
       <AppStack.Screen name="AiInsight" component={AiProgressInsightScreen} options={{ title: t('journey.aiLabel') }} />

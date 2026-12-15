@@ -12,8 +12,9 @@ jest.mock('@react-navigation/native', () => {
   return { ...actual, useNavigation: () => ({ navigate: mockNavigate }) };
 });
 jest.mock('../../services/auth/session', () => ({ endSession: jest.fn(async () => undefined) }));
+const mockFeatures: { data: Record<string, boolean> } = { data: { AI_COACH: true } };
 jest.mock('../licensing/api/featureQuery', () => ({
-  useWorkspaceFeatures: () => ({ data: {} }),
+  useWorkspaceFeatures: () => mockFeatures,
 }));
 jest.mock('../approvals/api/approvals.api', () => ({
   getApprovalCount: jest.fn(async () => ({ pendingCount: 0 })),
@@ -51,7 +52,9 @@ describe('MoreScreen', () => {
     expect(view.queryByRole('button', { name: 'Communications' })).toBeNull();
     expect(view.queryByRole('button', { name: 'Circulars' })).toBeNull();
     expect(view.queryByRole('button', { name: 'Business' })).toBeNull();
+    expect(view.queryByRole('button', { name: 'Staff' })).toBeNull();
     expect(view.queryByRole('button', { name: 'Licenses' })).toBeNull();
+    expect(view.queryByText('You do not have access to this area.')).toBeNull();
   });
 
   it('hides GrowFit subscription on a gym workspace', async () => {
@@ -63,5 +66,8 @@ describe('MoreScreen', () => {
     });
     const view = await renderWithProviders(<MoreScreen />);
     expect(view.queryByRole('button', { name: 'GrowFit subscription' })).toBeNull();
+    expect(view.queryByRole('button', { name: 'Business' })).toBeNull();
+    expect(view.queryByRole('button', { name: 'Licenses' })).toBeNull();
+    expect(view.queryByText('You do not have access to this area.')).toBeNull();
   });
 });

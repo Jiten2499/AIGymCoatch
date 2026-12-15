@@ -111,9 +111,9 @@ public static class ServiceCollectionExtensions
         {
             options.SwaggerDoc("v1", new OpenApiInfo
             {
-                Title = "LifeFit AI API",
+                Title = "GrowFit AI API",
                 Version = "1.0",
-                Description = "LifeFit AI HTTP API version 1. Send X-Correlation-ID (8-64 letters, digits, or hyphens) or the API generates one. Authentication, password reset, AI, and check-in use stricter rate limits. Failures use ProblemDetails. Production allows only configured CORS origins.",
+                Description = "GrowFit AI HTTP API version 1. Send X-Correlation-ID (8-64 letters, digits, or hyphens) or the API generates one. Authentication, password reset, AI, and check-in use stricter rate limits. Failures use ProblemDetails. Production allows only configured CORS origins.",
             });
             options.DocumentFilter<ApiVersionDocumentFilter>();
             options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme

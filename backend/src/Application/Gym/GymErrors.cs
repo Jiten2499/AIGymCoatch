@@ -22,9 +22,9 @@ public static class GymErrors
     public static readonly Error InvalidToken = new("gym.invalid_state", "The check-in token is invalid.");
     public static readonly Error PasswordRequired = new("identity.password_invalid", "A password is required when creating a new account.");
     public static readonly Error InvalidPhoto = new("gym.invalid_photo", "The profile photo must be a JPEG, PNG, or WebP image under 2 MB.");
-    public static readonly Error AppLoginRequired = new("member.app_login_required", "Basic LifeFit app access requires a member email so a login can be linked.");
-    public static readonly Error AppSubscriptionRequired = new("member.app_plan_required", "Select a LifeFit app plan when assigning a licensed plan seat.");
-    public static readonly Error BasicAccessAlreadyEnabled = new("member.basic_access_exists", "This member already has basic LifeFit app access.");
+    public static readonly Error AppLoginRequired = new("member.app_login_required", "Basic GrowFit app access requires a member email so a login can be linked.");
+    public static readonly Error AppSubscriptionRequired = new("member.app_plan_required", "Select a GrowFit app plan when assigning a licensed plan seat.");
+    public static readonly Error BasicAccessAlreadyEnabled = new("member.basic_access_exists", "This member already has basic GrowFit app access.");
     public static readonly Error LeaveOverlap = new("gym.leave_overlap", "This leave overlaps an existing pending or approved request.");
     public static readonly Error LeaveDateRange = new("gym.leave_dates", "Leave end date must be on or after the start date.");
     public static readonly Error StaffProfileRequired = new("gym.staff_required", "A staff profile is required to apply for leave.");

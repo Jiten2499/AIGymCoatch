@@ -212,6 +212,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<WorkoutSet> WorkoutSets => Set<WorkoutSet>();
 
+    public DbSet<WorkoutReview> WorkoutReviews => Set<WorkoutReview>();
+
     public DbSet<NutritionProfile> NutritionProfiles => Set<NutritionProfile>();
 
     public DbSet<NutritionGoalHistory> NutritionGoalHistories => Set<NutritionGoalHistory>();

@@ -24,6 +24,7 @@ import { WorkspaceSwitcher } from '../../tenant/WorkspaceSwitcher';
 import { applyAuth } from '../../../services/auth/session';
 import { switchWorkspace } from '../../auth/api/auth.api';
 import { fitnessGoalIcons } from '../../fitness/goalPresentation';
+import { useWorkoutGenerateGate } from '../../plan/useWorkoutGenerateGate';
 import { CurrentProgramCard } from '../components/CurrentProgramCard';
 import { QuickAccessCard } from '../components/QuickAccessCard';
 
@@ -37,6 +38,7 @@ export function DashboardScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<DashboardNavigation>();
   const user = useSessionStore((state) => state.user);
+  const generateGate = useWorkoutGenerateGate();
   const photo = useMyProfilePhoto();
   const memberPhoto = useMyMemberPhoto();
   const current = useSessionStore((state) => state.currentTenant);
@@ -70,7 +72,7 @@ export function DashboardScreen() {
       navigation.navigate('WorkoutDay', { programId: activePlan.id, dayId: today.id, dayNumber: today.dayNumber });
       return;
     }
-    navigation.navigate('PlanGenerate');
+    generateGate.openGenerate();
   };
 
   return (
@@ -131,7 +133,7 @@ export function DashboardScreen() {
             }
           }}
           onContinue={continueProgram}
-          onGenerate={() => navigation.navigate('PlanGenerate')}
+          onGenerate={generateGate.openGenerate}
         />
         <QuickAccessCard
           onAssessment={() => navigation.navigate('FitnessAssessmentIntro')}
@@ -149,6 +151,7 @@ export function DashboardScreen() {
             <AppButton label={t('nav.challenges')} onPress={() => navigation.navigate('Challenges')} variant="secondary" />
           </AppCard>
         ) : null}
+        {generateGate.dialog}
       </ScrollView>
     </ScreenState>
   );

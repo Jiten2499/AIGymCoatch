@@ -7,12 +7,12 @@ import { useTranslation } from 'react-i18next';
 import { getApprovalCount } from '../approvals/api/approvals.api';
 import type { AppStackParamList } from '../../app/navigation/types';
 import { useTheme } from '../../app/providers/ThemeProvider';
-import { RequireAccess } from '../../components/access/RequireAccess';
 import { AppButton } from '../../components/ui/AppButton';
 import { AppText } from '../../components/ui/AppText';
 import { canAccessBusiness, canManageLicenses, featureCodes } from '../../constants/access';
 import { endSession } from '../../services/auth/session';
 import { useWorkspaceFeatures } from '../licensing/api/featureQuery';
+import { useAiFeatureGate } from '../licensing/useAiFeatureGate';
 import { useSessionStore } from '../../store/sessionStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 
@@ -35,6 +35,7 @@ export function MoreScreen() {
   const isTrainer = roles.includes('Trainer');
   const licenses = current ? canManageLicenses(current.type, roles) : false;
   const features = useWorkspaceFeatures();
+  const coachGate = useAiFeatureGate(featureCodes.aiCoach, { title: t('journey.coachUpgradeTitle'), message: t('journey.coachRequiresSubscription') });
   const [signingOut, setSigningOut] = useState(false);
   const membersEnabled = features.data?.[featureCodes.memberManagement] === true;
   const membershipsEnabled = features.data?.[featureCodes.membershipManagement] === true;
@@ -55,21 +56,20 @@ export function MoreScreen() {
     <ScrollView contentContainerStyle={{ gap: theme.spacing.sm, padding: theme.spacing.xl }}>
       {chatEnabled ? <Link label={t('nav.chat')} onPress={() => navigation.navigate('Chats')} /> : null}
       {memberLinks.map((route) => (
-        <Link key={route} label={t(labelKey(route))} onPress={() => navigation.navigate(route)} />
+        <Link key={route} label={t(labelKey(route))} onPress={route === 'AiCoach' ? coachGate.guard(() => navigation.navigate(route)) : () => navigation.navigate(route)} />
       ))}
+      {coachGate.dialog}
       {personal ? <Link label={t('licensing.premium')} onPress={() => navigation.navigate('PersonalPlans')} /> : null}
       {typeof __DEV__ !== 'undefined' && __DEV__ ? (
         <Link label={t('licensing.billingDiagnosticsTitle')} onPress={() => navigation.navigate('BillingDiagnostics')} />
       ) : null}
       {isTrainer ? <Link label={t('trainerTargets.title')} onPress={() => navigation.navigate('MyTargets')} /> : null}
-      <RequireAccess allowed={business}>
-        {links.map((route) => (
+      {business
+        ? links.map((route) => (
           <Link key={route} label={route === 'Tasks' && (approvals.data?.pendingCount ?? 0) > 0 ? `${t(labelKey(route))} (${approvals.data?.pendingCount})` : t(labelKey(route))} onPress={() => navigation.navigate(route)} />
-        ))}
-      </RequireAccess>
-      <RequireAccess allowed={licenses}>
-        <Link label={t('nav.licenses')} onPress={() => navigation.navigate('Licenses')} />
-      </RequireAccess>
+        ))
+        : null}
+      {licenses ? <Link label={t('nav.licenses')} onPress={() => navigation.navigate('Licenses')} /> : null}
       <AppButton
         label={t('profile.logout')}
         loading={signingOut}

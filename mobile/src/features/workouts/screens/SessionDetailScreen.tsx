@@ -5,9 +5,13 @@ import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { FeatureGate } from '../../../components/access/FeatureGate';
 import { ScreenState } from '../../../components/feedback/ScreenState';
+import { AiSparkIcon } from '../../../components/ui/AiSparkIcon';
+import { AppButton } from '../../../components/ui/AppButton';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
 import { featureCodes } from '../../../constants/access';
+import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
+import { useAiFeatureGate } from '../../licensing/useAiFeatureGate';
 import { formatDate } from '../../../services/localization/format';
 import { errorText } from '../../../services/api/problem';
 import { useExercise, useSession } from '../../fitness/api/queries';
@@ -20,7 +24,10 @@ export function SessionDetailScreen({ navigation, route }: Props) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const session = useSession(route.params.sessionId);
+  const features = useWorkspaceFeatures();
+  const reviewGate = useAiFeatureGate(featureCodes.aiProgressInsights, { title: t('journey.insightUpgradeTitle'), message: t('journey.insightRequiresSubscription') });
   const data = session.data;
+  const canReview = data?.status === 'Completed' && features.isSuccess && (features.data?.[featureCodes.aiProgressInsights] === true || reviewGate.locked);
   const when = data?.completedAt ?? data?.startedAt ?? null;
   const minutes = data?.durationSeconds ? Math.max(1, Math.round(data.durationSeconds / 60)) : null;
 
@@ -32,6 +39,8 @@ export function SessionDetailScreen({ navigation, route }: Props) {
           {when ? <AppText tone="muted">{formatDate(new Date(when), i18n.language)}</AppText> : null}
           {data ? <AppText>{t(`journey.sessionStatus.${data.status}`)}</AppText> : null}
           {minutes !== null ? <AppText>{t('journey.durationDone', { count: minutes })}</AppText> : null}
+          {canReview ? <AppButton icon={(color) => <AiSparkIcon color={color} />} label={t('workoutReview.viewReview')} onPress={reviewGate.guard(() => navigation.navigate('WorkoutReview', { sessionId: route.params.sessionId }))} /> : null}
+          {reviewGate.dialog}
           {data?.exercises.map((exercise) => (
             <Pressable accessibilityRole="button" key={exercise.id} onPress={() => navigation.navigate('ExerciseDetail', { exerciseId: exercise.exerciseId })}>
               <SessionExercise exerciseId={exercise.exerciseId} sets={exercise.sets} />

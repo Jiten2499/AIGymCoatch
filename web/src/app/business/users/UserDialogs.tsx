@@ -197,7 +197,7 @@ export function InviteResultDialog({
         {draft
           ? `${created.firstName} ${created.lastName} was saved as a draft. No invitation was sent and no seat was consumed.`
             : activationQueued
-            ? `An activation link was queued for ${created.firstName} ${created.lastName}. New accounts use that link to set a password. Existing LifeFit AI accounts receive a business invitation and keep their password.`
+            ? `An activation link was queued for ${created.firstName} ${created.lastName}. New accounts use that link to set a password. Existing GrowFit AI accounts receive a business invitation and keep their password.`
             : `${created.firstName} ${created.lastName} was created. No activation email was sent.`}
       </p>
       <p className="mt-4">Email: {created.email}</p>

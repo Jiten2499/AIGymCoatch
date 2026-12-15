@@ -30,6 +30,8 @@ public static class FeatureCodes
     public const string GymStaffPayroll = "GYM_STAFF_PAYROLL";
     public const string StaffLeave = "STAFF_LEAVE";
     public const string GymChat = "GYM_CHAT";
+    public const string MuscleWorkout = "MUSCLE_WORKOUT";
+    public const string AiMuscleWorkout = "AI_MUSCLE_WORKOUT";
 
     public static readonly string[] All =
     [
@@ -61,5 +63,7 @@ public static class FeatureCodes
         GymStaffPayroll,
         StaffLeave,
         GymChat,
+        MuscleWorkout,
+        AiMuscleWorkout,
     ];
 }

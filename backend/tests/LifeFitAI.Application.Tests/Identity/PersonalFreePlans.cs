@@ -13,8 +13,10 @@ internal sealed class PersonalFreePlans : IPlanDefinitionRepository
     private static readonly string[] PersonalEnabled =
     [
         FeatureCodes.WorkoutPlans,
+        FeatureCodes.MuscleWorkout,
         FeatureCodes.AiCoach,
         FeatureCodes.AiWorkoutGeneration,
+        FeatureCodes.AiMuscleWorkout,
         FeatureCodes.AiProgressInsights,
     ];
 

@@ -7,6 +7,7 @@ import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { ScreenState } from '../../../components/feedback/ScreenState';
 import { AppButton } from '../../../components/ui/AppButton';
+import { AiSparkIcon } from '../../../components/ui/AiSparkIcon';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
 import { featureCodes, isFeatureEnabled } from '../../../constants/access';
@@ -85,7 +86,8 @@ export function PlanGenerateScreen({ navigation }: Props) {
       {generate.isError ? <AppText accessibilityRole="alert" tone="danger">{errorText(generate.error, t('common.offline'))}</AppText> : null}
       <AppButton
         disabled={generate.isPending}
-        label={generate.isError ? t('journey.generateRetry') : t('journey.generate')}
+        icon={(color) => <AiSparkIcon color={color} />}
+        label={generate.isError ? t('journey.generateRetry') : t('journey.generateAi')}
         loading={generate.isPending}
         onPress={() => generate.mutate()}
       />

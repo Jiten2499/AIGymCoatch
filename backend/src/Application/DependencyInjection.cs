@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IAiSafetyService, AiSafetyService>();
         services.AddScoped<IAiQuotaService, AiQuotaService>();
         services.AddScoped<IAiContextBuilder, AiContextBuilder>();
+        services.AddScoped<WorkoutReviewContextLoader>();
         services.AddSingleton<INutritionCalculationService, NutritionCalculationService>();
         services.AddScoped<IAINutritionRecommendationService, AiNutritionRecommendationService>();
 

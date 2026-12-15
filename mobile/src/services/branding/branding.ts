@@ -8,7 +8,7 @@ export type TenantBrand = {
   isPersonal: boolean;
 };
 
-const productName = 'LifeFit AI';
+const productName = 'GrowFit AI';
 
 export function resolveBrand(input: {
   tenantId: string;

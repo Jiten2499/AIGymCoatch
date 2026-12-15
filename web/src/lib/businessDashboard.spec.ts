@@ -6,7 +6,7 @@ import { resolveHome } from "./home";
 describe("business dashboard foundation", () => {
   it("sends a platform administrator to the platform console", () => {
     const home = resolveHome([
-      { id: "platform", name: "LifeFit AI", type: "Platform", status: "Active", roles: ["SuperAdmin"] },
+      { id: "platform", name: "GrowFit AI", type: "Platform", status: "Active", roles: ["SuperAdmin"] },
       { id: "gym", name: "North", type: "Gym", status: "Active", roles: ["GymOwner"] },
     ]);
     expect(home).toEqual({ href: "/admin", tenantId: null });
@@ -14,7 +14,7 @@ describe("business dashboard foundation", () => {
 
   it("sends a business member to that workspace", () => {
     const home = resolveHome([
-      { id: "platform", name: "LifeFit AI", type: "Platform", status: "Active", roles: ["PersonalMember"] },
+      { id: "platform", name: "GrowFit AI", type: "Platform", status: "Active", roles: ["PersonalMember"] },
       { id: "gym", name: "North", type: "Gym", status: "Active", roles: ["GymOwner"] },
     ]);
     expect(home).toEqual({ href: "/business", tenantId: "gym" });
@@ -22,7 +22,7 @@ describe("business dashboard foundation", () => {
 
   it("sends a custom business role to that workspace", () => {
     const home = resolveHome([
-      { id: "platform", name: "LifeFit AI", type: "Platform", status: "Active", roles: ["PersonalMember"] },
+      { id: "platform", name: "GrowFit AI", type: "Platform", status: "Active", roles: ["PersonalMember"] },
       { id: "gym", name: "North", type: "Gym", status: "Active", roles: ["Front desk lead"] },
     ]);
     expect(home).toEqual({ href: "/business", tenantId: "gym" });

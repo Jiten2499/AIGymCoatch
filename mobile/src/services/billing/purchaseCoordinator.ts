@@ -57,6 +57,8 @@ export type SafeReconcileDiagnostic = {
   verifiedCount: number;
   pendingCount: number;
   failedCount: number;
+  /** Purchases on this Google account that are already linked to a different GrowFit account. */
+  claimedElsewhereCount?: number;
   observedAt: string;
   message: string | null;
 };
@@ -237,6 +239,7 @@ async function runReconcileOutstandingPurchases(): Promise<SafeReconcileDiagnost
   let verifiedCount = 0;
   let pendingCount = 0;
   let failedCount = 0;
+  let claimedElsewhereCount = 0;
 
   try {
     const purchases = await getAvailablePurchases();
@@ -270,6 +273,8 @@ async function runReconcileOutstandingPurchases(): Promise<SafeReconcileDiagnost
             pendingCount += 1;
           } else if (restored === 'success') {
             verifiedCount += 1;
+          } else if (restored === 'claimed') {
+            claimedElsewhereCount += 1;
           } else if (restored !== 'skipped') {
             failedCount += 1;
           }
@@ -304,6 +309,7 @@ async function runReconcileOutstandingPurchases(): Promise<SafeReconcileDiagnost
     verifiedCount,
     pendingCount,
     failedCount,
+    claimedElsewhereCount,
     observedAt: new Date().toISOString(),
     message: null,
   };
@@ -332,7 +338,14 @@ export async function restorePurchasesForCurrentUser(): Promise<SafeReconcileDia
   } catch (error) {
     logBillingDiagnostic('coordinator.restorePurchasesNative', { message: formatBillingFailure(error) });
   }
-  return reconcileOutstandingPurchases();
+  const result = await reconcileOutstandingPurchases();
+  if ((result.claimedElsewhereCount ?? 0) > 0 && result.verifiedCount === 0 && result.failedCount === 0) {
+    setState({
+      phase: 'idle',
+      message: 'The subscription on this Google Play account is already linked to another GrowFit account. Sign in with that account to use it.',
+    });
+  }
+  return result;
 }
 
 export async function openSubscriptionManagement(skuAndroid?: string | null): Promise<void> {
@@ -390,7 +403,7 @@ async function verifyWithWorkflow(
 async function restoreSinglePurchase(
   productId: string,
   purchaseToken: string,
-): Promise<'success' | 'pending' | 'rejected' | 'network' | 'error' | 'skipped'> {
+): Promise<'success' | 'pending' | 'rejected' | 'network' | 'error' | 'skipped' | 'claimed'> {
   const session = getSession();
   if (!session.userId) {
     return 'skipped';
@@ -434,6 +447,13 @@ async function restoreSinglePurchase(
       response,
     );
   } catch (error) {
+    // The Google account may own a subscription that another GrowFit user already claimed.
+    // That is not an error for this (fresh) user, so do not surface it as a failed purchase.
+    if (toApiError(error).problem?.code === 'billing.token_claimed') {
+      logBillingDiagnostic('coordinator.restoreClaimedElsewhere', { productId });
+      setState({ phase: 'idle', message: null });
+      return 'claimed';
+    }
     return applyVerifyFailure(
       {
         purchaseIntentId: 'restore',

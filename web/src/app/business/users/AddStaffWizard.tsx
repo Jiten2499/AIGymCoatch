@@ -184,7 +184,7 @@ export function StaffWizard({ onCancel, onCreated }: { onCancel: () => void; onC
           </>
         ) : null}
         {candidate && !candidate.alreadyInWorkspace && draft.linkExistingUser ? (
-          <p className="rounded-xl border border-line px-4 py-3 text-sm">Existing LifeFit AI account found for {candidate.email}. Creating staff will link that account.</p>
+          <p className="rounded-xl border border-line px-4 py-3 text-sm">Existing GrowFit AI account found for {candidate.email}. Creating staff will link that account.</p>
         ) : null}
         {message ? <p role="alert">{message}</p> : null}
         {create.error instanceof ApiError ? <p role="alert">{create.error.message}</p> : null}

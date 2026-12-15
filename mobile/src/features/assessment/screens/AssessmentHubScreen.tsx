@@ -10,6 +10,8 @@ import { AppText } from '../../../components/ui/AppText';
 import { featureCodes, isFeatureEnabled } from '../../../constants/access';
 import { errorText } from '../../../services/api/problem';
 import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
+import { useAiFeatureGate } from '../../licensing/useAiFeatureGate';
+import { useWorkoutGenerateGate } from '../../plan/useWorkoutGenerateGate';
 import { useFitnessAssessment, useFitnessAssessmentCompletion } from '../api/assessment.queries';
 import { ageYears, fromAssessment, hasSharedProfile, sectionCompleted } from '../draft';
 import { lengthToDisplay, weightToDisplay } from '../units';
@@ -22,7 +24,8 @@ export function AssessmentHubScreen({ navigation }: Props) {
   const assessment = useFitnessAssessment();
   const completion = useFitnessAssessmentCompletion();
   const features = useWorkspaceFeatures();
-  const canGenerateWorkout = isFeatureEnabled(features.data, featureCodes.aiWorkoutGeneration);
+  const generateGate = useWorkoutGenerateGate();
+  const nutritionGate = useAiFeatureGate(featureCodes.aiNutrition, { title: t('nutrition.aiTitle'), message: t('nutrition.aiRequiresSubscription') });
   const canGenerateNutrition = isFeatureEnabled(features.data, featureCodes.aiNutrition);
   const draft = assessment.data ? fromAssessment(assessment.data) : null;
   const sections = sectionCompleted(assessment.data ?? completion.data);
@@ -62,24 +65,26 @@ export function AssessmentHubScreen({ navigation }: Props) {
         </AppCard>
 
         <AssessmentTrackCard
-          canGenerate={canGenerateWorkout}
+          canGenerate
           complete={sections.workout}
           description={t('assessment.workoutCardBody')}
-          onGenerate={() => navigation.navigate('PlanGenerate')}
+          onGenerate={generateGate.openGenerate}
           onStart={() => navigation.navigate('WorkoutAssessment')}
           title={t('assessment.workoutCardTitle')}
           updated={updated}
         />
 
         <AssessmentTrackCard
-          canGenerate={canGenerateNutrition}
+          canGenerate={canGenerateNutrition || nutritionGate.locked}
           complete={sections.nutrition}
           description={t('assessment.nutritionCardBody')}
-          onGenerate={() => navigation.navigate('AiNutrition')}
+          onGenerate={nutritionGate.guard(() => navigation.navigate('AiNutrition'))}
           onStart={() => navigation.navigate('NutritionAssessment')}
           title={t('assessment.nutritionCardTitle')}
           updated={updated}
         />
+        {generateGate.dialog}
+        {nutritionGate.dialog}
       </ScrollView>
     </ScreenState>
   );

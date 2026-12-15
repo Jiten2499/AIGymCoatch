@@ -116,6 +116,26 @@ describe('purchaseCoordinator', () => {
     expect(snapshot.activeWorkflow?.status).toBe('pending_payment');
   });
 
+  it('does not show a failure when the Google purchase is linked to another GrowFit account', async () => {
+    mockRestoreGooglePlayPurchase.mockImplementation(async () => {
+      throw new ApiError('That purchase token is already linked to another account.', 409, {
+        detail: 'That purchase token is already linked to another account.',
+        code: 'billing.token_claimed',
+      });
+    });
+
+    await handlePurchaseUpdate({
+      productId: 'growfit_other',
+      purchaseToken: 'token-claimed',
+      purchaseState: 'purchased',
+    } as never);
+
+    const snapshot = getPurchaseCoordinatorSnapshot();
+    expect(mockRestoreGooglePlayPurchase).toHaveBeenCalledTimes(1);
+    expect(snapshot.phase).toBe('idle');
+    expect(snapshot.message).toBeNull();
+  });
+
   it('treats user cancellation as cancelled, not failed payment', async () => {
     await handlePurchaseError({
       code: 'user-cancelled',

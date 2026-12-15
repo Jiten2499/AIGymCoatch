@@ -6,10 +6,12 @@ import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { ScreenState } from '../../../components/feedback/ScreenState';
 import { AppButton } from '../../../components/ui/AppButton';
+import { AiSparkIcon } from '../../../components/ui/AiSparkIcon';
 import { AppText } from '../../../components/ui/AppText';
 import { featureCodes, isFeatureEnabled } from '../../../constants/access';
 import { errorText } from '../../../services/api/problem';
 import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
+import { useWorkoutGenerateGate } from '../../plan/useWorkoutGenerateGate';
 import { AssessmentFooter, AssessmentProgress } from '../AssessmentChrome';
 import { BodyStep } from '../steps/BodyStep';
 import { GoalsStep } from '../steps/GoalsStep';
@@ -26,6 +28,7 @@ export function WorkoutAssessmentScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const features = useWorkspaceFeatures();
   const canGenerate = isFeatureEnabled(features.data, featureCodes.aiWorkoutGeneration);
+  const generateGate = useWorkoutGenerateGate();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const wizard = useAssessmentWizard({
     flow: 'workout',
@@ -43,12 +46,9 @@ export function WorkoutAssessmentScreen({ navigation }: Props) {
       <View style={{ flex: 1, gap: theme.spacing.lg, justifyContent: 'center', padding: theme.spacing.xl }}>
         <AppText variant="display">{t('assessment.workoutSuccessTitle')}</AppText>
         <AppText tone="muted">{t('assessment.workoutSuccessBody')}</AppText>
-        {canGenerate ? (
-          <AppButton label={t('journey.generate')} onPress={() => navigation.navigate('PlanGenerate')} />
-        ) : (
-          <AppText tone="muted">{t('journey.featureDisabled')}</AppText>
-        )}
+        <AppButton icon={(color) => <AiSparkIcon color={color} />} label={t('journey.generateAi')} onPress={generateGate.openGenerate} />
         <AppButton label={t('assessment.done')} onPress={() => navigation.navigate('FitnessAssessmentIntro')} variant="secondary" />
+        {generateGate.dialog}
       </View>
     );
   }

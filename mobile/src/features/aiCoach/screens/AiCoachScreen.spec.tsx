@@ -47,10 +47,12 @@ describe('AiCoachScreen', () => {
       preferredTrainingLocation: 'Home',
     });
     mockNavigate.mockClear();
+    jest.mocked(generateWorkout).mockClear();
     jest.mocked(listFeatureFlags).mockResolvedValue([
       { featureCode: 'AI_COACH', enabled: true },
       { featureCode: 'AI_WORKOUT_GENERATION', enabled: true },
       { featureCode: 'AI_PROGRESS_INSIGHTS', enabled: true },
+      { featureCode: 'MUSCLE_WORKOUT', enabled: true },
     ]);
     jest.mocked(listConversations).mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0 });
     jest.mocked(getFitnessAssessment).mockResolvedValue({
@@ -69,11 +71,17 @@ describe('AiCoachScreen', () => {
     expect(view.getByText('AI-generated fitness guidance is for general wellness and does not replace professional medical advice.')).toBeTruthy();
   }, 15000);
 
+  it('opens the AI workout review for the latest completed workout', async () => {
+    const view = await renderWithProviders(<AiCoachScreen />);
+    fireEvent.press(await view.findByRole('button', { name: 'Review my recent workouts' }));
+    expect(mockNavigate).toHaveBeenCalledWith('WorkoutReview', { autoGenerate: true });
+  });
+
   it('shows a disabled-feature error from the API', async () => {
     jest.mocked(generateWorkout).mockRejectedValue(new ApiError('This feature is not enabled for the current workspace.', 403, null));
     const view = await renderWithProviders(<AiCoachScreen />);
     expect(await view.findByText(/Using assessment/)).toBeTruthy();
-    fireEvent.press(view.getByRole('button', { name: 'Generate workout plan' }));
+    fireEvent.press(view.getByRole('button', { name: 'Generate AI workout plan' }));
     expect(await view.findByText('This feature is not enabled for the current workspace.')).toBeTruthy();
     await waitFor(() => expect(mockNavigate).not.toHaveBeenCalled());
   });
@@ -101,14 +109,25 @@ describe('AiCoachScreen', () => {
     jest.mocked(getFitnessAssessment).mockResolvedValue({ id: 'assessment-1234', isCompleted: false, workout: null } as never);
     const view = await renderWithProviders(<AiCoachScreen />);
     expect(await view.findByText('Complete the fitness and nutrition assessment before generating a plan.')).toBeTruthy();
-    expect(view.getByRole('button', { name: 'Generate workout plan' })).toBeDisabled();
+    expect(view.getByRole('button', { name: 'Generate AI workout plan' })).toBeDisabled();
   });
 
-  it('hides coach chat when the workspace feature is off', async () => {
+  it('opens the subscription dialog from the plan builder for a personal workspace without the coach plan', async () => {
     jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'AI_COACH', enabled: false }]);
     const view = await renderWithProviders(<AiCoachScreen />);
     expect(await view.findByText("Let's build your plan")).toBeTruthy();
-    expect(view.queryByRole('button', { name: 'Generate workout plan' })).toBeNull();
+    fireEvent.press(await view.findByRole('button', { name: 'Generate AI workout plan' }));
+    expect(generateWorkout).not.toHaveBeenCalled();
+    fireEvent.press(await view.findByText('Buy GrowFit plan'));
+    expect(mockNavigate).toHaveBeenCalledWith('PersonalPlans');
+  }, 15000);
+
+  it('hides coach chat when the workspace feature is off', async () => {
+    useSessionStore.setState({ currentTenant: { id: 'gym-1', name: 'North Gym', type: 'Gym', status: 'Active' } });
+    jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'AI_COACH', enabled: false }]);
+    const view = await renderWithProviders(<AiCoachScreen />);
+    expect(await view.findByText("Let's build your plan")).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Generate AI workout plan' })).toBeNull();
     expect(view.queryByText('No conversations yet.')).toBeNull();
     expect(view.queryByRole('button', { name: 'New conversation' })).toBeNull();
     expect(view.getByText('This feature is not enabled for the current workspace.')).toBeTruthy();

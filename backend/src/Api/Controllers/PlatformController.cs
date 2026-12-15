@@ -14,7 +14,7 @@ public sealed class PlatformController : ApiControllerBase
 
     [HttpGet("platform")]
     [AllowAnonymous]
-    public IActionResult Get() => new HttpResultAction(Results.Ok(new PlatformInfo("LifeFit AI", "1.0", "foundation")));
+    public IActionResult Get() => new HttpResultAction(Results.Ok(new PlatformInfo("GrowFit AI", "1.0", "foundation")));
 
     [HttpGet("platform/tenants")]
     [Authorize]

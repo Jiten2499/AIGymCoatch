@@ -38,7 +38,6 @@ export function OverviewTab({
   const theme = useTheme();
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-
   const programStats = useMemo(
     () => (program ? programProgressStats(program, sessions) : null),
     [program, sessions],

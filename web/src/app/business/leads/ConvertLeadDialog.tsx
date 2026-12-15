@@ -122,7 +122,7 @@ export function ConvertLeadDialog({ lead, onCancel, onConverted }: { lead: LeadD
                 {activeTrainers.map((trainer) => <option key={trainer.id} value={trainer.id}>{trainer.firstName} {trainer.lastName}</option>)}
               </select>
             </Label>
-            <p className="text-muted">Basic LifeFit login is optional and does not use a seat. An optional App Plan seat can be added for premium features.</p>
+            <p className="text-muted">Basic GrowFit login is optional and does not use a seat. An optional App Plan seat can be added for premium features.</p>
           </>
         ) : null}
         {step === 2 ? (
@@ -179,7 +179,7 @@ export function ConvertLeadDialog({ lead, onCancel, onConverted }: { lead: LeadD
             <p>{draft.createNew ? "Create new member" : "Link existing member"} · {draft.fullName} · {draft.phone}</p>
             <h3 className="mt-2 font-semibold">Membership</h3>
             <p>{selectedPlan ? `${selectedPlan.name} · ${draft.startDate} → ${term.data?.endDate ?? "…"} · ${term.data?.status ?? ""}` : "No membership package selected"}</p>
-            <h3 className="mt-2 font-semibold">LifeFit App</h3>
+            <h3 className="mt-2 font-semibold">GrowFit App</h3>
             <p>Basic login: {draft.enableBasicAppAccess || draft.assignAppAccess || (draft.createNew && draft.email.trim()) ? "Yes" : "No"}</p>
             <p>Welcome email: {draft.createNew && draft.email.trim() ? "Will be sent with a password set link" : "Not sent"}</p>
             <p>App plan seat: {draft.assignAppAccess ? "Yes" : "No"}</p>

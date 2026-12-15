@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0112" author="lifefit-architecture">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists schemaName="app" tableName="WorkoutReviews"/>
+            </not>
+        </preConditions>
+        <comment>Ticket: LF-0112. Persist one structured AI review per completed workout session so reopening a review never repeats the model call. The unique session index doubles as the generation lock. Index review: PK on Id; UX_WorkoutReviews_Session enforces one review per session and serves lookup by session; IX_WorkoutReviews_User_Tenant_Created serves the latest-review lookup. Performance note: reads are single-row by session id; the validated review JSON is written once on success.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+
+            CREATE TABLE app.WorkoutReviews
+            (
+                Id UNIQUEIDENTIFIER NOT NULL,
+                UserId UNIQUEIDENTIFIER NOT NULL,
+                TenantId UNIQUEIDENTIFIER NOT NULL,
+                WorkoutSessionId UNIQUEIDENTIFIER NOT NULL,
+                Status NVARCHAR(16) NOT NULL,
+                ReviewJson NVARCHAR(MAX) NULL,
+                FailureCode NVARCHAR(64) NULL,
+                PromptVersion NVARCHAR(64) NULL,
+                Provider NVARCHAR(64) NULL,
+                Model NVARCHAR(100) NULL,
+                InputTokens INT NULL,
+                OutputTokens INT NULL,
+                GenerationStartedAt DATETIME2 NOT NULL,
+                GeneratedAt DATETIME2 NULL,
+                CreatedAt DATETIME2 NOT NULL,
+                UpdatedAt DATETIME2 NOT NULL,
+                RowVersion ROWVERSION NOT NULL,
+                CONSTRAINT PK_WorkoutReviews PRIMARY KEY CLUSTERED (Id),
+                CONSTRAINT FK_WorkoutReviews_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id),
+                CONSTRAINT FK_WorkoutReviews_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                CONSTRAINT FK_WorkoutReviews_WorkoutSessions FOREIGN KEY (WorkoutSessionId) REFERENCES app.WorkoutSessions (Id),
+                CONSTRAINT CK_WorkoutReviews_Status CHECK (Status IN (N'Generating', N'Generated', N'Failed'))
+            );
+            CREATE UNIQUE INDEX UX_WorkoutReviews_Session ON app.WorkoutReviews (WorkoutSessionId);
+            CREATE INDEX IX_WorkoutReviews_User_Tenant_Created ON app.WorkoutReviews (UserId, TenantId, CreatedAt DESC);
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                DROP TABLE IF EXISTS app.WorkoutReviews;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

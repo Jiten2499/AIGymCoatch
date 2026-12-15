@@ -77,6 +77,11 @@ export type ProgramUpdate = {
   }[];
 };
 
+export async function createProgram(body: ProgramUpdate, signal?: AbortSignal): Promise<WorkoutProgram> {
+  const response = await apiClient.post<WorkoutProgram>('/workouts', body, { signal });
+  return response.data;
+}
+
 export async function updateProgram(id: string, body: ProgramUpdate, signal?: AbortSignal): Promise<WorkoutProgram> {
   const response = await apiClient.put<WorkoutProgram>(`/workouts/${id}`, body, { signal });
   return response.data;

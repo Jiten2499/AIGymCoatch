@@ -34,6 +34,8 @@ export type AppStackParamList = {
   WorkoutSummary: { sessionId: string };
   WorkoutHistory: undefined;
   SessionDetail: { sessionId: string };
+  /** Without a sessionId the latest completed workout is reviewed. autoGenerate starts the AI review when none is stored. */
+  WorkoutReview: { sessionId?: string; autoGenerate?: boolean } | undefined;
   Measurements: undefined;
   AiInsight: undefined;
   NutritionProfile: undefined;
@@ -117,6 +119,7 @@ export type AppStackParamList = {
   NutritionAssessment: undefined;
   AssessmentProfile: undefined;
   PlanGenerate: undefined;
+  MuscleWorkout: undefined;
   PlanCalendar: { programId: string };
   MyPlanEdit: { programId: string };
   TrainerSession: { sessionId: string };

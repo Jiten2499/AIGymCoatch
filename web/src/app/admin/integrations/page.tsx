@@ -87,7 +87,7 @@ export default function GoogleDriveAdminPage() {
   });
   const disconnect = useMutation({
     mutationFn: () => api<StorageConnection>("/integrations/google-drive/disconnect", { method: "POST" }),
-    onSuccess: async () => { setNotice("Google Drive was disconnected. New progress photos stay in LifeFit until you connect again."); setFoldersOpen(false); await refresh(); },
+    onSuccess: async () => { setNotice("Google Drive was disconnected. New progress photos stay in GrowFit until you connect again."); setFoldersOpen(false); await refresh(); },
   });
   const toggle = useMutation({
     mutationFn: (value: boolean) => api<StorageConnection>("/integrations/google-drive/progress-photos", { method: "PUT", body: JSON.stringify({ enabled: value }) }),
@@ -101,7 +101,7 @@ export default function GoogleDriveAdminPage() {
   const data = connection.data;
   const connected = data?.status === "Connected";
   const actionError = save.error ?? connect.error ?? test.error ?? disconnect.error ?? toggle.error ?? chooseFolder.error ?? folders.error;
-  const destination = data?.progressFolderName ?? (connected ? "LifeFit / Members" : "Not selected");
+  const destination = data?.progressFolderName ?? (connected ? "GrowFit / Members" : "Not selected");
 
   return (
     <PageState error={connection.error instanceof ApiError ? connection.error.message : null} loading={connection.isLoading} onRetry={() => void connection.refetch()}>
@@ -170,7 +170,7 @@ export default function GoogleDriveAdminPage() {
                 {folder.name}{folder.current ? " · current" : ""}
               </button>
             ))}
-            {folders.data?.length === 0 ? <p className="text-sm text-muted">No folders were found under LifeFit.</p> : null}
+            {folders.data?.length === 0 ? <p className="text-sm text-muted">No folders were found.</p> : null}
           </div>
         ) : null}
       </section>

@@ -2,6 +2,7 @@ using System.Text;
 using LifeFitAI.Application.Abstractions.Persistence;
 using LifeFitAI.Application.Ai;
 using LifeFitAI.Application.Fitness;
+using LifeFitAI.Application.Fitness.Ai;
 using LifeFitAI.Application.Gym;
 using LifeFitAI.Application.Gym.Crm;
 using LifeFitAI.Application.Gym.Configuration;
@@ -189,6 +190,7 @@ public static class DependencyInjection
         services.AddScoped<IWorkoutRepository, WorkoutRepository>();
         services.AddScoped<INutritionRepository, NutritionRepository>();
         services.AddScoped<IAiRepository, AiRepository>();
+        services.AddScoped<IWorkoutReviewRepository, WorkoutReviewRepository>();
         services.AddScoped<IChallengeRepository, ChallengeRepository>();
         services.AddScoped<LifeFitAI.Application.Notifications.IPushStore, LifeFitAI.Infrastructure.Notifications.PushStore>();
         services.AddScoped<LifeFitAI.Infrastructure.Notifications.IExpoPushClient, LifeFitAI.Infrastructure.Notifications.ExpoPushClient>();

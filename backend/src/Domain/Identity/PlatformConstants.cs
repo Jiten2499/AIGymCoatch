@@ -6,8 +6,8 @@ namespace LifeFitAI.Domain.Identity;
 /// </summary>
 public static class PlatformConstants
 {
-    /// <summary>The one and only platform tenant ("LifeFit AI").</summary>
+    /// <summary>The one and only platform tenant ("GrowFit AI").</summary>
     public static readonly Guid PlatformTenantId = Guid.Parse("33333333-3333-4333-8333-333333333001");
 
-    public const string PlatformTenantName = "LifeFit AI";
+    public const string PlatformTenantName = "GrowFit AI";
 }

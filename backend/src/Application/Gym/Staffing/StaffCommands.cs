@@ -130,7 +130,7 @@ public sealed class AddStaffCommandHandler : IRequestHandler<AddStaffCommand, Re
                 if (_activation is not null)
                 {
                     var business = await _tenants.GetAsync(tenantId, ct).ConfigureAwait(false);
-                    await _activation.SendAsync(new AccountActivationNotice(user.Id, user.Email, user.FirstName, user.LastName, roleName, tenantId, business?.Name ?? "LifeFit AI", existingAccount), ct).ConfigureAwait(false);
+                    await _activation.SendAsync(new AccountActivationNotice(user.Id, user.Email, user.FirstName, user.LastName, roleName, tenantId, business?.Name ?? "GrowFit AI", existingAccount), ct).ConfigureAwait(false);
                 }
 
                 response = new StaffResponse(staff.Id, user.Id, staff.EmployeeCode, user.Email, user.FirstName, user.LastName, staff.BranchId, staff.StaffType, staff.JoiningDate, staff.Status);

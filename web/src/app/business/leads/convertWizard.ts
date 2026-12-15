@@ -93,10 +93,10 @@ export function convertStepError(step: number, draft: ConvertDraft): string | nu
       return "Enter a membership start date.";
     }
     if ((draft.enableBasicAppAccess || draft.assignAppAccess) && !draft.email.trim()) {
-      return "Enter an email for LifeFit app login.";
+      return "Enter an email for GrowFit app login.";
     }
     if (draft.assignAppAccess && !draft.appSubscriptionId) {
-      return "Select a LifeFit app plan.";
+      return "Select a GrowFit app plan.";
     }
   }
   return null;

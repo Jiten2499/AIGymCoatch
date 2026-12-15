@@ -405,8 +405,8 @@ public sealed class EmailTemplateRenderer : IEmailTemplateRenderer
     {
         var link = values.GetValueOrDefault("link") ?? "";
         var recipient = values.GetValueOrDefault("recipient") ?? "";
-        var provider = values.GetValueOrDefault("provider") ?? "LifeFit AI";
-        var sender = values.GetValueOrDefault("sender") ?? "LifeFit AI";
+        var provider = values.GetValueOrDefault("provider") ?? "GrowFit AI";
+        var sender = values.GetValueOrDefault("sender") ?? "GrowFit AI";
 
         if (templateKey is EmailTemplateKeys.WelcomeStaff or EmailTemplateKeys.WelcomeTrainer or EmailTemplateKeys.WelcomeMember or EmailTemplateKeys.WelcomeOwner
             or EmailTemplateKeys.InvitationStaff or EmailTemplateKeys.InvitationTrainer or EmailTemplateKeys.InvitationMember)
@@ -417,12 +417,12 @@ public sealed class EmailTemplateRenderer : IEmailTemplateRenderer
         return templateKey switch
         {
             EmailTemplateKeys.TestEmail => (
-                "LifeFit AI email delivery test",
+                "GrowFit AI email delivery test",
                 $"<p>Hello,</p><p>This is a test email from <strong>{Escape(sender)}</strong> via {Escape(provider)}.</p><p>Recipient: {Escape(recipient)}</p>",
                 $"This is a test email from {sender} via {provider}. Recipient: {recipient}"),
             _ => (
-                "LifeFit AI account access",
-                $"<p>Use this secure link to set your password:</p><p><a href=\"{Escape(link)}\">{Escape(link)}</a></p><p>This link expires and can be used once. LifeFit AI never emails plaintext passwords.</p>",
+                "GrowFit AI account access",
+                $"<p>Use this secure link to set your password:</p><p><a href=\"{Escape(link)}\">{Escape(link)}</a></p><p>This link expires and can be used once. GrowFit AI never emails plaintext passwords.</p>",
                 $"Set your password: {link}. This link expires and can be used once."),
         };
     }

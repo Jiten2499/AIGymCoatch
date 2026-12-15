@@ -98,7 +98,7 @@ public sealed class StaffOnboardingHandler : IRequestHandler<CreateWorkspaceUser
 
         if (existing is not null && StaffOnboardingRules.IsWizard(request) && !request.LinkExistingUser && !request.SaveAsDraft)
         {
-            return Result.Failure<WorkspaceUserCreated>(new Error("staff.existing_user", "That email already belongs to a LifeFit AI user. Confirm linking the existing account."));
+            return Result.Failure<WorkspaceUserCreated>(new Error("staff.existing_user", "That email already belongs to a GrowFit AI user. Confirm linking the existing account."));
         }
 
         var role = await _roles.GetAssignableAsync(access.Value.TenantId, request.RoleName, cancellationToken).ConfigureAwait(false);
@@ -245,7 +245,7 @@ public sealed class StaffOnboardingHandler : IRequestHandler<CreateWorkspaceUser
         {
             var business = await _tenants.GetAsync(access.Value.TenantId, cancellationToken).ConfigureAwait(false);
             await _activation.SendAsync(
-                new AccountActivationNotice(created.Id, created.Email, created.FirstName, created.LastName, request.RoleName, access.Value.TenantId, business?.Name ?? "LifeFit AI", keepsPassword),
+                new AccountActivationNotice(created.Id, created.Email, created.FirstName, created.LastName, request.RoleName, access.Value.TenantId, business?.Name ?? "GrowFit AI", keepsPassword),
                 cancellationToken).ConfigureAwait(false);
         }
 

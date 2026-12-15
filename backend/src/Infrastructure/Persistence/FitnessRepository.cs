@@ -72,6 +72,25 @@ public sealed class FitnessRepository : IFitnessRepository
         return rows.Select(exercise => new GenerationExercise(exercise.Id, exercise.Name, exercise.ExerciseType.ToString(), exercise.MuscleGroup.ToString(), exercise.Equipment, exercise.Difficulty.ToString())).ToArray();
     }
 
+    public async Task<IReadOnlyList<CatalogMuscleExercise>> ListCatalogMuscleExercisesAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        var exercises = await _db.Exercises.AsNoTracking()
+            .Where(exercise => exercise.DeletedAt == null && exercise.IsActive && (exercise.TenantId == null || exercise.TenantId == tenantId))
+            .Select(exercise => new { exercise.Id, exercise.Name, exercise.MuscleGroup, exercise.Equipment, exercise.Difficulty, exercise.ExerciseType })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var ids = exercises.Select(exercise => exercise.Id).ToArray();
+        var targets = await _db.ExerciseMuscleTargets.AsNoTracking()
+            .Where(target => target.DeletedAt == null && ids.Contains(target.ExerciseId))
+            .Select(target => new { target.ExerciseId, target.Role, target.MuscleName })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var grouped = targets.GroupBy(target => target.ExerciseId).ToDictionary(group => group.Key, group => (IReadOnlyList<CatalogMuscleTarget>)group.Select(target => new CatalogMuscleTarget(target.Role.ToString(), target.MuscleName)).ToArray());
+        return exercises
+            .Select(exercise => new CatalogMuscleExercise(exercise.Id, exercise.Name, exercise.MuscleGroup.ToString(), exercise.Equipment, exercise.Difficulty.ToString(), exercise.ExerciseType.ToString(), grouped.TryGetValue(exercise.Id, out var rows) ? rows : []))
+            .ToArray();
+    }
+
     public async Task<PageResult<BodyMeasurement>> ListMeasurementsAsync(Guid tenantId, Guid userId, PageQuery page, CancellationToken cancellationToken)
     {
         var query = _db.BodyMeasurements.AsNoTracking().Where(row => row.TenantId == tenantId && row.UserId == userId);

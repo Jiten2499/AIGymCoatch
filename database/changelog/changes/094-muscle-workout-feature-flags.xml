@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0114" author="lifefit-architecture">
+        <comment>Ticket: LF-0114. Add MUSCLE_WORKOUT for the Build Workout by Muscle entry and AI_MUSCLE_WORKOUT for generating a workout from the selected muscles. Index review: no new indexes; inserts use UX_FeatureDefinitions_Code and UX_PlanFeatures_PlanId_FeatureCode. Performance note: two catalog rows plus one plan-feature row per existing plan.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            DECLARE @Now DATETIME2 = SYSUTCDATETIME();
+
+            IF NOT EXISTS (SELECT 1 FROM app.FeatureDefinitions WHERE Code = N'MUSCLE_WORKOUT' AND DeletedAt IS NULL)
+            BEGIN
+                INSERT INTO app.FeatureDefinitions (Id, Code, Name, Description, Category, IsActive, Scope, ConsumesLicense, CreatedAt, UpdatedAt)
+                VALUES ('a2222222-2222-4222-8222-222222222075', N'MUSCLE_WORKOUT', N'Build workout by muscle', N'Shows the Build Workout by Muscle entry and the muscle selection screen.', N'Platform', 1, N'Tenant', 0, @Now, @Now);
+            END;
+
+            IF NOT EXISTS (SELECT 1 FROM app.FeatureDefinitions WHERE Code = N'AI_MUSCLE_WORKOUT' AND DeletedAt IS NULL)
+            BEGIN
+                INSERT INTO app.FeatureDefinitions (Id, Code, Name, Description, Category, IsActive, Scope, ConsumesLicense, CreatedAt, UpdatedAt)
+                VALUES ('a2222222-2222-4222-8222-222222222076', N'AI_MUSCLE_WORKOUT', N'AI muscle workout', N'Generates a workout for the muscles selected on the muscle map.', N'Platform', 1, N'User', 1, @Now, @Now);
+            END;
+
+            INSERT INTO app.PlanFeatures (Id, PlanId, FeatureCode, [Enabled], CreatedAt, UpdatedAt)
+            SELECT NEWID(), p.Id, N'MUSCLE_WORKOUT',
+                CASE WHEN EXISTS (
+                    SELECT 1 FROM app.PlanFeatures parent
+                    WHERE parent.PlanId = p.Id AND parent.FeatureCode = N'WORKOUT_PLANS' AND parent.[Enabled] = 1
+                ) THEN 1 ELSE 0 END,
+                @Now, @Now
+            FROM app.Plans p
+            WHERE p.DeletedAt IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM app.PlanFeatures existing
+                  WHERE existing.PlanId = p.Id AND existing.FeatureCode = N'MUSCLE_WORKOUT');
+
+            INSERT INTO app.PlanFeatures (Id, PlanId, FeatureCode, [Enabled], CreatedAt, UpdatedAt)
+            SELECT NEWID(), p.Id, N'AI_MUSCLE_WORKOUT',
+                CASE WHEN EXISTS (
+                    SELECT 1 FROM app.PlanFeatures parent
+                    WHERE parent.PlanId = p.Id AND parent.FeatureCode = N'AI_WORKOUT_GENERATION' AND parent.[Enabled] = 1
+                ) THEN 1 ELSE 0 END,
+                @Now, @Now
+            FROM app.Plans p
+            WHERE p.DeletedAt IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM app.PlanFeatures existing
+                  WHERE existing.PlanId = p.Id AND existing.FeatureCode = N'AI_MUSCLE_WORKOUT');
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DELETE FROM app.PlanFeatures WHERE FeatureCode IN (N'MUSCLE_WORKOUT', N'AI_MUSCLE_WORKOUT');
+                DELETE FROM app.FeatureDefinitions WHERE Code IN (N'MUSCLE_WORKOUT', N'AI_MUSCLE_WORKOUT');
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

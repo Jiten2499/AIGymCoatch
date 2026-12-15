@@ -15,6 +15,7 @@ import { featureCodes } from '../../../constants/access';
 import { formatDate } from '../../../services/localization/format';
 import { errorText } from '../../../services/api/problem';
 import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
+import { useAiFeatureGate } from '../../licensing/useAiFeatureGate';
 import { useNutritionDashboard } from '../api/queries';
 import { CalorieProgressRing } from '../components/CalorieProgressRing';
 import { FoodCategoryIcon } from '../components/FoodCategoryIcon';
@@ -40,6 +41,7 @@ export function NutritionScreen() {
   const dashboard = useNutritionDashboard(date);
   const summary = dashboard.data?.summary;
   const aiEnabled = features.data?.[featureCodes.aiNutrition] === true;
+  const aiGate = useAiFeatureGate(featureCodes.aiNutrition, { title: t('nutrition.aiTitle'), message: t('nutrition.aiRequiresSubscription') });
 
   return (
     <FeatureGate code={featureCodes.nutrition}>
@@ -129,8 +131,8 @@ export function NutritionScreen() {
             <NutritionQuickAction icon="recipes" label={t('nutrition.recipes')} onPress={() => navigation.navigate('NutritionRecipes')} />
             <NutritionQuickAction icon="water" label={t('nutrition.waterHabits')} onPress={() => navigation.navigate('NutritionWaterHabits')} />
             <NutritionQuickAction icon="progress" label={t('nutrition.progressTitle')} onPress={() => navigation.navigate('NutritionProgress')} />
-            {aiEnabled ? (
-              <NutritionQuickAction icon="ai" label={t('nutrition.aiTitle')} onPress={() => navigation.navigate('AiNutrition')} />
+            {aiEnabled || aiGate.locked ? (
+              <NutritionQuickAction icon="ai" label={t('nutrition.aiTitle')} onPress={aiGate.guard(() => navigation.navigate('AiNutrition'))} />
             ) : (
               <View style={{ flexBasis: '30%', flexGrow: 1, maxWidth: '32%' }} />
             )}
@@ -175,6 +177,7 @@ export function NutritionScreen() {
               ))}
             </View>
           ) : null}
+          {aiGate.dialog}
         </ScrollView>
       </ScreenState>
     </FeatureGate>

@@ -91,6 +91,6 @@ public sealed class ResendAccountActivationCommandHandler : IRequestHandler<Rese
             ? RoleNames.Trainer
             : names.Contains(RoleNames.Member, StringComparer.Ordinal) ? RoleNames.Member : names.FirstOrDefault() ?? RoleNames.Receptionist;
         var tenant = await _tenants.GetAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        return await _mailer.ResendAsync(request.UserId, tenantId, role, tenant?.Name ?? "LifeFit AI", cancellationToken).ConfigureAwait(false);
+        return await _mailer.ResendAsync(request.UserId, tenantId, role, tenant?.Name ?? "GrowFit AI", cancellationToken).ConfigureAwait(false);
     }
 }

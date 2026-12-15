@@ -19,13 +19,22 @@ describe('WorkoutsScreen', () => {
       user: { id: 'user-1', email: 'ada@example.com', firstName: 'Ada', lastName: 'Lovelace' },
       currentTenant: { id: 'tenant-a', name: 'Ada Personal', type: 'Personal', status: 'Active' },
     });
-    jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'WORKOUT_PLANS', enabled: true }]);
+    jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'WORKOUT_PLANS', enabled: true }, { featureCode: 'MUSCLE_WORKOUT', enabled: true }]);
   });
 
   it('shows an empty state when no plan exists', async () => {
     jest.mocked(listPrograms).mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0 });
     const view = await renderWithProviders(<WorkoutsScreen />);
     expect(await view.findByText('Generate a plan with the AI coach, or check back after one is saved.')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Build Workout by Muscle' })).toBeTruthy();
+  });
+
+  it('hides build workout by muscle when that flag is off', async () => {
+    jest.mocked(listPrograms).mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0 });
+    jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'WORKOUT_PLANS', enabled: true }, { featureCode: 'MUSCLE_WORKOUT', enabled: false }]);
+    const view = await renderWithProviders(<WorkoutsScreen />);
+    expect(await view.findByText('Generate a plan with the AI coach, or check back after one is saved.')).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Build Workout by Muscle' })).toBeNull();
   });
 
   it('blocks the list when workout plans are disabled', async () => {

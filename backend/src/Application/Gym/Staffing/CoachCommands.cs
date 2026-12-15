@@ -264,7 +264,7 @@ public sealed class AddCoachCommandHandler : IRequestHandler<AddCoachCommand, Re
                 {
                     var business = await _tenants.GetAsync(tenantId, ct).ConfigureAwait(false);
                     await _activation.SendAsync(
-                        new AccountActivationNotice(user.Id, user.Email, user.FirstName, user.LastName, RoleNames.Trainer, tenantId, business?.Name ?? "LifeFit AI", keepsPassword),
+                        new AccountActivationNotice(user.Id, user.Email, user.FirstName, user.LastName, RoleNames.Trainer, tenantId, business?.Name ?? "GrowFit AI", keepsPassword),
                         ct).ConfigureAwait(false);
                 }
 

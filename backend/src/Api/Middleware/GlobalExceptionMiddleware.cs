@@ -82,7 +82,7 @@ public sealed class GlobalExceptionMiddleware
             return CreateProblemDetails(context, appException.StatusCode, appException.Title, appException.Message);
         }
 
-        _logger.LogError("Unhandled exception {ExceptionType}", exception.GetType().Name);
+        _logger.LogError(exception, "Unhandled exception {ExceptionType}", exception.GetType().Name);
         var detail = _environment.IsDevelopment()
             ? exception.Message
             : "An unexpected error occurred.";

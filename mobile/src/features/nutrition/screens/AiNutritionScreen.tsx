@@ -24,6 +24,7 @@ export function AiNutritionScreen() {
   const features = useWorkspaceFeatures();
   const nutritionEnabled = features.data?.[featureCodes.nutrition] === true;
   const summary = useNutritionSummary(nutritionEnabled ? localDate() : '');
+  const hasIntake = summary.data ? summary.data.calories + summary.data.protein + summary.data.carbohydrates + summary.data.fat > 0 : false;
   const [question, setQuestion] = useState('');
   const advice = useMutation({ mutationFn: () => nutritionAdvice(question.trim() ? question.trim() : null) });
 
@@ -32,14 +33,17 @@ export function AiNutritionScreen() {
       <ScreenState error={summary.isError ? errorText(summary.error, t('common.offline')) : null} loading={nutritionEnabled && summary.isLoading} onRetry={() => void summary.refetch()}>
         <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl }} keyboardShouldPersistTaps="handled">
           <AppText variant="title">{t('nutrition.measured')}</AppText>
-          {nutritionEnabled && summary.data ? (
+          {nutritionEnabled && summary.data && !hasIntake ? <AppText tone="muted">{t('nutrition.noMealsToday')}</AppText> : null}
+          {nutritionEnabled && summary.data && hasIntake ? (
             <AppCard>
+              <AppText tone="muted" variant="caption">{t('nutrition.measuredToday')}</AppText>
               <AppText>{t('nutrition.calories')}: {formatNumber(summary.data.calories, i18n.language)}</AppText>
               <AppText>{t('nutrition.protein')}: {formatNumber(summary.data.protein, i18n.language)}</AppText>
               <AppText>{t('nutrition.carbohydrates')}: {formatNumber(summary.data.carbohydrates, i18n.language)}</AppText>
               <AppText>{t('nutrition.fat')}: {formatNumber(summary.data.fat, i18n.language)}</AppText>
             </AppCard>
-          ) : <AppText tone="muted">{nutritionEnabled ? t('nutrition.noMeals') : t('journey.featureDisabled')}</AppText>}
+          ) : null}
+          {!nutritionEnabled ? <AppText tone="muted">{t('journey.featureDisabled')}</AppText> : null}
           <AppText variant="title">{t('nutrition.aiTitle')}</AppText>
           <AppText tone="muted">{t('journey.safety')}</AppText>
           <AppText tone="muted">{t('journey.notMedical')}</AppText>

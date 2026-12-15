@@ -79,7 +79,6 @@ export function LogMealScreen() {
     : 'Breakfast') as MealType;
   const initialDate = params?.date ?? localDate();
   const [quantity, setQuantity] = useState(params?.quantity && params.quantity > 0 ? params.quantity : 1);
-  const [mode, setMode] = useState<'quick' | 'custom'>(params?.notes ? 'custom' : 'quick');
   const [upgradeVisible, setUpgradeVisible] = useState(false);
   const canScanFood = features.data?.[featureCodes.aiNutrition] === true;
   const savePending = create.isPending || update.isPending;
@@ -165,7 +164,7 @@ export function LogMealScreen() {
   const actions: { id: string; label: string; icon: FoodIconKind; onPress: () => void; selected?: boolean; primary?: boolean; locked?: boolean }[] = [
     { id: 'scan', label: t('nutrition.aiFoodScan'), icon: 'scan', primary: true, locked: !canScanFood, onPress: openFoodScan },
     { id: 'search', label: t('nutrition.searchFood'), icon: 'search', onPress: () => navigation.navigate('FoodSearch', { mealType: mealValue || initialMeal, date: form.getValues('logDate') }) },
-    { id: 'quick', label: t('nutrition.quickAdd'), icon: 'quick', selected: true, onPress: () => setMode('quick') },
+    { id: 'quick', label: t('nutrition.quickAdd'), icon: 'quick', selected: true, onPress: () => undefined },
     { id: 'foods', label: t('nutrition.myFoods'), icon: 'foods', onPress: () => navigation.navigate('FoodSearch', { mealType: mealValue || initialMeal, date: form.getValues('logDate'), filter: 'my' }) },
   ];
 
@@ -207,20 +206,6 @@ export function LogMealScreen() {
                   </Pressable>
                 ))}
               </View>
-
-              <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-                {(['quick', 'custom'] as const).map((item) => (
-                  <Pressable
-                    key={item}
-                    onPress={() => setMode(item)}
-                    style={{ backgroundColor: mode === item ? theme.colors.accent : theme.colors.surfaceMuted, borderRadius: theme.radius.pill, flex: 1, paddingVertical: theme.spacing.sm }}
-                  >
-                    <AppText style={{ color: mode === item ? theme.colors.onAccent : theme.colors.text, fontWeight: '600', textAlign: 'center' }} variant="caption">
-                      {item === 'quick' ? t('nutrition.quickAdd') : t('nutrition.customFood')}
-                    </AppText>
-                  </Pressable>
-                ))}
-              </View>
             </>
           ) : null}
 
@@ -248,7 +233,7 @@ export function LogMealScreen() {
               value={quantity}
             />
             <TextField control={form.control} label={t('nutrition.unit')} name="unit" />
-            {mode === 'custom' || isEditing ? <TextField control={form.control} label={t('nutrition.notes')} name="notes" required={false} /> : null}
+            <TextField control={form.control} label={t('nutrition.notes')} name="notes" required={false} />
           </View>
 
           <View style={{ gap: theme.spacing.sm }}>
