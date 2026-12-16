@@ -98,6 +98,9 @@ public static class PermissionCodes
     public const string ChatRead = "CHAT_READ";
     public const string ChatSend = "CHAT_SEND";
     public const string ChatConfigure = "CHAT_CONFIGURE";
+    public const string CommunityRead = "COMMUNITY_READ";
+    public const string CommunityPost = "COMMUNITY_POST";
+    public const string CommunityModerate = "COMMUNITY_MODERATE";
 
     public const string DashboardWidgetCheckIns = "DASHBOARD_WIDGET_CHECKINS";
     public const string DashboardWidgetNewMembers = "DASHBOARD_WIDGET_NEW_MEMBERS";

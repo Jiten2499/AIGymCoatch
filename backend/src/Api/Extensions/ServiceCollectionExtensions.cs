@@ -251,6 +251,7 @@ public static class ServiceCollectionExtensions
             options.AddPolicy("ai", http => RateLimitPartition.GetFixedWindowLimiter("ai:" + Partition(http), _ => Window(limits.AiPermitLimit, limits.AiWindowSeconds)));
             options.AddPolicy("checkin", http => RateLimitPartition.GetFixedWindowLimiter("checkin:" + Partition(http), _ => Window(limits.CheckInPermitLimit, limits.CheckInWindowSeconds)));
             options.AddPolicy("push", http => RateLimitPartition.GetFixedWindowLimiter("push:" + Partition(http), _ => Window(30, 60)));
+            options.AddPolicy("community", http => RateLimitPartition.GetFixedWindowLimiter("community:" + Partition(http), _ => Window(30, 60)));
         });
     }
 

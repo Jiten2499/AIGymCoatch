@@ -1,8 +1,12 @@
 import { View } from 'react-native';
+import { CommunityIcon } from '../../features/community/components/CommunityIcons';
 
-type GlyphName = 'home' | 'calendar' | 'people' | 'chart' | 'more' | 'workout' | 'nutrition' | 'progress' | 'bell' | 'chat';
+type GlyphName = 'home' | 'calendar' | 'people' | 'chart' | 'more' | 'workout' | 'nutrition' | 'progress' | 'bell' | 'chat' | 'community';
 
 export function TabGlyph({ name, color, size = 24 }: { name: GlyphName; color: string; size?: number }) {
+  if (name === 'bell' || name === 'community') {
+    return <CommunityIcon color={color} name={name} size={size} />;
+  }
   return (
     <View style={{ alignItems: 'center', height: size, justifyContent: 'center', width: size }}>
       {shape(name, color)}
@@ -73,15 +77,6 @@ function shape(name: GlyphName, color: string) {
     return (
       <View style={{ borderColor: color, borderRadius: 4, borderWidth: 2, height: 12, width: 16 }}>
         <View style={{ backgroundColor: color, height: 2, left: 2, position: 'absolute', top: 10, transform: [{ rotate: '40deg' }], width: 6 }} />
-      </View>
-    );
-  }
-  if (name === 'bell') {
-    return (
-      <View style={{ alignItems: 'center' }}>
-        <View style={{ borderColor: color, borderRadius: 8, borderWidth: 2, height: 12, width: 12 }} />
-        <View style={{ backgroundColor: color, borderRadius: 1, height: 3, marginTop: -1, width: 4 }} />
-        <View style={{ backgroundColor: color, borderRadius: 2, height: 3, marginTop: 1, width: 8 }} />
       </View>
     );
   }

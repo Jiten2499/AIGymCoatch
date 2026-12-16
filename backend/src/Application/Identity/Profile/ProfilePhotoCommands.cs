@@ -1,4 +1,6 @@
+using LifeFitAI.Application.Community;
 using LifeFitAI.Application.Gym.Members;
+using LifeFitAI.Application.Identity;
 using LifeFitAI.Application.Platform;
 using LifeFitAI.Domain.Identity;
 using LifeFitAI.SharedKernel.Abstractions;
@@ -28,8 +30,10 @@ public sealed class ProfilePhotoHandler :
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _clock;
     private readonly IClientContext _client;
+    private readonly IUserVisibility _visibility;
+    private readonly ICommunityStore _community;
 
-    public ProfilePhotoHandler(ICurrentActor actor, IUserAccountRepository users, ITenantMembershipRepository memberships, IFileStorage storage, IAuditLogRepository audit, IUnitOfWork unitOfWork, IDateTimeProvider clock, IClientContext client)
+    public ProfilePhotoHandler(ICurrentActor actor, IUserAccountRepository users, ITenantMembershipRepository memberships, IFileStorage storage, IAuditLogRepository audit, IUnitOfWork unitOfWork, IDateTimeProvider clock, IClientContext client, IUserVisibility visibility, ICommunityStore community)
     {
         _actor = actor;
         _users = users;
@@ -39,6 +43,8 @@ public sealed class ProfilePhotoHandler :
         _unitOfWork = unitOfWork;
         _clock = clock;
         _client = client;
+        _visibility = visibility;
+        _community = community;
     }
 
     public async Task<Result<UserProfile>> Handle(UploadMyProfilePhotoCommand request, CancellationToken cancellationToken)
@@ -131,6 +137,11 @@ public sealed class ProfilePhotoHandler :
         }
 
         if (_actor.TenantId is not Guid tenantId || await _memberships.GetActiveAsync(tenantId, targetId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            return Result.Failure<UserAccount>(IdentityErrors.Forbidden);
+        }
+
+        if (!await _visibility.CanSeeAsync(actorId, targetId, cancellationToken).ConfigureAwait(false) || await _community.IsBlockedAsync(tenantId, actorId, targetId, cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure<UserAccount>(IdentityErrors.Forbidden);
         }

@@ -37,6 +37,11 @@ describe('destinationForPush', () => {
     expect(destinationForPush({ type: 'progress.milestone' })?.name).toBe('Challenges');
   });
 
+  it('opens the community post or profile for a social alert', () => {
+    expect(destinationForPush({ type: 'community.post', referenceId: 'post-1' })).toEqual({ name: 'CommunityPost', params: { postId: 'post-1' } });
+    expect(destinationForPush({ type: 'community.follow', referenceId: 'user-2' })).toEqual({ name: 'CommunityProfile', params: { userId: 'user-2' } });
+  });
+
   it('opens Water & Habits for a water reminder', () => {
     expect(destinationForPush({ type: 'water.reminder' })).toEqual({ name: 'NutritionWaterHabits' });
   });

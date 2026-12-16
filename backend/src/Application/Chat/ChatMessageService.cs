@@ -1,3 +1,4 @@
+using LifeFitAI.Application.Community;
 using LifeFitAI.Application.Gym;
 using LifeFitAI.Application.Identity;
 using LifeFitAI.Application.Platform;
@@ -22,6 +23,8 @@ public sealed partial class ChatMessageService
     private readonly IChatPresence _presence;
     private readonly IFileStorageService _files;
     private readonly IFileStorage _portraits;
+    private readonly IUserVisibility _visibility;
+    private readonly ICommunityStore _community;
 
     public ChatMessageService(
         IOperationGuard guard,
@@ -32,7 +35,9 @@ public sealed partial class ChatMessageService
         IChatNotifier notifier,
         IChatPresence presence,
         IFileStorageService files,
-        IFileStorage portraits)
+        IFileStorage portraits,
+        IUserVisibility visibility,
+        ICommunityStore community)
     {
         _guard = guard;
         _actor = actor;
@@ -43,6 +48,8 @@ public sealed partial class ChatMessageService
         _presence = presence;
         _files = files;
         _portraits = portraits;
+        _visibility = visibility;
+        _community = community;
     }
 
     public async Task<Result<ChatInboxItem>> OpenDirectAsync(Guid recipientUserId, CancellationToken cancellationToken)

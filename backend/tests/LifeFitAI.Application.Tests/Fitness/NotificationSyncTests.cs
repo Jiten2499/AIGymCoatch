@@ -1,4 +1,5 @@
 using FluentAssertions;
+using LifeFitAI.Application.Community;
 using LifeFitAI.Application.Fitness;
 using LifeFitAI.Application.Fitness.Challenges;
 using LifeFitAI.Application.Gym;
@@ -22,7 +23,7 @@ public sealed class NotificationSyncTests
     {
         var guard = Substitute.For<IOperationGuard>();
         guard.AllowAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Result.Failure(GymErrors.FeatureDisabled));
-        var handler = new NotificationHandler(guard, Actor(), Substitute.For<IChallengeRepository>(), Substitute.For<IUnitOfWork>(), Clock());
+        var handler = new NotificationHandler(guard, Actor(), Substitute.For<IChallengeRepository>(), Substitute.For<IUnitOfWork>(), Clock(), Substitute.For<ICommunityStore>());
         var result = await handler.Handle(new GetNotificationSummaryQuery(), CancellationToken.None);
         result.Error.Should().Be(GymErrors.FeatureDisabled);
     }
@@ -33,7 +34,7 @@ public sealed class NotificationSyncTests
         var challenges = Substitute.For<IChallengeRepository>();
         challenges.CountUnreadNotificationsAsync(_tenant, _user, Arg.Any<CancellationToken>()).Returns(3);
         challenges.LatestNotificationActivityAsync(_tenant, _user, Arg.Any<CancellationToken>()).Returns(_utc.AddMinutes(-5));
-        var handler = new NotificationHandler(Allow(), Actor(), challenges, Substitute.For<IUnitOfWork>(), Clock());
+        var handler = new NotificationHandler(Allow(), Actor(), challenges, Substitute.For<IUnitOfWork>(), Clock(), Substitute.For<ICommunityStore>());
         var result = await handler.Handle(new GetNotificationSummaryQuery(), CancellationToken.None);
         result.IsSuccess.Should().BeTrue();
         result.Value.UnreadCount.Should().Be(3);
@@ -48,7 +49,7 @@ public sealed class NotificationSyncTests
         var challenges = Substitute.For<IChallengeRepository>();
         challenges.SyncNotificationsAsync(_tenant, _user, _utc.AddHours(-1), 50, Arg.Any<CancellationToken>()).Returns([note]);
         challenges.CountUnreadNotificationsAsync(_tenant, _user, Arg.Any<CancellationToken>()).Returns(1);
-        var handler = new NotificationHandler(Allow(), Actor(), challenges, Substitute.For<IUnitOfWork>(), Clock());
+        var handler = new NotificationHandler(Allow(), Actor(), challenges, Substitute.For<IUnitOfWork>(), Clock(), Substitute.For<ICommunityStore>());
         var result = await handler.Handle(new SyncNotificationsQuery(_utc.AddHours(-1), 50), CancellationToken.None);
         result.IsSuccess.Should().BeTrue();
         result.Value.Items.Should().ContainSingle(item => item.Id == note.Id);

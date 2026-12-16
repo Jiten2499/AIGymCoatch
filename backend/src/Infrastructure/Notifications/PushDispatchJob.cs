@@ -103,7 +103,7 @@ public sealed class PushDispatchJob
             ["tenantId"] = notification.TenantId.ToString("D"),
             ["notificationId"] = notification.Id.ToString("D"),
         };
-        if (notification.ReferenceId is Guid referenceId)
+        if (notification.ReferenceId is Guid referenceId && notification.ReferenceType != "CommunityMember")
         {
             data["referenceId"] = referenceId.ToString("D");
             if (notification.Type == NotificationType.ChatMessage)

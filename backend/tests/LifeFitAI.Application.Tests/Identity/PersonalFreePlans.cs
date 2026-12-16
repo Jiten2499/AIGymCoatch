@@ -18,6 +18,7 @@ internal sealed class PersonalFreePlans : IPlanDefinitionRepository
         FeatureCodes.AiWorkoutGeneration,
         FeatureCodes.AiMuscleWorkout,
         FeatureCodes.AiProgressInsights,
+        FeatureCodes.Community,
     ];
 
     private readonly Dictionary<Guid, PlanDefinition> _plansById = [];

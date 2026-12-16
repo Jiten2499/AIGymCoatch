@@ -26,6 +26,7 @@ import { switchWorkspace } from '../../auth/api/auth.api';
 import { fitnessGoalIcons } from '../../fitness/goalPresentation';
 import { useWorkoutGenerateGate } from '../../plan/useWorkoutGenerateGate';
 import { CurrentProgramCard } from '../components/CurrentProgramCard';
+import { HomeCommunityPosts } from '../components/HomeCommunityPosts';
 import { QuickAccessCard } from '../components/QuickAccessCard';
 
 type DashboardNavigation = CompositeNavigationProp<
@@ -140,6 +141,7 @@ export function DashboardScreen() {
           onProgress={() => navigation.navigate('Progress')}
           onNutrition={() => navigation.navigate('Nutrition')}
           onHistory={() => navigation.navigate('WorkoutHistory')}
+          onMuscle={() => navigation.navigate('MuscleWorkout')}
         />
         {dashboard.data?.activeChallenge ? (
           <AppCard>
@@ -151,6 +153,11 @@ export function DashboardScreen() {
             <AppButton label={t('nav.challenges')} onPress={() => navigation.navigate('Challenges')} variant="secondary" />
           </AppCard>
         ) : null}
+        <HomeCommunityPosts
+          onOpenCommunity={() => navigation.navigate('Tabs', { screen: 'Community' })}
+          onOpenPost={(postId) => navigation.navigate('CommunityPost', { postId })}
+          onOpenProfile={(userId) => navigation.navigate('CommunityProfile', { userId })}
+        />
         {generateGate.dialog}
       </ScrollView>
     </ScreenState>

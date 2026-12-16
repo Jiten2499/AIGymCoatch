@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0119" author="lifefit-architecture">
+        <comment>Ticket: LF-0119. Remember who registered on GrowFit so a business-only login is not treated as a GrowFit member. Index review: no new index in this step; PK_Users still loads the person and the filtered directory index is added with the backfill. Performance note: adding one non-null bit with a default is a metadata change on SQL Server.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF COL_LENGTH(N'app.Users', N'GrowFitRegistered') IS NULL
+                ALTER TABLE app.Users ADD GrowFitRegistered BIT NOT NULL CONSTRAINT DF_Users_GrowFitRegistered DEFAULT 0;
+        ]]></sql>
+        <rollback>
+            <sql>IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Users_GrowFitRegistered' AND object_id = OBJECT_ID(N'app.Users')) DROP INDEX IX_Users_GrowFitRegistered ON app.Users;</sql>
+            <sql>IF COL_LENGTH(N'app.Users', N'GrowFitRegistered') IS NOT NULL ALTER TABLE app.Users DROP CONSTRAINT DF_Users_GrowFitRegistered;</sql>
+            <sql>IF COL_LENGTH(N'app.Users', N'GrowFitRegistered') IS NOT NULL ALTER TABLE app.Users DROP COLUMN GrowFitRegistered;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="LF-0120" author="lifefit-architecture">
+        <comment>Ticket: LF-0120. Mark existing GrowFit registrations and platform-only people as GrowFit users. A person who also belongs to a business stays unmarked unless they registered on GrowFit. Index review: IX_Users_GrowFitRegistered is filtered to registered rows so the GrowFit directory does not scan business-only accounts. Performance note: one backfill, then directory lookups use the filtered index.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            UPDATE u
+            SET GrowFitRegistered = 1
+            FROM app.Users u
+            WHERE u.DeletedAt IS NULL
+              AND u.GrowFitRegistered = 0
+              AND (
+                EXISTS (
+                    SELECT 1 FROM app.AuditLogs a
+                    WHERE a.Action = N'Register' AND a.Entity = N'User' AND a.EntityId = u.Id)
+                OR (
+                    EXISTS (
+                        SELECT 1
+                        FROM app.TenantMembers m
+                        INNER JOIN app.Tenants t ON t.Id = m.TenantId
+                        WHERE m.UserId = u.Id AND m.Status = N'Active' AND m.DeletedAt IS NULL
+                          AND t.TenantType = N'Platform' AND t.DeletedAt IS NULL)
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM app.TenantMembers m
+                        INNER JOIN app.Tenants t ON t.Id = m.TenantId
+                        WHERE m.UserId = u.Id AND m.Status = N'Active' AND m.DeletedAt IS NULL
+                          AND t.TenantType <> N'Platform' AND t.DeletedAt IS NULL)));
+
+            IF NOT EXISTS (
+                SELECT 1 FROM sys.indexes
+                WHERE name = N'IX_Users_GrowFitRegistered' AND object_id = OBJECT_ID(N'app.Users'))
+                CREATE INDEX IX_Users_GrowFitRegistered ON app.Users (Id) WHERE GrowFitRegistered = 1 AND DeletedAt IS NULL;
+        ]]></sql>
+        <rollback>
+            <sql>IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Users_GrowFitRegistered' AND object_id = OBJECT_ID(N'app.Users')) DROP INDEX IX_Users_GrowFitRegistered ON app.Users;</sql>
+            <sql>UPDATE app.Users SET GrowFitRegistered = 0 WHERE GrowFitRegistered = 1;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

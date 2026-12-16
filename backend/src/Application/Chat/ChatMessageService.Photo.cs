@@ -13,6 +13,11 @@ public sealed partial class ChatMessageService
             return Result.Failure<ChatPhotoFile>(scope.Error);
         }
 
+        if (userId != scope.Value.UserId && (await AuthorizePeopleAsync(scope.Value.TenantId, scope.Value.UserId, userId, cancellationToken).ConfigureAwait(false)).IsFailure)
+        {
+            return Result.Failure<ChatPhotoFile>(ChatErrors.NotFound);
+        }
+
         var portrait = await _chats.FindPortraitAsync(scope.Value.TenantId, userId, cancellationToken).ConfigureAwait(false);
         if (portrait is null || !_portraits.IsSafeKey(portrait.Value.Key))
         {

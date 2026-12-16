@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0117" author="lifefit-architecture">
+        <comment>Ticket: LF-0117. Community photos can use the private local file store when Google Drive is not enabled. Index review: no new lookup index; the post id index already finds the media row. Performance note: one nullable column and a check that a row has either a drive file or a local key.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF COL_LENGTH(N'app.CommunityPostMedia', N'LocalStorageKey') IS NULL
+                ALTER TABLE app.CommunityPostMedia ADD LocalStorageKey NVARCHAR(200) NULL;
+            IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_CommunityPostMedia_Location')
+            BEGIN
+                EXEC(N'ALTER TABLE app.CommunityPostMedia ALTER COLUMN StoredFileId UNIQUEIDENTIFIER NULL');
+                EXEC(N'ALTER TABLE app.CommunityPostMedia ADD CONSTRAINT CK_CommunityPostMedia_Location CHECK ((StoredFileId IS NOT NULL AND LocalStorageKey IS NULL) OR (StoredFileId IS NULL AND LocalStorageKey IS NOT NULL))');
+            END;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                IF COL_LENGTH(N'app.CommunityPostMedia', N'LocalStorageKey') IS NOT NULL
+                BEGIN
+                    ALTER TABLE app.CommunityPostMedia DROP CONSTRAINT CK_CommunityPostMedia_Location;
+                    DELETE FROM app.CommunityPostMedia WHERE StoredFileId IS NULL;
+                    ALTER TABLE app.CommunityPostMedia DROP COLUMN LocalStorageKey;
+                    ALTER TABLE app.CommunityPostMedia ALTER COLUMN StoredFileId UNIQUEIDENTIFIER NOT NULL;
+                END;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

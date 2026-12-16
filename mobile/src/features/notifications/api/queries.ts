@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import type { PageResult } from '../../../types/api';
 import { markQueryOnline, reportQueryConnectivity } from '../../../app/providers/queryLifecycle';
+import { featureCodes, isFeatureEnabled } from '../../../constants/access';
 import { getCommunicationInboxSummary } from '../../communications/api/communications.api';
+import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
 import { tenantKey } from '../../fitness/api/keys';
 import { useTenantId } from '../../fitness/api/queries';
 import type { AppNotification, NotificationSummary } from '../types';
@@ -34,6 +36,8 @@ async function withConnectivity<T>(run: () => Promise<T>): Promise<T> {
 
 export function useNotificationSummary(enabled = true) {
   const tenantId = useTenantId();
+  const features = useWorkspaceFeatures();
+  const circulars = isFeatureEnabled(features.data, featureCodes.gymCommunications);
   return useQuery({
     queryKey: notificationSummaryKey(tenantId),
     enabled: Boolean(tenantId) && enabled,
@@ -43,15 +47,17 @@ export function useNotificationSummary(enabled = true) {
     refetchOnWindowFocus: true,
     queryFn: async ({ signal }) => {
       const summary = await withConnectivity(() => getNotificationSummary(signal));
+      if (!circulars) {
+        return { ...summary, circularUnreadCount: 0 } satisfies NotificationSummary;
+      }
       try {
-        const circulars = await withConnectivity(() => getCommunicationInboxSummary(signal));
+        const inbox = await withConnectivity(() => getCommunicationInboxSummary(signal));
         return {
           ...summary,
-          unreadCount: summary.unreadCount + circulars.unreadCount,
-          circularUnreadCount: circulars.unreadCount,
+          unreadCount: summary.unreadCount + inbox.unreadCount,
+          circularUnreadCount: inbox.unreadCount,
         } satisfies NotificationSummary;
       } catch {
-        // Circular inbox may be feature-gated; system notifications still poll.
         return { ...summary, circularUnreadCount: 0 } satisfies NotificationSummary;
       }
     },

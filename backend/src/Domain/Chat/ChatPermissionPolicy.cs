@@ -9,7 +9,7 @@ public static class ChatPermissionPolicy
     public static IReadOnlyList<ChatRuleState> Defaults() =>
     [
         Rule(ChatRuleCodes.MemberAssignedTrainer, true, ChatRelationshipScope.AssignedOnly, true, true),
-        Rule(ChatRuleCodes.MemberMember, false, ChatRelationshipScope.SameTenant, true, false),
+        Rule(ChatRuleCodes.MemberMember, true, ChatRelationshipScope.SameTenant, true, false),
         Rule(ChatRuleCodes.TrainerAssignedMember, true, ChatRelationshipScope.AssignedOnly, true, true),
         Rule(ChatRuleCodes.TrainerUnassignedMember, false, ChatRelationshipScope.SameTenant, false, false),
         Rule(ChatRuleCodes.TrainerTrainer, false, ChatRelationshipScope.SameTenant, true, true),

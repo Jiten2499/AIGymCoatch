@@ -286,4 +286,16 @@ databaseChangeLog:
   - include:
       file: changes/094-muscle-workout-feature-flags.xml
       relativeToChangelogFile: true
+  - include:
+      file: changes/095-community.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/096-community-local-media.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/097-personal-member-chat.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/098-growfit-audience.xml
+      relativeToChangelogFile: true
 

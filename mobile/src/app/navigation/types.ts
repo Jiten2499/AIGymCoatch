@@ -12,6 +12,7 @@ export type MemberTabParamList = {
   Workouts: undefined;
   Nutrition: undefined;
   Progress: undefined;
+  Community: undefined;
   Chats: undefined;
   More: undefined;
 };
@@ -32,6 +33,12 @@ export type AppStackParamList = {
   ExerciseDetail: { exerciseId: string };
   WorkoutSession: { sessionId: string };
   WorkoutSummary: { sessionId: string };
+  CommunityPost: { postId: string };
+  CommunityCompose: { postType?: 'General' | 'Workout' | 'PersonalRecord' | 'Achievement'; sessionId?: string; exerciseId?: string; achievementKey?: string; postId?: string };
+  CommunityProfile: { userId: string };
+  CommunityNotifications: undefined;
+  CommunityMembers: { scope?: 'following' } | undefined;
+  CommunityModeration: undefined;
   WorkoutHistory: undefined;
   SessionDetail: { sessionId: string };
   /** Without a sessionId the latest completed workout is reviewed. autoGenerate starts the AI review when none is stored. */

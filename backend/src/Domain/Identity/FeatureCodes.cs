@@ -32,6 +32,7 @@ public static class FeatureCodes
     public const string GymChat = "GYM_CHAT";
     public const string MuscleWorkout = "MUSCLE_WORKOUT";
     public const string AiMuscleWorkout = "AI_MUSCLE_WORKOUT";
+    public const string Community = "COMMUNITY";
 
     public static readonly string[] All =
     [
@@ -65,5 +66,6 @@ public static class FeatureCodes
         GymChat,
         MuscleWorkout,
         AiMuscleWorkout,
+        Community,
     ];
 }

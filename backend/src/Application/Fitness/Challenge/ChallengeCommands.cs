@@ -1,4 +1,5 @@
 using FluentValidation;
+using LifeFitAI.Application.Community;
 using LifeFitAI.Application.Gym;
 using LifeFitAI.Application.Identity;
 using LifeFitAI.Domain.Fitness;
@@ -175,14 +176,16 @@ public sealed class NotificationHandler :
     private readonly IChallengeRepository _challenges;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _clock;
+    private readonly ICommunityStore _community;
 
-    public NotificationHandler(IOperationGuard guard, ICurrentActor actor, IChallengeRepository challenges, IUnitOfWork unitOfWork, IDateTimeProvider clock)
+    public NotificationHandler(IOperationGuard guard, ICurrentActor actor, IChallengeRepository challenges, IUnitOfWork unitOfWork, IDateTimeProvider clock, ICommunityStore community)
     {
         _guard = guard;
         _actor = actor;
         _challenges = challenges;
         _unitOfWork = unitOfWork;
         _clock = clock;
+        _community = community;
     }
 
     public async Task<Result<PageResult<NotificationResponse>>> Handle(ListNotificationsQuery request, CancellationToken cancellationToken)
@@ -194,7 +197,13 @@ public sealed class NotificationHandler :
         }
 
         var page = await _challenges.ListNotificationsAsync(scope.Value.TenantId, scope.Value.UserId, new PageQuery(request.Page, request.PageSize), cancellationToken).ConfigureAwait(false);
-        return Result.Success(new PageResult<NotificationResponse>(page.Items.Select(Map).ToArray(), page.Page, page.PageSize, page.TotalCount));
+        var items = new List<NotificationResponse>(page.Items.Count);
+        foreach (var item in page.Items)
+        {
+            items.Add(await MapAsync(item, scope.Value.UserId, scope.Value.TenantId, cancellationToken).ConfigureAwait(false));
+        }
+
+        return Result.Success(new PageResult<NotificationResponse>(items, page.Page, page.PageSize, page.TotalCount));
     }
 
     public async Task<Result<NotificationSummaryResponse>> Handle(GetNotificationSummaryQuery request, CancellationToken cancellationToken)
@@ -222,7 +231,13 @@ public sealed class NotificationHandler :
         var take = request.Take <= 0 ? 50 : request.Take;
         var items = await _challenges.SyncNotificationsAsync(scope.Value.TenantId, scope.Value.UserId, since, take, cancellationToken).ConfigureAwait(false);
         var unread = await _challenges.CountUnreadNotificationsAsync(scope.Value.TenantId, scope.Value.UserId, cancellationToken).ConfigureAwait(false);
-        return Result.Success(new NotificationSyncResponse(items.Select(Map).ToArray(), unread, _clock.UtcNow));
+        var mapped = new List<NotificationResponse>(items.Count);
+        foreach (var item in items)
+        {
+            mapped.Add(await MapAsync(item, scope.Value.UserId, scope.Value.TenantId, cancellationToken).ConfigureAwait(false));
+        }
+
+        return Result.Success(new NotificationSyncResponse(mapped, unread, _clock.UtcNow));
     }
 
     public async Task<Result<NotificationResponse>> Handle(MarkNotificationReadCommand request, CancellationToken cancellationToken)
@@ -241,9 +256,22 @@ public sealed class NotificationHandler :
 
         notification.MarkRead(_clock.UtcNow);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Result.Success(Map(notification));
+        return Result.Success(await MapAsync(notification, scope.Value.UserId, scope.Value.TenantId, cancellationToken).ConfigureAwait(false));
     }
 
-    private static NotificationResponse Map(Domain.Fitness.Notification notification) =>
-        new(notification.Id, notification.Type, notification.Title, notification.Message, notification.IsRead, notification.CreatedAt, notification.ReferenceType, notification.ReferenceId);
+    private async Task<NotificationResponse> MapAsync(Domain.Fitness.Notification notification, Guid viewerId, Guid tenantId, CancellationToken cancellationToken)
+    {
+        var referenceId = notification.ReferenceId;
+        if (notification.ReferenceType == "CommunityMember" && referenceId is Guid actorId && actorId != viewerId)
+        {
+            var hidden = !await _community.CanSeeMemberAsync(viewerId, actorId, cancellationToken).ConfigureAwait(false)
+                || await _community.IsBlockedAsync(tenantId, viewerId, actorId, cancellationToken).ConfigureAwait(false);
+            if (hidden)
+            {
+                referenceId = null;
+            }
+        }
+
+        return new NotificationResponse(notification.Id, notification.Type, notification.Title, notification.Message, notification.IsRead, notification.CreatedAt, notification.ReferenceType, referenceId);
+    }
 }

@@ -30,6 +30,8 @@ public sealed class UserAccount : BaseEntity
 
     public string? PhotoContentType { get; private set; }
 
+    public bool GrowFitRegistered { get; private set; }
+
     public static UserAccount Create(
         Guid id,
         Guid personalTenantId,
@@ -53,6 +55,8 @@ public sealed class UserAccount : BaseEntity
             Status = UserStatus.Active,
         };
     }
+
+    public void RegisterOnGrowFit() => GrowFitRegistered = true;
 
     public void RecordLogin(DateTime utcNow) => LastLoginAt = utcNow;
 

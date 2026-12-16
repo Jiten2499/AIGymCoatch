@@ -196,6 +196,8 @@ public static class DependencyInjection
         services.AddScoped<LifeFitAI.Infrastructure.Notifications.IExpoPushClient, LifeFitAI.Infrastructure.Notifications.ExpoPushClient>();
         services.AddScoped<LifeFitAI.Infrastructure.Notifications.PushDispatchJob>();
         services.AddScoped<LifeFitAI.Application.Chat.IChatRepository, ChatRepository>();
+        services.AddScoped<LifeFitAI.Application.Community.ICommunityStore, CommunityStore>();
+        services.AddScoped<IUserVisibility, UserVisibility>();
         services.AddScoped<LifeFitAI.Application.Chat.ChatMessageService>();
         services.AddScoped<LifeFitAI.Application.Chat.IChatNotifier, LifeFitAI.Application.Chat.NoopChatNotifier>();
         services.AddScoped<LifeFitAI.Application.Gym.Communications.ICircularNotifier, LifeFitAI.Application.Gym.Communications.NoopCircularNotifier>();

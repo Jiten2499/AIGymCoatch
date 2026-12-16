@@ -5,6 +5,7 @@ import { useSessionStore } from '../../../store/sessionStore';
 import { renderWithProviders } from '../../../test/render';
 import { getFitnessAssessmentCompletion } from '../../assessment/api/assessment.api';
 import { getDashboard, getProfile, getProgram, listPrograms } from '../../fitness/api/fitness.api';
+import { listFeatureFlags } from '../../licensing/api/licenses.api';
 import type { MemberDashboard, WorkoutProgram } from '../../fitness/types';
 import { DashboardScreen } from './DashboardScreen';
 
@@ -14,6 +15,7 @@ jest.mock('../../assessment/api/assessment.api', () => {
 });
 jest.mock('../../profile/photo', () => ({ useMyProfilePhoto: () => ({ data: null }) }));
 jest.mock('../../members/myPhoto', () => ({ useMyMemberPhoto: () => null }));
+jest.mock('../../licensing/api/licenses.api', () => ({ listFeatureFlags: jest.fn() }));
 jest.mock('../../fitness/api/fitness.api', () => ({
   getDashboard: jest.fn(),
   getProfile: jest.fn(),
@@ -49,6 +51,7 @@ describe('DashboardScreen', () => {
       completionPercentage: 0,
     });
     jest.mocked(listPrograms).mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0 });
+    jest.mocked(listFeatureFlags).mockResolvedValue([{ featureCode: 'MUSCLE_WORKOUT', enabled: true }]);
     jest.mocked(getProgram).mockReset();
   });
 

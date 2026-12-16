@@ -33,6 +33,7 @@ public sealed class UserAccountConfiguration : IEntityTypeConfiguration<UserAcco
         builder.Property(entity => entity.Status).HasConversion<string>().HasMaxLength(32);
         builder.Property(entity => entity.PhotoStorageKey).HasMaxLength(200);
         builder.Property(entity => entity.PhotoContentType).HasMaxLength(80);
+        builder.Property(entity => entity.GrowFitRegistered).IsRequired();
         builder.Property(entity => entity.RowVersion).IsRowVersion();
         builder.HasQueryFilter(entity => entity.DeletedAt == null);
     }

@@ -23,7 +23,7 @@ public static class PushRules
             NotificationType.WorkoutReminder => preference.WorkoutRemindersEnabled,
             NotificationType.WorkoutCompleted or NotificationType.AiRecommendation or NotificationType.WorkoutPlanUpdated => preference.WorkoutUpdatesEnabled,
             NotificationType.ChallengeReminder or NotificationType.ProgressMilestone => preference.ProgressEnabled,
-            NotificationType.MembershipReminder or NotificationType.StaffLeaveUpdate or NotificationType.TrainerAssigned or NotificationType.CircularPublished => preference.AccountEnabled,
+            NotificationType.MembershipReminder or NotificationType.StaffLeaveUpdate or NotificationType.TrainerAssigned or NotificationType.CircularPublished or NotificationType.CommunityLike or NotificationType.CommunityComment or NotificationType.CommunityFollow or NotificationType.CommunityModeration => preference.AccountEnabled,
             _ => preference.AccountEnabled,
         };
     }
@@ -53,6 +53,8 @@ public static class PushRules
         NotificationType.TrainerAssigned => "trainer.assigned",
         NotificationType.CircularPublished => "circular.published",
         NotificationType.ChallengeReminder or NotificationType.ProgressMilestone => "progress.milestone",
+        NotificationType.CommunityLike or NotificationType.CommunityComment or NotificationType.CommunityModeration => "community.post",
+        NotificationType.CommunityFollow => "community.follow",
         _ => "account.updated",
     };
 

@@ -188,7 +188,7 @@ public sealed partial class ChatMessageService
     {
         var sender = await _chats.FindPersonAsync(tenantId, senderUserId, cancellationToken).ConfigureAwait(false);
         var recipient = await _chats.FindPersonAsync(tenantId, recipientUserId, cancellationToken).ConfigureAwait(false);
-        if (sender is null || recipient is null || sender.UserId == recipient.UserId)
+        if (sender is null || recipient is null || sender.UserId == recipient.UserId || !await _visibility.CanSeeAsync(senderUserId, recipientUserId, cancellationToken).ConfigureAwait(false) || await _community.IsBlockedAsync(tenantId, senderUserId, recipientUserId, cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure<(ChatPerson, ChatPerson, ChatAccessDecision)>(ChatErrors.Forbidden);
         }

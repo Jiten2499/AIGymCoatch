@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0118" author="lifefit-architecture">
+        <comment>Ticket: LF-0118. Personal workspace members can open a community chat and read their own circular inbox. Members in the same workspace can message each other unless a chat setting turns that rule off. Index review: RolePermissions uses the existing primary key; ChatPermissionRules uses UX_ChatPermissionRules_TenantId_RuleCode. Performance note: a fixed permission insert and one rule row per tenant.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            DECLARE @Now DATETIME2 = SYSUTCDATETIME();
+
+            INSERT INTO app.RolePermissions (RoleId, PermissionId)
+            SELECT r.Id, p.Id
+            FROM app.Roles r
+            JOIN app.Permissions p ON p.Code IN (N'CHAT_READ', N'CHAT_SEND', N'COMMUNICATION_READ')
+            WHERE r.Name IN (N'PersonalMember', N'PersonalOwner')
+              AND r.TenantId IS NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM app.RolePermissions existing
+                WHERE existing.RoleId = r.Id AND existing.PermissionId = p.Id);
+
+            UPDATE app.ChatPermissionRules
+            SET Enabled = 1, UpdatedAt = @Now
+            WHERE RuleCode = N'MemberMember' AND Enabled = 0 AND DeletedAt IS NULL;
+
+            INSERT INTO app.ChatPermissionRules (Id, TenantId, RuleCode, Enabled, Scope, AllowImages, AllowDocuments, CreatedAt, UpdatedAt)
+            SELECT NEWID(), t.Id, N'MemberMember', 1, N'SameTenant', 1, 0, @Now, @Now
+            FROM app.Tenants t
+            WHERE t.DeletedAt IS NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM app.ChatPermissionRules existing
+                WHERE existing.TenantId = t.Id AND existing.RuleCode = N'MemberMember' AND existing.DeletedAt IS NULL);
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DELETE rp
+                FROM app.RolePermissions rp
+                JOIN app.Roles r ON r.Id = rp.RoleId
+                JOIN app.Permissions p ON p.Id = rp.PermissionId
+                WHERE r.Name IN (N'PersonalMember', N'PersonalOwner')
+                  AND p.Code IN (N'CHAT_READ', N'CHAT_SEND', N'COMMUNICATION_READ');
+                UPDATE app.ChatPermissionRules SET Enabled = 0, UpdatedAt = SYSUTCDATETIME() WHERE RuleCode = N'MemberMember' AND DeletedAt IS NULL;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

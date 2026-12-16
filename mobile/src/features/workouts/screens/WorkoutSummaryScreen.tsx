@@ -1,4 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import type { AppStackParamList } from '../../../app/navigation/types';
@@ -21,7 +22,9 @@ export function WorkoutSummaryScreen({ navigation, route }: Props) {
   const { t } = useTranslation();
   const session = useSession(route.params.sessionId);
   const features = useWorkspaceFeatures();
+  const [shareDismissed, setShareDismissed] = useState(false);
   const insightAllowed = features.data?.[featureCodes.aiProgressInsights] === true;
+  const communityEnabled = features.data?.[featureCodes.community] === true;
   const insightGate = useAiFeatureGate(featureCodes.aiProgressInsights, { title: t('journey.insightUpgradeTitle'), message: t('journey.insightRequiresSubscription') });
   const coachGate = useAiFeatureGate(featureCodes.aiCoach, { title: t('journey.coachUpgradeTitle'), message: t('journey.coachRequiresSubscription') });
   const data = session.data;
@@ -31,11 +34,21 @@ export function WorkoutSummaryScreen({ navigation, route }: Props) {
   return (
     <ScreenState empty={session.isSuccess && !data} emptyBody={t('journey.noSummary')} emptyTitle={t('journey.summaryTitle')} error={session.isError ? errorText(session.error, t('common.offline')) : null} loading={session.isLoading} onRetry={() => void session.refetch()}>
       <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl }}>
-        <View style={{ gap: theme.spacing.xs }}>
-          <AppText tone="accent" variant="caption">{t('journey.summaryCelebrate').toUpperCase()}</AppText>
-          <AppText variant="display">{t('journey.summaryTitle')}</AppText>
-          <AppText tone="muted">{t('journey.summaryMotivate')}</AppText>
+        <View style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+          <View style={{ alignItems: 'center', backgroundColor: theme.colors.accent, borderRadius: 28, height: 56, justifyContent: 'center', width: 56 }}>
+            <AppText style={{ color: theme.colors.onAccent }} variant="title">✓</AppText>
+          </View>
+          <AppText variant="display">{t('community.summaryTitle')}</AppText>
+          <AppText tone="muted">{t('community.summaryBody')}</AppText>
         </View>
+        {communityEnabled && data?.status === 'Completed' && !shareDismissed ? (
+          <AppCard style={{ gap: theme.spacing.sm }}>
+            <AppText variant="label">{t('community.shareTitle')}</AppText>
+            <AppText>{t('community.shareBody')}</AppText>
+            <AppButton label={t('community.shareNow')} onPress={() => navigation.navigate('CommunityCompose', { postType: 'Workout', sessionId: route.params.sessionId })} />
+            <AppButton label={t('community.notNow')} onPress={() => setShareDismissed(true)} variant="secondary" />
+          </AppCard>
+        ) : null}
         <AppCard style={{ backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.accent, gap: theme.spacing.sm }}>
           <AppText>{t('journey.exercisesDone', { count: data?.exercises.length ?? 0 })}</AppText>
           <AppText>{t('journey.setsDone', { count: sets })}</AppText>

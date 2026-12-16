@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0115" author="lifefit-architecture">
+        <comment>Ticket: LF-0115. Gym-scoped community posts, media references, likes, comments, follows, reports, and blocks. Workout statistics are snapshotted columns so a later session edit cannot rewrite a shared card. Index review: PK on each table; FK indexes on TenantId, PostId, AuthorUserId, and StoredFileId; UX_CommunityPosts_Request stops a repeated publish; UX_CommunityPostLikes_Post_User and UX_CommunityFollows_Pair and UX_CommunityBlocks_Pair keep one active relationship; IX_CommunityPosts_Tenant_Published and IX_CommunityComments_Post_Cursor page without a table scan. Performance note: feed and comment queries lead with TenantId or PostId and a descending timestamp.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF OBJECT_ID(N'app.CommunityPosts', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.CommunityPosts
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NOT NULL,
+                    AuthorUserId UNIQUEIDENTIFIER NOT NULL,
+                    PostType NVARCHAR(32) NOT NULL,
+                    Caption NVARCHAR(500) NULL,
+                    Status NVARCHAR(32) NOT NULL,
+                    ClientRequestId NVARCHAR(64) NULL,
+                    PublishedAt DATETIME2 NOT NULL,
+                    WorkoutSessionId UNIQUEIDENTIFIER NULL,
+                    ShareName NVARCHAR(120) NULL,
+                    ShareDurationSeconds INT NULL,
+                    ShareExerciseCount INT NULL,
+                    ShareSetCount INT NULL,
+                    ShareMuscles NVARCHAR(200) NULL,
+                    ShareCompletedAt DATETIME2 NULL,
+                    AchievementKey NVARCHAR(80) NULL,
+                    AchievementTitle NVARCHAR(120) NULL,
+                    AchievementDescription NVARCHAR(400) NULL,
+                    AchievementAt DATETIME2 NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_CommunityPosts PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_CommunityPosts_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                    CONSTRAINT FK_CommunityPosts_Users FOREIGN KEY (AuthorUserId) REFERENCES app.Users (Id),
+                    CONSTRAINT FK_CommunityPosts_WorkoutSessions FOREIGN KEY (WorkoutSessionId) REFERENCES app.WorkoutSessions (Id),
+                    CONSTRAINT CK_CommunityPosts_Type CHECK (PostType IN (N'General', N'Workout', N'PersonalRecord', N'Achievement')),
+                    CONSTRAINT CK_CommunityPosts_Status CHECK (Status IN (N'Published', N'Hidden', N'Removed'))
+                );
+                CREATE INDEX IX_CommunityPosts_Tenant_Published ON app.CommunityPosts (TenantId, PublishedAt DESC, Id DESC) WHERE DeletedAt IS NULL;
+                CREATE INDEX IX_CommunityPosts_Tenant_Author ON app.CommunityPosts (TenantId, AuthorUserId, PublishedAt DESC) WHERE DeletedAt IS NULL;
+                CREATE UNIQUE INDEX UX_CommunityPosts_Request ON app.CommunityPosts (TenantId, AuthorUserId, ClientRequestId) WHERE DeletedAt IS NULL AND ClientRequestId IS NOT NULL;
+            END;
+
+            IF OBJECT_ID(N'app.CommunityPostMedia', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.CommunityPostMedia
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NOT NULL,
+                    PostId UNIQUEIDENTIFIER NOT NULL,
+                    StoredFileId UNIQUEIDENTIFIER NOT NULL,
+                    ContentType NVARCHAR(100) NOT NULL,
+                    FileSize BIGINT NOT NULL,
+                    DisplayOrder INT NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_CommunityPostMedia PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_CommunityPostMedia_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                    CONSTRAINT FK_CommunityPostMedia_CommunityPosts FOREIGN KEY (PostId) REFERENCES app.CommunityPosts (Id),
+                    CONSTRAINT FK_CommunityPostMedia_StoredFiles FOREIGN KEY (StoredFileId) REFERENCES app.StoredFiles (Id)
+                );
+                CREATE INDEX IX_CommunityPostMedia_PostId ON app.CommunityPostMedia (PostId) WHERE DeletedAt IS NULL;
+            END;
+
+            IF OBJECT_ID(N'app.CommunityPostLikes', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.CommunityPostLikes
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NOT NULL,
+                    PostId UNIQUEIDENTIFIER NOT NULL,
+                    UserId UNIQUEIDENTIFIER NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_CommunityPostLikes PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_CommunityPostLikes_CommunityPosts FOREIGN KEY (PostId) REFERENCES app.CommunityPosts (Id),
+                    CONSTRAINT FK_CommunityPostLikes_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id)
+                );
+                CREATE UNIQUE INDEX UX_CommunityPostLikes_Post_User ON app.CommunityPostLikes (PostId, UserId) WHERE DeletedAt IS NULL;
+                CREATE INDEX IX_CommunityPostLikes_PostId ON app.CommunityPostLikes (PostId) WHERE DeletedAt IS NULL;
+            END;
+
+            IF OBJECT_ID(N'app.CommunityPostComments', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.CommunityPostComments
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NOT NULL,
+                    PostId UNIQUEIDENTIFIER NOT NULL,
+                    UserId UNIQUEIDENTIFIER NOT NULL,
+                    Content NVARCHAR(300) NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_CommunityPostComments PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_CommunityPostComments_CommunityPosts FOREIGN KEY (PostId) REFERENCES app.CommunityPosts (Id),
+                    CONSTRAINT FK_CommunityPostComments_Users FOREIGN KEY (UserId) REFERENCES app.Users (Id)
+                );
+                CREATE INDEX IX_CommunityPostComments_Post_Cursor ON app.CommunityPostComments (PostId, CreatedAt DESC, Id DESC) WHERE DeletedAt IS NULL;
+            END;
+
+            IF OBJECT_ID(N'app.CommunityFollows', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.CommunityFollows
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NOT NULL,
+                    FollowerUserId UNIQUEIDENTIFIER NOT NULL,
+                    FollowingUserId UNIQUEIDENTIFIER NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_CommunityFollows PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_CommunityFollows_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                    CONSTRAINT FK_CommunityFollows_Follower FOREIGN KEY (FollowerUserId) REFERENCES app.Users (Id),
+                    CONSTRAINT FK_CommunityFollows_Following FOREIGN KEY (FollowingUserId) REFERENCES app.Users (Id),
+                    CONSTRAINT CK_CommunityFollows_NotSelf CHECK (FollowerUserId <> FollowingUserId)
+                );
+                CREATE UNIQUE INDEX UX_CommunityFollows_Pair ON app.CommunityFollows (TenantId, FollowerUserId, FollowingUserId) WHERE DeletedAt IS NULL;
+            END;
+
+            IF OBJECT_ID(N'app.CommunityReports', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.CommunityReports
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NOT NULL,
+                    ReporterUserId UNIQUEIDENTIFIER NOT NULL,
+                    TargetType NVARCHAR(32) NOT NULL,
+                    TargetId UNIQUEIDENTIFIER NOT NULL,
+                    Reason NVARCHAR(32) NOT NULL,
+                    Description NVARCHAR(500) NULL,
+                    Status NVARCHAR(32) NOT NULL,
+                    ReviewedBy UNIQUEIDENTIFIER NULL,
+                    ReviewedAt DATETIME2 NULL,
+                    Resolution NVARCHAR(64) NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_CommunityReports PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_CommunityReports_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                    CONSTRAINT FK_CommunityReports_Users FOREIGN KEY (ReporterUserId) REFERENCES app.Users (Id),
+                    CONSTRAINT CK_CommunityReports_Target CHECK (TargetType IN (N'Post', N'Comment')),
+                    CONSTRAINT CK_CommunityReports_Status CHECK (Status IN (N'Open', N'Resolved'))
+                );
+                CREATE INDEX IX_CommunityReports_Tenant_Status ON app.CommunityReports (TenantId, Status, CreatedAt DESC) WHERE DeletedAt IS NULL;
+            END;
+
+            IF OBJECT_ID(N'app.CommunityBlocks', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.CommunityBlocks
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NOT NULL,
+                    ActorUserId UNIQUEIDENTIFIER NOT NULL,
+                    TargetUserId UNIQUEIDENTIFIER NOT NULL,
+                    Kind NVARCHAR(32) NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_CommunityBlocks PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_CommunityBlocks_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id),
+                    CONSTRAINT FK_CommunityBlocks_Actor FOREIGN KEY (ActorUserId) REFERENCES app.Users (Id),
+                    CONSTRAINT FK_CommunityBlocks_Target FOREIGN KEY (TargetUserId) REFERENCES app.Users (Id),
+                    CONSTRAINT CK_CommunityBlocks_Kind CHECK (Kind IN (N'Mute', N'Block')),
+                    CONSTRAINT CK_CommunityBlocks_NotSelf CHECK (ActorUserId <> TargetUserId)
+                );
+                CREATE UNIQUE INDEX UX_CommunityBlocks_Pair ON app.CommunityBlocks (TenantId, ActorUserId, TargetUserId, Kind) WHERE DeletedAt IS NULL;
+            END;
+
+            IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Notifications_Type' AND parent_object_id = OBJECT_ID(N'app.Notifications'))
+                ALTER TABLE app.Notifications DROP CONSTRAINT CK_Notifications_Type;
+            ALTER TABLE app.Notifications ADD CONSTRAINT CK_Notifications_Type CHECK (Type IN (N'WorkoutReminder', N'MembershipReminder', N'ChallengeReminder', N'AiRecommendation', N'WorkoutCompleted', N'StaffLeaveUpdate', N'ChatMessage', N'WorkoutPlanUpdated', N'TrainerAssigned', N'ProgressMilestone', N'CircularPublished', N'CommunityLike', N'CommunityComment', N'CommunityFollow', N'CommunityModeration'));
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DROP TABLE IF EXISTS app.CommunityBlocks;
+                DROP TABLE IF EXISTS app.CommunityReports;
+                DROP TABLE IF EXISTS app.CommunityFollows;
+                DROP TABLE IF EXISTS app.CommunityPostComments;
+                DROP TABLE IF EXISTS app.CommunityPostLikes;
+                DROP TABLE IF EXISTS app.CommunityPostMedia;
+                DROP TABLE IF EXISTS app.CommunityPosts;
+                IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Notifications_Type' AND parent_object_id = OBJECT_ID(N'app.Notifications'))
+                    ALTER TABLE app.Notifications DROP CONSTRAINT CK_Notifications_Type;
+                ALTER TABLE app.Notifications ADD CONSTRAINT CK_Notifications_Type CHECK (Type IN (N'WorkoutReminder', N'MembershipReminder', N'ChallengeReminder', N'AiRecommendation', N'WorkoutCompleted', N'StaffLeaveUpdate', N'ChatMessage', N'WorkoutPlanUpdated', N'TrainerAssigned', N'ProgressMilestone', N'CircularPublished'));
+            ]]></sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="LF-0116" author="lifefit-architecture">
+        <comment>Ticket: LF-0116. Enable COMMUNITY where workout plans are enabled and grant community permissions to member and staff roles. Index review: catalog inserts use existing unique keys. Performance note: one plan-feature row per plan and a fixed permission grant.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            DECLARE @Now DATETIME2 = SYSUTCDATETIME();
+            IF NOT EXISTS (SELECT 1 FROM app.FeatureDefinitions WHERE Code = N'COMMUNITY' AND DeletedAt IS NULL)
+            BEGIN
+                INSERT INTO app.FeatureDefinitions (Id, Code, Name, Description, Category, IsActive, Scope, ConsumesLicense, CreatedAt, UpdatedAt)
+                VALUES ('a2222222-2222-4222-8222-222222222077', N'COMMUNITY', N'Community', N'Gym-scoped posts, follows, and achievements.', N'Platform', 1, N'Tenant', 0, @Now, @Now);
+            END;
+
+            INSERT INTO app.PlanFeatures (Id, PlanId, FeatureCode, [Enabled], CreatedAt, UpdatedAt)
+            SELECT NEWID(), p.Id, N'COMMUNITY',
+                CASE WHEN EXISTS (
+                    SELECT 1 FROM app.PlanFeatures parent
+                    WHERE parent.PlanId = p.Id AND parent.FeatureCode = N'WORKOUT_PLANS' AND parent.[Enabled] = 1
+                ) THEN 1 ELSE 0 END,
+                @Now, @Now
+            FROM app.Plans p
+            WHERE p.DeletedAt IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM app.PlanFeatures existing
+                  WHERE existing.PlanId = p.Id AND existing.FeatureCode = N'COMMUNITY');
+
+            IF NOT EXISTS (SELECT 1 FROM app.Permissions WHERE Code = N'COMMUNITY_READ')
+            BEGIN
+                INSERT INTO app.Permissions (Id, Code, Name, Description, CreatedAt, UpdatedAt)
+                VALUES
+                    ('22222222-2222-4222-8222-222222222177', N'COMMUNITY_READ', N'Read community', N'Read posts in the current gym community.', @Now, @Now),
+                    ('22222222-2222-4222-8222-222222222178', N'COMMUNITY_POST', N'Post to community', N'Publish, like, comment, and follow in the current gym community.', @Now, @Now),
+                    ('22222222-2222-4222-8222-222222222179', N'COMMUNITY_MODERATE', N'Moderate community', N'Hide or remove reported community posts and comments.', @Now, @Now);
+            END;
+
+            INSERT INTO app.RolePermissions (RoleId, PermissionId)
+            SELECT r.Id, p.Id
+            FROM app.Roles r
+            JOIN app.Permissions p ON p.Code IN (N'COMMUNITY_READ', N'COMMUNITY_POST')
+            WHERE r.Name IN (N'SuperAdmin', N'GymOwner', N'GymManager', N'BusinessAdmin', N'Trainer', N'Receptionist', N'Member', N'PersonalOwner', N'PersonalMember')
+              AND NOT EXISTS (SELECT 1 FROM app.RolePermissions existing WHERE existing.RoleId = r.Id AND existing.PermissionId = p.Id);
+
+            INSERT INTO app.RolePermissions (RoleId, PermissionId)
+            SELECT r.Id, p.Id
+            FROM app.Roles r
+            JOIN app.Permissions p ON p.Code = N'COMMUNITY_MODERATE'
+            WHERE r.Name IN (N'SuperAdmin', N'GymOwner', N'GymManager', N'BusinessAdmin')
+              AND NOT EXISTS (SELECT 1 FROM app.RolePermissions existing WHERE existing.RoleId = r.Id AND existing.PermissionId = p.Id);
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DELETE FROM app.RolePermissions WHERE PermissionId IN (
+                    '22222222-2222-4222-8222-222222222177',
+                    '22222222-2222-4222-8222-222222222178',
+                    '22222222-2222-4222-8222-222222222179');
+                DELETE FROM app.Permissions WHERE Code IN (N'COMMUNITY_READ', N'COMMUNITY_POST', N'COMMUNITY_MODERATE');
+                DELETE FROM app.PlanFeatures WHERE FeatureCode = N'COMMUNITY';
+                DELETE FROM app.FeatureDefinitions WHERE Code = N'COMMUNITY';
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

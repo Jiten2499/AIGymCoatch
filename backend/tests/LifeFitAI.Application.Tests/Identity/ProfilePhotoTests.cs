@@ -1,4 +1,5 @@
 using FluentAssertions;
+using LifeFitAI.Application.Community;
 using LifeFitAI.Application.Identity;
 using LifeFitAI.Application.Identity.Profile;
 using LifeFitAI.Application.Platform;
@@ -92,7 +93,11 @@ public sealed class ProfilePhotoTests : IDisposable
         actor.TenantId.Returns(tenantId);
         var clock = Substitute.For<IDateTimeProvider>();
         clock.UtcNow.Returns(_utc);
-        return new ProfilePhotoHandler(actor, users, members, storage, Substitute.For<IAuditLogRepository>(), Substitute.For<IUnitOfWork>(), clock, Substitute.For<IClientContext>());
+        var visibility = Substitute.For<IUserVisibility>();
+        visibility.CanSeeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(shareTenant);
+        var community = Substitute.For<ICommunityStore>();
+        community.IsBlockedAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        return new ProfilePhotoHandler(actor, users, members, storage, Substitute.For<IAuditLogRepository>(), Substitute.For<IUnitOfWork>(), clock, Substitute.For<IClientContext>(), visibility, community);
     }
 
     private static byte[] Jpeg(byte marker = 1)

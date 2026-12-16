@@ -53,4 +53,15 @@ describe('WorkoutSummaryScreen', () => {
     expect(await view.findByText('Buy GrowFit plan')).toBeTruthy();
     expect(navigation.navigate).not.toHaveBeenCalled();
   });
+
+  it('offers an optional share step when community is enabled', async () => {
+    jest.mocked(listFeatureFlags).mockResolvedValue([
+      { featureCode: 'AI_PROGRESS_INSIGHTS', enabled: true },
+      { featureCode: 'COMMUNITY', enabled: true },
+    ]);
+    const view = await renderWithProviders(<WorkoutSummaryScreen navigation={navigation} route={route} />);
+    fireEvent.press(await view.findByRole('button', { name: 'Share Workout' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('CommunityCompose', { postType: 'Workout', sessionId: 'session-1' });
+    fireEvent.press(view.getByRole('button', { name: 'Not Now' }));
+  });
 });

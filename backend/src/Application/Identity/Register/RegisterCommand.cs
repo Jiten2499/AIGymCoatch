@@ -100,6 +100,7 @@ public sealed class RegisterCommandHandler : IRequestHandler<RegisterCommand, Re
             var userId = Guid.NewGuid();
             var (hash, salt) = _passwordHasher.HashPassword(request.Password);
             var user = UserAccount.Create(userId, PlatformConstants.PlatformTenantId, email, phone, hash, salt, request.FirstName.Trim(), request.LastName.Trim());
+            user.RegisterOnGrowFit();
             await _users.AddAsync(user, ct).ConfigureAwait(false);
             await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
 

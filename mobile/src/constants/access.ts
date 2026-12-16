@@ -40,6 +40,7 @@ export const featureCodes = {
   googleDriveStorage: 'GOOGLE_DRIVE_STORAGE',
   staffLeave: 'STAFF_LEAVE',
   gymChat: 'GYM_CHAT',
+  community: 'COMMUNITY',
 } as const;
 
 export function isFeatureEnabled(flags: Readonly<Record<string, boolean>> | undefined, code: string): boolean {

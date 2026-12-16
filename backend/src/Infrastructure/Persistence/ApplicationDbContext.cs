@@ -278,6 +278,20 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<LifeFitAI.Domain.Chat.ChatAttachment> ChatAttachments => Set<LifeFitAI.Domain.Chat.ChatAttachment>();
 
+    public DbSet<LifeFitAI.Domain.Community.CommunityPost> CommunityPosts => Set<LifeFitAI.Domain.Community.CommunityPost>();
+
+    public DbSet<LifeFitAI.Domain.Community.CommunityPostMedia> CommunityPostMedia => Set<LifeFitAI.Domain.Community.CommunityPostMedia>();
+
+    public DbSet<LifeFitAI.Domain.Community.CommunityPostLike> CommunityPostLikes => Set<LifeFitAI.Domain.Community.CommunityPostLike>();
+
+    public DbSet<LifeFitAI.Domain.Community.CommunityPostComment> CommunityPostComments => Set<LifeFitAI.Domain.Community.CommunityPostComment>();
+
+    public DbSet<LifeFitAI.Domain.Community.CommunityFollow> CommunityFollows => Set<LifeFitAI.Domain.Community.CommunityFollow>();
+
+    public DbSet<LifeFitAI.Domain.Community.CommunityReport> CommunityReports => Set<LifeFitAI.Domain.Community.CommunityReport>();
+
+    public DbSet<LifeFitAI.Domain.Community.CommunityBlock> CommunityBlocks => Set<LifeFitAI.Domain.Community.CommunityBlock>();
+
     public DbSet<LlmConnection> LlmConnections => Set<LlmConnection>();
 
     public DbSet<LlmModel> LlmModels => Set<LlmModel>();
@@ -305,5 +319,6 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+        CommunitySql.Configure(modelBuilder);
     }
 }

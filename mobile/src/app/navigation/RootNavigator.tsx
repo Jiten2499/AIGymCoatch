@@ -48,6 +48,13 @@ import { PlanGenerateScreen } from '../../features/plan/screens/PlanGenerateScre
 import { MuscleWorkoutScreen } from '../../features/muscleWorkout/screens/MuscleWorkoutScreen';
 import { FitnessScreen } from '../../features/fitness/screens/FitnessScreen';
 import { ChatListScreen } from '../../features/chat/screens/ChatListScreen';
+import { CommunityComposeScreen } from '../../features/community/screens/CommunityComposeScreen';
+import { CommunityFeedScreen } from '../../features/community/screens/CommunityFeedScreen';
+import { CommunityMembersScreen } from '../../features/community/screens/CommunityMembersScreen';
+import { CommunityModerationScreen } from '../../features/community/screens/CommunityModerationScreen';
+import { CommunityNotificationsScreen } from '../../features/community/screens/CommunityNotificationsScreen';
+import { CommunityPostScreen } from '../../features/community/screens/CommunityPostScreen';
+import { CommunityProfileScreen } from '../../features/community/screens/CommunityProfileScreen';
 import { ChatNewScreen } from '../../features/chat/screens/ChatNewScreen';
 import { ChatThreadScreen } from '../../features/chat/screens/ChatThreadScreen';
 import { CommunicationDetailScreen } from '../../features/communications/screens/CommunicationDetailScreen';
@@ -120,6 +127,7 @@ function MemberTabs() {
   const tenantType = useSessionStore((state) => state.currentTenant?.type);
   const features = useWorkspaceFeatures();
   const chatEnabled = tenantType !== 'Personal' && features.data?.[featureCodes.gymChat] === true;
+  const communityEnabled = features.data?.[featureCodes.community] === true;
   return (
     <Tabs.Navigator
       screenOptions={{
@@ -144,6 +152,16 @@ function MemberTabs() {
         }}
       />
       <Tabs.Screen name="Progress" component={ProgressScreen} options={{ title: t('nav.progress'), tabBarIcon: ({ color, size }) => <TabGlyph color={color} name="progress" size={size} /> }} />
+      <Tabs.Screen
+        name="Community"
+        component={CommunityFeedScreen}
+        options={{
+          headerShown: false,
+          title: t('nav.community'),
+          tabBarIcon: ({ color, size }) => <TabGlyph color={color} name="community" size={size} />,
+          tabBarButton: communityEnabled ? undefined : () => null,
+        }}
+      />
       <Tabs.Screen
         name="Chats"
         component={ChatListScreen}
@@ -194,6 +212,12 @@ function AuthenticatedStack() {
       <AppStack.Screen name="ExerciseDetail" component={ExerciseDetailScreen} options={{ title: t('journey.exerciseDetail') }} />
       <AppStack.Screen name="WorkoutSession" component={WorkoutSessionScreen} options={{ headerRight: () => null, title: t('journey.sessionTitle') }} />
       <AppStack.Screen name="WorkoutSummary" component={WorkoutSummaryScreen} options={{ title: t('journey.summaryTitle') }} />
+      <AppStack.Screen name="CommunityPost" component={CommunityPostScreen} options={{ title: t('community.post') }} />
+      <AppStack.Screen name="CommunityCompose" component={CommunityComposeScreen} options={{ title: t('community.create') }} />
+      <AppStack.Screen name="CommunityProfile" component={CommunityProfileScreen} options={{ title: t('nav.profile') }} />
+      <AppStack.Screen name="CommunityNotifications" component={CommunityNotificationsScreen} options={{ title: t('community.notifications') }} />
+      <AppStack.Screen name="CommunityMembers" component={CommunityMembersScreen} options={{ title: t('community.discover') }} />
+      <AppStack.Screen name="CommunityModeration" component={CommunityModerationScreen} options={{ title: t('community.moderation') }} />
       <AppStack.Screen name="WorkoutHistory" component={WorkoutHistoryScreen} options={{ title: t('journey.historyTitle') }} />
       <AppStack.Screen name="WorkoutReview" component={WorkoutReviewScreen} options={{ title: t('workoutReview.title') }} />
       <AppStack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: t('journey.sessionDetail') }} />

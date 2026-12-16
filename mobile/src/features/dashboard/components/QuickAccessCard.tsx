@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
+import { featureCodes } from '../../../constants/access';
+import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
 
 type QuickAccessItem = {
-  key: 'assessment' | 'progress' | 'nutrition' | 'history';
+  key: 'assessment' | 'progress' | 'nutrition' | 'history' | 'muscle';
   title: string;
   subtitle: string;
   onPress: () => void;
@@ -19,6 +21,7 @@ type QuickAccessCardProps = {
   onProgress: () => void;
   onNutrition: () => void;
   onHistory: () => void;
+  onMuscle: () => void;
 };
 
 function AssessmentIcon({ color }: { color: string }) {
@@ -42,6 +45,14 @@ function NutritionIcon({ color }: { color: string }) {
     <Svg height={22} viewBox="0 0 24 24" width={22}>
       <Path d="M12 21c-4 0-7-3.2-7-7.5C5 8 9 3 12 3s7 5 7 10.5C19 17.8 16 21 12 21z" fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} />
       <Path d="M12 3c1.2 2.4 1.5 4.5 1.5 7" fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} />
+    </Svg>
+  );
+}
+
+function MuscleIcon({ color }: { color: string }) {
+  return (
+    <Svg height={22} viewBox="0 0 24 24" width={22}>
+      <Path d="M12 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4M8 9.5h8l1.5 2.5H18l-1 8h-3l-.5-4h-3L10 20H7l-1-8h.5L8 9.5z" fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} />
     </Svg>
   );
 }
@@ -78,9 +89,10 @@ function Tile({ title, subtitle, onPress, icon }: Omit<QuickAccessItem, 'key'>) 
   );
 }
 
-export function QuickAccessCard({ onAssessment, onProgress, onNutrition, onHistory }: QuickAccessCardProps) {
+export function QuickAccessCard({ onAssessment, onProgress, onNutrition, onHistory, onMuscle }: QuickAccessCardProps) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const features = useWorkspaceFeatures();
 
   const items: QuickAccessItem[] = [
     {
@@ -112,6 +124,15 @@ export function QuickAccessCard({ onAssessment, onProgress, onNutrition, onHisto
       icon: (color) => <HistoryIcon color={color} />,
     },
   ];
+  if (features.data?.[featureCodes.muscleWorkout] === true) {
+    items.push({
+      key: 'muscle',
+      title: t('muscleWorkout.entry'),
+      subtitle: t('journey.quickMuscleHint'),
+      onPress: onMuscle,
+      icon: (color) => <MuscleIcon color={color} />,
+    });
+  }
 
   return (
     <AppCard style={{ backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.accent, gap: theme.spacing.md }}>

@@ -177,6 +177,10 @@ public enum NotificationType
     TrainerAssigned = 9,
     ProgressMilestone = 10,
     CircularPublished = 11,
+    CommunityLike = 12,
+    CommunityComment = 13,
+    CommunityFollow = 14,
+    CommunityModeration = 15,
 }
 
 public enum AiMessageRole

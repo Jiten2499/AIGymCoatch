@@ -36,7 +36,7 @@ export function TrainerIcon({ name, color, size = 22 }: IconProps) {
     <Svg height={size} viewBox="0 0 24 24" width={size}>
       {name === 'home' ? <Path {...common} d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z" /> : null}
       {name === 'users' ? <Path {...common} d="M16 20v-1a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v1M10 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 20v-1a3 3 0 0 0-2.2-2.9M16 4.1a3 3 0 0 1 0 5.8" /> : null}
-      {name === 'bell' ? <Path {...common} d="M6 9a6 6 0 1 1 12 0c0 7 2 7 2 7H4s2 0 2-7M10 19a2 2 0 0 0 4 0" /> : null}
+      {name === 'bell' ? <Path {...common} d="M6.5 16.5h11l-1.1-1.6V11a4.4 4.4 0 0 0-8.8 0v3.9L6.5 16.5Zm3.2 1.4a2.3 2.3 0 0 0 4.6 0" /> : null}
       {name === 'search' ? <Path {...common} d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-3.5-3.5" /> : null}
       {name === 'sliders' ? <Path {...common} d="M4 7h16M4 17h16M8 7v4M16 13v4" /> : null}
       {name === 'dumbbell' ? <Path {...common} d="M6 8v8M18 8v8M4 10v4M20 10v4M6 12h12" /> : null}

@@ -31,11 +31,11 @@ public sealed class ChatPermissionPolicyTests
     }
 
     [Fact]
-    public void Member_CanMessageMember_OnlyWhenEnabled()
+    public void Member_CanMessageMember_ByDefault()
     {
-        ChatPermissionPolicy.Evaluate(ChatPartyRole.Member, ChatPartyRole.Member, false, Rules()).Allowed.Should().BeFalse();
-        var enabled = Rules(new ChatRuleState(ChatRuleCodes.MemberMember, true, ChatRelationshipScope.SameTenant, true, false));
-        ChatPermissionPolicy.Evaluate(ChatPartyRole.Member, ChatPartyRole.Member, false, enabled).Allowed.Should().BeTrue();
+        ChatPermissionPolicy.Evaluate(ChatPartyRole.Member, ChatPartyRole.Member, false, Rules()).Allowed.Should().BeTrue();
+        var disabled = Rules(new ChatRuleState(ChatRuleCodes.MemberMember, false, ChatRelationshipScope.SameTenant, true, false));
+        ChatPermissionPolicy.Evaluate(ChatPartyRole.Member, ChatPartyRole.Member, false, disabled).Allowed.Should().BeFalse();
     }
 
     [Fact]
