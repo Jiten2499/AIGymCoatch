@@ -79,9 +79,14 @@ public sealed class RazorpayCheckoutHandler :
         }
 
         var existing = await _store.SubscriptionForSignupAsync(signup.Value.Id, cancellationToken).ConfigureAwait(false);
-        if (existing is not null)
+        if (existing is not null && existing.MatchesOffer(signup.Value.PriceSnapshot!.Value, signup.Value.CurrencySnapshot!, ready.Value.Mapping.RazorpayPlanId!))
         {
             return Result.Success(Session(ready.Value.Setting, signup.Value, existing.RazorpaySubscriptionId));
+        }
+
+        if (existing is not null && !existing.CanReplace())
+        {
+            return Result.Failure<RazorpayCheckoutSession>(SignupErrors.Conflict);
         }
 
         var cycles = signup.Value.BillingPeriod == SignupBillingPeriod.Yearly ? 5 : 12;
@@ -91,9 +96,16 @@ public sealed class RazorpayCheckoutHandler :
             return Result.Failure<RazorpayCheckoutSession>(created.Error);
         }
 
-        var subscription = SaasSubscription.Open(Guid.NewGuid(), signup.Value.Id, signup.Value.SelectedPlanId, signup.Value.BillingPeriod.ToString(), signup.Value.PriceSnapshot!.Value, signup.Value.CurrencySnapshot!, ready.Value.Setting.Environment, ready.Value.Mapping.RazorpayPlanId!, created.Value.Id, _clock.UtcNow);
+        if (existing is null)
+        {
+            await _store.AddSubscriptionAsync(SaasSubscription.Open(Guid.NewGuid(), signup.Value.Id, signup.Value.SelectedPlanId, signup.Value.BillingPeriod.ToString(), signup.Value.PriceSnapshot!.Value, signup.Value.CurrencySnapshot!, ready.Value.Setting.Environment, ready.Value.Mapping.RazorpayPlanId!, created.Value.Id, _clock.UtcNow), cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            existing.Retarget(signup.Value.SelectedPlanId, signup.Value.BillingPeriod.ToString(), signup.Value.PriceSnapshot!.Value, signup.Value.CurrencySnapshot!, ready.Value.Setting.Environment, ready.Value.Mapping.RazorpayPlanId!, created.Value.Id, _clock.UtcNow);
+        }
+
         signup.Value.RememberRazorpay(ready.Value.Mapping.RazorpayPlanId!, created.Value.Id);
-        await _store.AddSubscriptionAsync(subscription, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(Session(ready.Value.Setting, signup.Value, created.Value.Id));
     }

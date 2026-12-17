@@ -99,11 +99,11 @@ function SignupForm() {
     setPending(true);
     setError(null);
     try {
-      const created = await api<{ reference: string }>("/public/tenant-signups", {
+      const created = await api<{ reference: string; status: string }>("/public/tenant-signups", {
         method: "POST",
         body: JSON.stringify({ ...draft, website: draft.website || null, planId, billingPeriod: period }),
       });
-      router.push(`/verify-email?reference=${created.reference}`);
+      router.push(created.status === "AwaitingPayment" ? `/signup/success?reference=${created.reference}` : `/verify-email?reference=${created.reference}`);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Registration could not be saved.");
     } finally {

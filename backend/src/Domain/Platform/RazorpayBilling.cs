@@ -203,6 +203,24 @@ public sealed class SaasSubscription
             UpdatedAt = utcNow,
         };
 
+    public bool MatchesOffer(decimal price, string currency, string razorpayPlanId) =>
+        TenantId is null && PriceSnapshot == price && Currency == currency && RazorpayPlanId == razorpayPlanId;
+
+    public bool CanReplace() => TenantId is null && Status is "Created" or "PendingAuthorization" or "Failed" or "Cancelled";
+
+    public void Retarget(Guid planId, string period, decimal price, string currency, string environment, string razorpayPlanId, string razorpaySubscriptionId, DateTime utcNow)
+    {
+        PlanId = planId;
+        BillingPeriod = period;
+        PriceSnapshot = price;
+        Currency = currency;
+        Environment = environment;
+        RazorpayPlanId = razorpayPlanId;
+        RazorpaySubscriptionId = razorpaySubscriptionId;
+        Status = "Created";
+        UpdatedAt = utcNow;
+    }
+
     public void Move(string status, DateTime? nextBilling, DateTime? periodStart, DateTime? periodEnd, DateTime utcNow)
     {
         Status = status;

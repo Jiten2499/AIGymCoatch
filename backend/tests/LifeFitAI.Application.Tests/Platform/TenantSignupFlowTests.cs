@@ -92,6 +92,27 @@ public sealed class TenantSignupFlowTests
     }
 
     [Fact]
+    public async Task UnpaidSignup_AcceptsAChangedPriceWithoutAnotherVerification()
+    {
+        await using var world = await World.CreateAsync();
+        await world.Signups.Handle(World.Registration(world.PaidPlanId, "Monthly", "price@gym.test", "Price Gym"), CancellationToken.None);
+        await world.Signups.Handle(new VerifyTenantSignupCommand(world.Mail.Token!), CancellationToken.None);
+        var plan = await world.Db.Plans.SingleAsync(item => item.Id == world.PaidPlanId);
+        plan.ConfigureBusinessOffer(true, 299, 2990, "INR", false);
+        await world.Db.SaveChangesAsync();
+
+        var revised = await world.Signups.Handle(World.Registration(world.PaidPlanId, "Monthly", "price@gym.test", "Price Gym"), CancellationToken.None);
+        var signup = await world.Db.TenantSignups.SingleAsync(item => item.OwnerEmail == "price@gym.test");
+
+        revised.IsSuccess.Should().BeTrue();
+        revised.Value.Status.Should().Be(TenantSignupStatus.AwaitingPayment.ToString());
+        signup.PriceSnapshot.Should().Be(299);
+        signup.Status.Should().Be(TenantSignupStatus.AwaitingPayment);
+        signup.EmailVerifiedAt.Should().NotBeNull();
+        world.Mail.VerificationCount.Should().Be(1);
+    }
+
+    [Fact]
     public async Task TrustedPayment_ProvisionsOnce()
     {
         await using var world = await World.CreateAsync();
@@ -179,10 +200,12 @@ public sealed class TenantSignupFlowTests
     private sealed class CaptureMailer : ISignupMailer
     {
         public string? Token { get; private set; }
+        public int VerificationCount { get; private set; }
         public string ReceivedBody { get; private set; } = "";
         public Task SendVerificationAsync(TenantSignup signup, string token, DateTime expiresAt, CancellationToken cancellationToken)
         {
             Token = token;
+            VerificationCount += 1;
             return Task.CompletedTask;
         }
 

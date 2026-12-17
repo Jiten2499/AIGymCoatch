@@ -275,6 +275,12 @@ public sealed partial class TenantSignupHandler :
             return Result.Failure<TenantSignupCreated>(SignupErrors.BusinessNameUsed);
         }
 
+        if (signup.Status == TenantSignupStatus.AwaitingPayment)
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return Result.Success(new TenantSignupCreated(signup.SignupReference, signup.Status.ToString(), SignupDisplay.MaskEmail(signup.OwnerEmail), signup.ExpiresAt));
+        }
+
         var now = _clock.UtcNow;
         if (signup.LastVerificationSentAt is DateTime sent && now - sent < TimeSpan.FromMinutes(1))
         {

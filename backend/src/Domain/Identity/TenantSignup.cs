@@ -175,7 +175,10 @@ public sealed class TenantSignup : SharedKernel.Primitives.BaseEntity
 
     public bool RevisePending(string businessName, string businessType, string businessEmail, string businessPhone, string country, string state, string city, string address, string postalCode, string? website, string ownerName, string ownerPhone, string designation, Guid planId, string planName, SignupBillingPeriod period, decimal? price, string? currency, bool free)
     {
-        if (Status != TenantSignupStatus.EmailVerificationPending)
+        var unpaidCheckout = Status == TenantSignupStatus.AwaitingPayment
+            && CreatedTenantId is null
+            && PaymentStatus is SignupPaymentStatus.NotStarted or SignupPaymentStatus.Pending;
+        if (Status != TenantSignupStatus.EmailVerificationPending && !unpaidCheckout)
         {
             return false;
         }
@@ -199,6 +202,13 @@ public sealed class TenantSignup : SharedKernel.Primitives.BaseEntity
         PriceSnapshot = price;
         CurrencySnapshot = currency;
         PaymentStatus = free ? SignupPaymentStatus.NotRequired : SignupPaymentStatus.NotStarted;
+        if (unpaidCheckout)
+        {
+            Status = TenantSignupStatus.AwaitingPayment;
+            RazorpayPlanId = null;
+            RazorpaySubscriptionId = null;
+        }
+
         return true;
     }
 
