@@ -1,7 +1,6 @@
+import { apiRoot } from "../lib/api";
 import { PricingBoard } from "./PricingBoard";
 import type { PublicPlan } from "../lib/publicPlans";
-
-const apiRoot = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8080/api/v1";
 
 export async function SubscriptionPlans({ variant = "section" }: { variant?: "section" | "page" }) {
   return <PricingBoard plans={await loadPlans()} variant={variant} />;

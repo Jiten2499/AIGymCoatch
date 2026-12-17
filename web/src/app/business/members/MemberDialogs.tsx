@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormDialog } from "../../../components/FormDialog";
-import { api, ApiError } from "../../../lib/api";
+import { api, apiRoot, ApiError } from "../../../lib/api";
 import { getSession } from "../../../lib/session";
 import { emptyToNull, type BranchOption, type GymMemberDetails, type MembershipPackage } from "../../../lib/gym";
 import type { Page } from "../../../lib/types";
@@ -76,7 +76,7 @@ export function AddMemberDialog({ onCancel, onCreated }: { onCancel: () => void;
         const body = new FormData();
         body.append("file", photo);
         const session = getSession();
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8080/api/v1"}/members/${member.id}/profile-photo`, {
+        const response = await fetch(`${apiRoot()}/members/${member.id}/profile-photo`, {
           method: "POST",
           headers: session ? { Authorization: `Bearer ${session.accessToken}`, Accept: "application/json" } : { Accept: "application/json" },
           body,

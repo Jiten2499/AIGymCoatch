@@ -8,13 +8,16 @@ export class ApiError extends Error {
     super(message);
   }
 }
-
-const root = process.env.NEXT_PUBLIC_API_URL ?? "https://api.growventur.com/api/v1";
 const renewLeadMs = 2 * 60 * 1000;
 let pendingRefresh: Promise<boolean> | null = null;
 
 export function apiRoot(): string {
-  return root;
+  const configured = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+  if (configured) {
+    return configured;
+  }
+
+  return process.env.NODE_ENV === "production" ? "https://api.growventur.com/api/v1" : "http://127.0.0.1:8080/api/v1";
 }
 
 export function refreshSession(): Promise<boolean> {
@@ -55,7 +58,7 @@ export async function api<T>(path: string, init: RequestInit = {}, allowRefresh 
     headers.set("Authorization", `Bearer ${session.accessToken}`);
   }
 
-  const response = await fetch(`${root}${path}`, { ...init, headers });
+  const response = await fetch(`${apiRoot()}${path}`, { ...init, headers });
   if (response.status === 401 && allowRefresh && session) {
     const refreshed = await refreshSession();
     if (refreshed) {
@@ -84,7 +87,7 @@ export async function api<T>(path: string, init: RequestInit = {}, allowRefresh 
 }
 
 export async function login(email: string, password: string): Promise<AdminSession> {
-  const response = await fetch(`${root}/auth/login`, {
+  const response = await fetch(`${apiRoot()}/auth/login`, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
@@ -99,7 +102,7 @@ export async function login(email: string, password: string): Promise<AdminSessi
 
 async function refresh(refreshToken: string): Promise<boolean> {
   try {
-    const response = await fetch(`${root}/auth/refresh`, {
+    const response = await fetch(`${apiRoot()}/auth/refresh`, {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({ refreshToken }),
@@ -141,7 +144,7 @@ export async function apiBlob(path: string, accept = "image/jpeg, image/png, ima
     headers.set("Authorization", `Bearer ${session.accessToken}`);
   }
 
-  const response = await fetch(`${root}${path}`, { headers });
+  const response = await fetch(`${apiRoot()}${path}`, { headers });
   if (response.status === 404) {
     return null;
   }
@@ -162,7 +165,7 @@ export function removeProfilePhoto(): Promise<AdminUser> {
 function sendProfilePhoto(method: "POST" | "DELETE", file?: File, onProgress?: (ratio: number) => void): Promise<AdminUser> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open(method, `${root}/users/me/photo`);
+    xhr.open(method, `${apiRoot()}/users/me/photo`);
     const session = getSession();
     if (session) {
       xhr.setRequestHeader("Authorization", `Bearer ${session.accessToken}`);
