@@ -12,7 +12,7 @@ using MediatR;
 
 namespace LifeFitAI.Application.Platform;
 
-public sealed record BusinessTenantCreated(Guid Id, string Name, string TenantType, string Status, string OwnerEmail, string? TemporaryPassword);
+public sealed record BusinessTenantCreated(Guid Id, string Name, string TenantType, string Status, string OwnerEmail, string? TemporaryPassword, bool ExistingAccount);
 
 public sealed record CreateBusinessTenantCommand(string Name, TenantType TenantType, string OwnerEmail, string OwnerFirstName, string OwnerLastName, bool SendActivationLink = false) : IRequest<Result<BusinessTenantCreated>>;
 
@@ -56,50 +56,44 @@ public sealed class TenantDirectoryHandler :
     private readonly ICurrentActor _actor;
     private readonly IRoleRepository _roles;
     private readonly IPermissionService _permissions;
-    private readonly IUserAccountRepository _users;
-    private readonly IAccountLinker _accounts;
     private readonly ITenantRepository _tenants;
+    private readonly IUserAccountRepository _users;
     private readonly ITenantMembershipRepository _members;
-    private readonly ISubscriptionRepository _subscriptions;
     private readonly IPlanDefinitionRepository _plans;
-    private readonly IBusinessProfileRepository _profiles;
     private readonly IAuditLogRepository _audit;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _clock;
     private readonly IClientContext _client;
+    private readonly ITenantProvisioningService _provisioning;
     private readonly IAccountActivationMailer? _activation;
 
     public TenantDirectoryHandler(
         ICurrentActor actor,
         IRoleRepository roles,
         IPermissionService permissions,
-        IUserAccountRepository users,
-        IAccountLinker accounts,
         ITenantRepository tenants,
+        IUserAccountRepository users,
         ITenantMembershipRepository members,
-        ISubscriptionRepository subscriptions,
         IPlanDefinitionRepository plans,
-        IBusinessProfileRepository profiles,
         IAuditLogRepository audit,
         IUnitOfWork unitOfWork,
         IDateTimeProvider clock,
         IClientContext client,
+        ITenantProvisioningService provisioning,
         IAccountActivationMailer? activation = null)
     {
         _actor = actor;
         _roles = roles;
         _permissions = permissions;
-        _users = users;
-        _accounts = accounts;
         _tenants = tenants;
+        _users = users;
         _members = members;
-        _subscriptions = subscriptions;
         _plans = plans;
-        _profiles = profiles;
         _audit = audit;
         _unitOfWork = unitOfWork;
         _clock = clock;
         _client = client;
+        _provisioning = provisioning;
         _activation = activation;
     }
 
@@ -115,12 +109,6 @@ public sealed class TenantDirectoryHandler :
             return Result.Failure<BusinessTenantCreated>(IdentityErrors.PersonalTypeRejected);
         }
 
-        var role = await _roles.GetByNameAsync(RoleNames.OwnerRoleFor(request.TenantType), cancellationToken).ConfigureAwait(false);
-        if (role is null)
-        {
-            return Result.Failure<BusinessTenantCreated>(IdentityErrors.RoleNotFound);
-        }
-
         var plan = await _plans.GetByCodeAsync(SubscriptionIssuance.BusinessFree, cancellationToken).ConfigureAwait(false);
         if (plan is null || plan.Status != PlanStatus.Active)
         {
@@ -128,55 +116,23 @@ public sealed class TenantDirectoryHandler :
         }
 
         var email = request.OwnerEmail.Trim().ToLowerInvariant();
-        var existing = await _users.GetByEmailAsync(email, cancellationToken).ConfigureAwait(false);
-        var password = existing is null ? TemporaryPassword.Create() : null;
-        BusinessTenantCreated? created = null;
-        Guid? ownerId = null;
-        Result<UserAccount>? ownerFailure = null;
-        try
+        var provisioned = await _provisioning.ProvisionAsync(
+            new TenantProvisioningRequest(request.Name, request.TenantType, email, request.OwnerFirstName, request.OwnerLastName, null, plan, false, "CreateBusinessTenant", email, null, null, null, null, null, null, "USD", plan.ValidityDays),
+            cancellationToken).ConfigureAwait(false);
+        if (provisioned.IsFailure)
         {
-            await _unitOfWork.ExecuteInTransactionAsync(async ct =>
-            {
-                var owner = await _accounts.ResolveAsync(email, password, request.OwnerFirstName, request.OwnerLastName, null, ct).ConfigureAwait(false);
-                if (owner.IsFailure)
-                {
-                    ownerFailure = owner;
-                    throw new OwnerAccountException();
-                }
-
-                var now = _clock.UtcNow;
-                var tenant = Tenant.Create(Guid.NewGuid(), request.Name.Trim(), request.TenantType);
-                tenant.AssignOwner(owner.Value.Id);
-                await _tenants.AddAsync(tenant, ct).ConfigureAwait(false);
-                await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-                await _members.AddAsync(TenantMember.Create(Guid.NewGuid(), tenant.Id, owner.Value.Id, now), ct).ConfigureAwait(false);
-                await _roles.AddAsync(UserRole.Create(Guid.NewGuid(), owner.Value.Id, role.Id, tenant.Id), ct).ConfigureAwait(false);
-                await _subscriptions.AddAsync(Subscription.ForTenant(Guid.NewGuid(), tenant.Id, plan.Id, now, plan.BaseCapacity), ct).ConfigureAwait(false);
-                await _profiles.AddAsync(BusinessProfile.Create(Guid.NewGuid(), tenant.Id, "UTC", "USD"), ct).ConfigureAwait(false);
-                await _audit.AddAsync(AuditLog.Create(Guid.NewGuid(), tenant.Id, _actor.UserId, "CreateBusinessTenant", "Tenant", tenant.Id, null, tenant.Name, _client.IpAddress, _client.UserAgent, now), ct).ConfigureAwait(false);
-                await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-                ownerId = owner.Value.Id;
-                created = new BusinessTenantCreated(tenant.Id, tenant.Name, tenant.TenantType.ToString(), tenant.Status.ToString(), email, password);
-            }, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OwnerAccountException)
-        {
-            return Result.Failure<BusinessTenantCreated>(ownerFailure?.Error ?? new Error("tenant.owner_invalid", "The owner account could not be created."));
+            return Result.Failure<BusinessTenantCreated>(provisioned.Error);
         }
 
-        if (created is null || ownerId is not Guid createdOwnerId)
-        {
-            return Result.Failure<BusinessTenantCreated>(new Error("tenant.owner_invalid", "The owner account could not be created."));
-        }
-
-        if (request.SendActivationLink && _activation is not null)
+        if (_activation is not null)
         {
             await _activation.SendAsync(
-                new AccountActivationNotice(createdOwnerId, email, request.OwnerFirstName.Trim(), request.OwnerLastName.Trim(), role.Name, created.Id, created.Name, existing is not null),
+                new AccountActivationNotice(provisioned.Value.AdministratorId, email, request.OwnerFirstName.Trim(), request.OwnerLastName.Trim(), RoleNames.GymOwner, provisioned.Value.TenantId, provisioned.Value.TenantName, provisioned.Value.ExistingAccount, plan.Name),
                 cancellationToken).ConfigureAwait(false);
         }
 
-        return Result.Success(created);
+        var created = provisioned.Value;
+        return Result.Success(new BusinessTenantCreated(created.TenantId, created.TenantName, request.TenantType.ToString(), TenantStatus.Active.ToString(), email, null, created.ExistingAccount));
     }
 
     public async Task<Result> Handle(UpdateBusinessTenantCommand request, CancellationToken cancellationToken)
@@ -230,14 +186,50 @@ public sealed class TenantDirectoryHandler :
         }
 
         var now = _clock.UtcNow;
+        var deleting = tenants.Select(tenant => tenant.Id).ToHashSet();
+        var release = new List<Guid>();
         foreach (var tenant in tenants)
         {
+            if (await OwnerCanBeReleasedAsync(tenant, deleting, cancellationToken).ConfigureAwait(false) && tenant.OwnerUserId is Guid ownerId)
+            {
+                release.Add(ownerId);
+            }
+
             tenant.SoftDelete(now);
             await _audit.AddAsync(AuditLog.Create(Guid.NewGuid(), tenant.Id, _actor.UserId, "DeleteBusinessTenant", "Tenant", tenant.Id, null, tenant.Name, _client.IpAddress, _client.UserAgent, now), cancellationToken).ConfigureAwait(false);
         }
 
+        foreach (var ownerId in release.Distinct())
+        {
+            var owner = await _users.GetByIdAsync(ownerId, cancellationToken).ConfigureAwait(false);
+            owner?.SoftDelete(now);
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
+    }
+
+    private async Task<bool> OwnerCanBeReleasedAsync(Tenant tenant, IReadOnlySet<Guid> deleting, CancellationToken cancellationToken)
+    {
+        if (tenant.OwnerUserId is not Guid ownerId)
+        {
+            return false;
+        }
+
+        var owner = await _users.GetByIdAsync(ownerId, cancellationToken).ConfigureAwait(false);
+        if (owner is null || owner.GrowFitRegistered)
+        {
+            return false;
+        }
+
+        var platformRoles = await _roles.GetRoleNamesAsync(ownerId, PlatformConstants.PlatformTenantId, cancellationToken).ConfigureAwait(false);
+        if (platformRoles.Contains(RoleNames.SuperAdmin, StringComparer.Ordinal))
+        {
+            return false;
+        }
+
+        var workspaces = await _members.ListForUserAsync(ownerId, cancellationToken).ConfigureAwait(false);
+        return !workspaces.Any(workspace => workspace.Id != PlatformConstants.PlatformTenantId && !deleting.Contains(workspace.Id));
     }
 
     private async Task<Result> GateAsync(CancellationToken cancellationToken)
@@ -256,8 +248,4 @@ public sealed class TenantDirectoryHandler :
 
         return Result.Success();
     }
-}
-
-sealed class OwnerAccountException : Exception
-{
 }

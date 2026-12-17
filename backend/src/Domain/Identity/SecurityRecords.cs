@@ -26,6 +26,8 @@ public sealed class RefreshToken
 
     public string? UserAgent { get; private set; }
 
+    public Guid? TenantId { get; private set; }
+
     public bool IsActive(DateTime utcNow) => RevokedAt is null && ExpiresAt > utcNow;
 
     public static RefreshToken Create(
@@ -35,7 +37,8 @@ public sealed class RefreshToken
         DateTime createdAt,
         DateTime expiresAt,
         string? ipAddress,
-        string? userAgent)
+        string? userAgent,
+        Guid? tenantId = null)
     {
         return new RefreshToken
         {
@@ -46,6 +49,7 @@ public sealed class RefreshToken
             ExpiresAt = expiresAt,
             CreatedByIp = ipAddress,
             UserAgent = userAgent,
+            TenantId = tenantId,
         };
     }
 

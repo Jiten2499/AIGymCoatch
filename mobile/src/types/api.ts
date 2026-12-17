@@ -15,6 +15,7 @@ export type TenantSummary = {
 
 export type WorkspaceSummary = TenantSummary & {
   roles: string[];
+  membershipId?: string;
 };
 
 export type AuthResponse = {

@@ -408,6 +408,11 @@ public sealed class EmailTemplateRenderer : IEmailTemplateRenderer
         var provider = values.GetValueOrDefault("provider") ?? "GrowFit AI";
         var sender = values.GetValueOrDefault("sender") ?? "GrowFit AI";
 
+        if (templateKey is EmailTemplateKeys.AccountSetup or EmailTemplateKeys.SignupVerification or EmailTemplateKeys.SignupReceived or EmailTemplateKeys.AccountReady)
+        {
+            return SignupEmailLayout.Render(templateKey, values);
+        }
+
         if (templateKey is EmailTemplateKeys.WelcomeStaff or EmailTemplateKeys.WelcomeTrainer or EmailTemplateKeys.WelcomeMember or EmailTemplateKeys.WelcomeOwner
             or EmailTemplateKeys.InvitationStaff or EmailTemplateKeys.InvitationTrainer or EmailTemplateKeys.InvitationMember)
         {

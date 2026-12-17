@@ -24,11 +24,19 @@ const schema = z.object({
   validityDays: z.number().int().positive().nullable(),
   price: z.number().min(0).nullable(),
   currency: z.string().max(3),
+  showOnWebsite: z.boolean(),
+  freeSelfService: z.boolean(),
+  monthlyPrice: z.number().min(0).nullable(),
+  yearlyPrice: z.number().min(0).nullable(),
+  publicCurrency: z.string().max(3),
   activateNow: z.boolean(),
   features: z.array(z.string()),
 }).superRefine((values, context) => {
   if (values.appliesTo === "Personal" && values.purchaseType !== "Free" && values.price != null && values.currency.trim().length !== 3) {
     context.addIssue({ code: "custom", message: "Use a 3-letter currency code", path: ["currency"] });
+  }
+  if (values.appliesTo !== "Personal" && ((values.monthlyPrice ?? 0) > 0 || (values.yearlyPrice ?? 0) > 0) && values.publicCurrency.trim().length !== 3) {
+    context.addIssue({ code: "custom", message: "Use a 3-letter currency code", path: ["publicCurrency"] });
   }
 });
 
@@ -93,7 +101,39 @@ export function PlanForm({
           <h3 className="font-semibold">Plan configuration</h3>
           <label className="grid gap-1">Display order<input aria-label="Display order" className="field" type="number" {...form.register("sortOrder", { valueAsNumber: true })} /><span className="text-muted">Lower numbers appear first in admin and GrowFit.</span></label>
           {personal ? null : (
-            <label className="grid gap-1">Base seats<input aria-label="Base seats" className="field" type="number" {...form.register("baseCapacity", { valueAsNumber: true })} /><span className="text-muted">Seats included when this plan is assigned to a business workspace.</span></label>
+            <>
+              <label className="grid gap-1">Base seats<input aria-label="Base seats" className="field" type="number" {...form.register("baseCapacity", { valueAsNumber: true })} /><span className="text-muted">Seats included when this plan is assigned to a business workspace.</span></label>
+              <label className="grid gap-1">Duration
+                <select aria-label="Duration" className="field" onChange={(event) => form.setValue("validityDays", event.target.value === "" ? null : Number(event.target.value), { shouldDirty: true, shouldValidate: true })} value={form.watch("validityDays") ?? ""}>
+                  <option value="">No fixed duration</option>
+                  {durationChoices(form.watch("validityDays")).map((choice) => <option key={choice.days} value={choice.days}>{choice.label}</option>)}
+                </select>
+              </label>
+              <label className="flex min-h-11 items-center gap-3">
+                <input
+                  aria-label="Most recommended"
+                  checked={form.watch("highlightRecommended")}
+                  onChange={(event) => form.setValue("highlightRecommended", event.target.checked, { shouldDirty: true, shouldValidate: true })}
+                  type="checkbox"
+                />
+                Most recommended
+              </label>
+              <p className="text-muted">Shows a Most recommended badge on the public business plan card.</p>
+              <label className="flex min-h-11 items-center gap-3">
+                <input aria-label="Show on public website" checked={form.watch("showOnWebsite")} onChange={(event) => form.setValue("showOnWebsite", event.target.checked, { shouldDirty: true })} type="checkbox" />
+                Show on the public pricing page
+              </label>
+              <label className="flex min-h-11 items-center gap-3">
+                <input aria-label="Free self-service" checked={form.watch("freeSelfService")} onChange={(event) => form.setValue("freeSelfService", event.target.checked, { shouldDirty: true })} type="checkbox" />
+                Activate free signups without payment
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="grid gap-1">Monthly price<input aria-label="Monthly price" className="field" inputMode="decimal" step="0.01" type="number" {...form.register("monthlyPrice", { setValueAs: (value) => value === "" || Number.isNaN(Number(value)) ? null : Number(value) })} /></label>
+                <label className="grid gap-1">Yearly price<input aria-label="Yearly price" className="field" inputMode="decimal" step="0.01" type="number" {...form.register("yearlyPrice", { setValueAs: (value) => value === "" || Number.isNaN(Number(value)) ? null : Number(value) })} /></label>
+              </div>
+              <label className="grid gap-1">Public currency<input aria-label="Public currency" className="field" maxLength={3} {...form.register("publicCurrency")} /></label>
+              {form.formState.errors.publicCurrency ? <p role="alert">{form.formState.errors.publicCurrency.message}</p> : null}
+            </>
           )}
         </section>
         <section className="grid gap-3">
@@ -179,6 +219,20 @@ export function PlanForm({
   );
 }
 
+const presetDurations = [
+  { days: 30, label: "1 month" },
+  { days: 90, label: "3 months" },
+  { days: 180, label: "6 months" },
+  { days: 365, label: "1 year" },
+];
+
+function durationChoices(days: number | null) {
+  if (days != null && days > 0 && !presetDurations.some((choice) => choice.days === days)) {
+    return [...presetDurations, { days, label: `${days} days` }];
+  }
+  return presetDurations;
+}
+
 function valuesFrom(plan: Plan | null): PlanFormValues {
   return {
     code: plan?.code ?? "",
@@ -198,6 +252,11 @@ function valuesFrom(plan: Plan | null): PlanFormValues {
     validityDays: plan?.validityDays ?? null,
     price: plan?.price ?? null,
     currency: plan?.currency ?? "INR",
+    showOnWebsite: plan?.showOnWebsite ?? false,
+    freeSelfService: plan?.freeSelfService ?? false,
+    monthlyPrice: plan?.monthlyPrice ?? null,
+    yearlyPrice: plan?.yearlyPrice ?? null,
+    publicCurrency: plan?.publicCurrency ?? "INR",
     activateNow: true,
     features: plan?.featureCodes ?? [],
   };

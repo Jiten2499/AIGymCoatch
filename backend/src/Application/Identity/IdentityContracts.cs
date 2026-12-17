@@ -17,7 +17,8 @@ public sealed record WorkspaceSummary(
     string Name,
     TenantType Type,
     TenantStatus Status,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    Guid? MembershipId = null);
 
 public sealed record AuthResponse(
     string AccessToken,

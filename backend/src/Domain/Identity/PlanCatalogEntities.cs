@@ -46,6 +46,16 @@ public sealed class PlanDefinition : BaseEntity
 
     public bool IsConsumable { get; private set; }
 
+    public bool ShowOnWebsite { get; private set; }
+
+    public decimal? MonthlyPrice { get; private set; }
+
+    public decimal? YearlyPrice { get; private set; }
+
+    public string? PublicCurrency { get; private set; }
+
+    public bool FreeSelfService { get; private set; }
+
     public static PlanDefinition Create(Guid id, string code, string name, string? description, string appliesTo, int sortOrder, int baseCapacity)
     {
         return new PlanDefinition
@@ -76,12 +86,12 @@ public sealed class PlanDefinition : BaseEntity
         ShowInGrowFit = personal && showInGrowFit;
         DisplayName = personal && !string.IsNullOrWhiteSpace(displayName) ? displayName.Trim() : null;
         ShortDescription = personal && !string.IsNullOrWhiteSpace(shortDescription) ? shortDescription.Trim() : null;
-        BadgeText = personal && !string.IsNullOrWhiteSpace(badgeText) ? badgeText.Trim() : null;
-        HighlightRecommended = personal && highlightRecommended;
+        BadgeText = !string.IsNullOrWhiteSpace(badgeText) ? badgeText.Trim() : null;
+        HighlightRecommended = highlightRecommended;
         PurchaseType = personal && purchaseType is "OneTime" or "Subscription" ? purchaseType : "Free";
         GooglePlayProductId = PurchaseType == "Free" || string.IsNullOrWhiteSpace(googlePlayProductId) ? null : googlePlayProductId.Trim();
         GooglePlayBasePlanId = PurchaseType == "Subscription" && !string.IsNullOrWhiteSpace(googlePlayBasePlanId) ? googlePlayBasePlanId.Trim() : null;
-        ValidityDays = personal && validityDays is > 0 ? validityDays : null;
+        ValidityDays = validityDays is > 0 ? validityDays : null;
         IsConsumable = personal && PurchaseType == "OneTime" && isConsumable;
         if (personal && PurchaseType != "Free" && price is >= 0 && !string.IsNullOrWhiteSpace(currency) && currency.Trim().Length == 3)
         {
@@ -93,6 +103,28 @@ public sealed class PlanDefinition : BaseEntity
             Price = null;
             Currency = null;
         }
+    }
+
+    public void ConfigureBusinessOffer(bool showOnWebsite, decimal? monthlyPrice, decimal? yearlyPrice, string? currency, bool freeSelfService)
+    {
+        if (string.Equals(AppliesTo, "Personal", StringComparison.Ordinal))
+        {
+            ShowOnWebsite = false;
+            MonthlyPrice = null;
+            YearlyPrice = null;
+            PublicCurrency = null;
+            FreeSelfService = false;
+            return;
+        }
+
+        MonthlyPrice = monthlyPrice is >= 0 ? monthlyPrice : null;
+        YearlyPrice = yearlyPrice is >= 0 ? yearlyPrice : null;
+        var priced = MonthlyPrice is > 0 || YearlyPrice is > 0;
+        PublicCurrency = priced && !string.IsNullOrWhiteSpace(currency) && currency.Trim().Length == 3
+            ? currency.Trim().ToUpperInvariant()
+            : null;
+        FreeSelfService = freeSelfService && !priced;
+        ShowOnWebsite = showOnWebsite;
     }
 
     public bool Activate()

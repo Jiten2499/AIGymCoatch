@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0125" author="lifefit-architecture">
+        <comment>Ticket: LF-0125. Store the gym context on a refresh token so a later refresh stays in that gym and cannot revive a membership that was removed. Index review: no new index. The token is loaded by UX_RefreshTokens_TokenHash, then TenantId is read from that one row. Performance note: a nullable column on an existing table; existing tokens remain valid and fall back to the account's home workspace.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF COL_LENGTH(N'app.RefreshTokens', N'TenantId') IS NULL
+                ALTER TABLE app.RefreshTokens ADD TenantId UNIQUEIDENTIFIER NULL;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                IF COL_LENGTH(N'app.RefreshTokens', N'TenantId') IS NOT NULL
+                    ALTER TABLE app.RefreshTokens DROP COLUMN TenantId;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="LF-0126" author="lifefit-architecture">
+        <comment>Ticket: LF-0126. Keep a refresh token's gym context pointing at a real tenant. Index review: the foreign key uses the existing Tenants primary key; no extra index because tokens are not listed by tenant. Performance note: the check runs when a token row is written, not on the hash lookup.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_RefreshTokens_Tenants')
+                ALTER TABLE app.RefreshTokens ADD CONSTRAINT FK_RefreshTokens_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id);
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_RefreshTokens_Tenants')
+                    ALTER TABLE app.RefreshTokens DROP CONSTRAINT FK_RefreshTokens_Tenants;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

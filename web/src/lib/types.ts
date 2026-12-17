@@ -237,6 +237,11 @@ export type Plan = {
   price?: number | null;
   currency?: string | null;
   featureCodes?: string[];
+  showOnWebsite?: boolean;
+  monthlyPrice?: number | null;
+  yearlyPrice?: number | null;
+  publicCurrency?: string | null;
+  freeSelfService?: boolean;
 };
 
 export type PlanDetail = Plan & {
@@ -246,6 +251,28 @@ export type PlanDetail = Plan & {
 };
 
 export type FeatureRow = { code: string; name: string; description?: string | null; category: string; scope: string; isActive: boolean };
+
+export type PersonalSubscription = {
+  subscriptionId: string;
+  userId: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  planCode: string;
+  planName: string;
+  purchaseType: string;
+  status: string;
+  startsAt: string;
+  expiresAt: string | null;
+  usable: boolean;
+  paidAmount: number | null;
+  currency: string | null;
+  purchasedAt: string | null;
+  orderId: string | null;
+  paymentState: string | null;
+  autoRenewEnabled: boolean | null;
+  isTestPurchase: boolean | null;
+};
 
 export type TenantLicense = {
   licenseId: string;

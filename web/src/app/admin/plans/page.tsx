@@ -202,6 +202,11 @@ async function savePlan(current: Plan | null, values: PlanFormValues) {
     validityDays: values.validityDays,
     price: values.appliesTo === "Personal" && values.purchaseType !== "Free" ? values.price : null,
     currency: values.appliesTo === "Personal" && values.purchaseType !== "Free" && values.price != null ? values.currency.trim().toUpperCase() || null : null,
+    showOnWebsite: values.appliesTo !== "Personal" && values.showOnWebsite === true,
+    monthlyPrice: values.appliesTo === "Personal" ? null : values.monthlyPrice,
+    yearlyPrice: values.appliesTo === "Personal" ? null : values.yearlyPrice,
+    publicCurrency: values.appliesTo !== "Personal" && (values.monthlyPrice != null || values.yearlyPrice != null) ? values.publicCurrency.trim().toUpperCase() || null : null,
+    freeSelfService: values.appliesTo !== "Personal" && values.freeSelfService === true,
   };
   const saved = current
     ? await api<Plan>(`/platform/plans/${current.id}`, { method: "PUT", body: JSON.stringify(body) }).then(() => current)

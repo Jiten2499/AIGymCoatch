@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0127" author="lifefit-architecture">
+        <comment>Ticket: LF-0127. Growventur SaaS Razorpay settings, plan mappings, subscriptions, payments, and webhook inbox. This is separate from gym member payments. Index review: PK on each natural or surrogate key; UX_RazorpayPlanMappings_SyncKey reconciles a timed-out plan create; filtered UX_RazorpayPlanMappings_Active allows one current mapping per plan, period, and environment; UX_SaasSubscriptions_Remote and UX_SaasPayments_Remote stop duplicate provider rows; UX_RazorpayWebhookEvents_Event deduplicates deliveries. IX_SaasSubscriptions_SignupId and IX_SaasSubscriptions_TenantId serve signup checkout and tenant billing. Performance note: webhook lookup is the unique event key; subscription lists lead with tenant or signup.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF COL_LENGTH(N'app.TenantSignups', N'RazorpayPlanId') IS NULL
+                ALTER TABLE app.TenantSignups ADD RazorpayPlanId NVARCHAR(64) NULL, RazorpaySubscriptionId NVARCHAR(64) NULL;
+
+            IF OBJECT_ID(N'app.RazorpayEnvironmentSettings', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.RazorpayEnvironmentSettings
+                (
+                    Environment NVARCHAR(8) NOT NULL,
+                    Enabled BIT NOT NULL,
+                    IsCheckoutEnvironment BIT NOT NULL,
+                    KeyId NVARCHAR(64) NULL,
+                    ProtectedKeySecret NVARCHAR(MAX) NULL,
+                    ProtectedWebhookSecret NVARCHAR(MAX) NULL,
+                    Currency NVARCHAR(3) NOT NULL,
+                    LastConnectionSucceeded BIT NULL,
+                    LastConnectionAt DATETIME2 NULL,
+                    LastConnectionMessage NVARCHAR(300) NULL,
+                    LastWebhookAt DATETIME2 NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    CONSTRAINT PK_RazorpayEnvironmentSettings PRIMARY KEY CLUSTERED (Environment),
+                    CONSTRAINT CK_RazorpayEnvironmentSettings_Environment CHECK (Environment IN (N'Test', N'Live'))
+                );
+            END;
+
+            IF OBJECT_ID(N'app.RazorpayPlanMappings', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.RazorpayPlanMappings
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    PlanId UNIQUEIDENTIFIER NOT NULL,
+                    BillingPeriod NVARCHAR(16) NOT NULL,
+                    Environment NVARCHAR(8) NOT NULL,
+                    RazorpayPlanId NVARCHAR(64) NULL,
+                    AmountMinorUnits INT NOT NULL,
+                    Currency NVARCHAR(3) NOT NULL,
+                    MappingVersion INT NOT NULL,
+                    Status NVARCHAR(16) NOT NULL,
+                    SyncKey NVARCHAR(80) NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    LastSyncedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    CONSTRAINT PK_RazorpayPlanMappings PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_RazorpayPlanMappings_Plans FOREIGN KEY (PlanId) REFERENCES app.Plans (Id)
+                );
+                CREATE UNIQUE INDEX UX_RazorpayPlanMappings_SyncKey ON app.RazorpayPlanMappings (SyncKey);
+                CREATE UNIQUE INDEX UX_RazorpayPlanMappings_Active ON app.RazorpayPlanMappings (PlanId, BillingPeriod, Environment) WHERE Status = N'Active';
+            END;
+
+            IF OBJECT_ID(N'app.SaasSubscriptions', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.SaasSubscriptions
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    SignupId UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NULL,
+                    PlanId UNIQUEIDENTIFIER NOT NULL,
+                    BillingPeriod NVARCHAR(16) NOT NULL,
+                    PriceSnapshot DECIMAL(18,2) NOT NULL,
+                    Currency NVARCHAR(3) NOT NULL,
+                    Environment NVARCHAR(8) NOT NULL,
+                    RazorpayPlanId NVARCHAR(64) NOT NULL,
+                    RazorpaySubscriptionId NVARCHAR(64) NOT NULL,
+                    Status NVARCHAR(32) NOT NULL,
+                    NextBillingAt DATETIME2 NULL,
+                    CurrentPeriodStart DATETIME2 NULL,
+                    CurrentPeriodEnd DATETIME2 NULL,
+                    CancelledAt DATETIME2 NULL,
+                    LastPaymentId NVARCHAR(64) NULL,
+                    LastPaymentStatus NVARCHAR(32) NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    CONSTRAINT PK_SaasSubscriptions PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_SaasSubscriptions_TenantSignups FOREIGN KEY (SignupId) REFERENCES app.TenantSignups (Id),
+                    CONSTRAINT FK_SaasSubscriptions_Tenants FOREIGN KEY (TenantId) REFERENCES app.Tenants (Id)
+                );
+                CREATE UNIQUE INDEX UX_SaasSubscriptions_Remote ON app.SaasSubscriptions (Environment, RazorpaySubscriptionId);
+                CREATE UNIQUE INDEX UX_SaasSubscriptions_SignupId ON app.SaasSubscriptions (SignupId);
+                CREATE INDEX IX_SaasSubscriptions_TenantId ON app.SaasSubscriptions (TenantId) WHERE TenantId IS NOT NULL;
+            END;
+
+            IF OBJECT_ID(N'app.SaasPayments', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.SaasPayments
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    SubscriptionId UNIQUEIDENTIFIER NOT NULL,
+                    TenantId UNIQUEIDENTIFIER NULL,
+                    RazorpayPaymentId NVARCHAR(64) NOT NULL,
+                    Amount DECIMAL(18,2) NOT NULL,
+                    Currency NVARCHAR(3) NOT NULL,
+                    Status NVARCHAR(32) NOT NULL,
+                    PaidAt DATETIME2 NULL,
+                    InvoiceId NVARCHAR(64) NULL,
+                    FailureCode NVARCHAR(64) NULL,
+                    FailureDescription NVARCHAR(300) NULL,
+                    Environment NVARCHAR(8) NOT NULL,
+                    CONSTRAINT PK_SaasPayments PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_SaasPayments_SaasSubscriptions FOREIGN KEY (SubscriptionId) REFERENCES app.SaasSubscriptions (Id)
+                );
+                CREATE UNIQUE INDEX UX_SaasPayments_Remote ON app.SaasPayments (Environment, RazorpayPaymentId);
+            END;
+
+            IF OBJECT_ID(N'app.RazorpayWebhookEvents', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.RazorpayWebhookEvents
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    EventId NVARCHAR(80) NOT NULL,
+                    Environment NVARCHAR(8) NOT NULL,
+                    EventType NVARCHAR(64) NOT NULL,
+                    Payload NVARCHAR(MAX) NOT NULL,
+                    ProcessingState NVARCHAR(16) NOT NULL,
+                    Attempts INT NOT NULL,
+                    LastError NVARCHAR(300) NULL,
+                    ReceivedAt DATETIME2 NOT NULL,
+                    ProcessedAt DATETIME2 NULL,
+                    CONSTRAINT PK_RazorpayWebhookEvents PRIMARY KEY CLUSTERED (Id)
+                );
+                CREATE UNIQUE INDEX UX_RazorpayWebhookEvents_Event ON app.RazorpayWebhookEvents (Environment, EventId);
+            END;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DROP TABLE IF EXISTS app.SaasPayments;
+                DROP TABLE IF EXISTS app.RazorpayWebhookEvents;
+                DROP TABLE IF EXISTS app.SaasSubscriptions;
+                DROP TABLE IF EXISTS app.RazorpayPlanMappings;
+                DROP TABLE IF EXISTS app.RazorpayEnvironmentSettings;
+                IF COL_LENGTH(N'app.TenantSignups', N'RazorpayPlanId') IS NOT NULL
+                    ALTER TABLE app.TenantSignups DROP COLUMN RazorpayPlanId, RazorpaySubscriptionId;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

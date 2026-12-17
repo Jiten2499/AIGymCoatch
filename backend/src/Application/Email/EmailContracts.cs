@@ -42,6 +42,14 @@ public static class EmailTemplateKeys
 
     public const string WelcomeOwner = "Account.Welcome.Owner";
 
+    public const string AccountSetup = "Account.Setup";
+
+    public const string SignupVerification = "Signup.Verification";
+
+    public const string SignupReceived = "Signup.Received";
+
+    public const string AccountReady = "Account.Ready";
+
     public const string TestEmail = "System.TestEmail";
 }
 

@@ -1,18 +1,40 @@
-import { trainerWorkspaceToOpen } from './trainerWorkspace';
+import { resolveGymEntry } from './trainerWorkspace';
 
 const personal = { id: 'personal', name: 'Personal', type: 'Platform', status: 'Active', roles: ['PersonalMember'] };
-const gym = { id: 'gym', name: 'North Gym', type: 'Gym', status: 'Active', roles: ['Trainer'] };
+const memberGym = { id: 'gym-a', name: 'Gym A', type: 'Gym', status: 'Active', roles: ['Member'] };
+const trainerGym = { id: 'gym-b', name: 'Gym B', type: 'Gym', status: 'Active', roles: ['Trainer'] };
+const both = { id: 'gym-c', name: 'Gym C', type: 'Gym', status: 'Active', roles: ['Member', 'Trainer'] };
 
-describe('trainerWorkspaceToOpen', () => {
-  it('opens the gym when login landed on a personal workspace', () => {
-    expect(trainerWorkspaceToOpen(personal.id, [personal, gym])?.id).toBe('gym');
+describe('resolveGymEntry', () => {
+  it('opens the only gym from a personal login', () => {
+    expect(resolveGymEntry({ chooseOnLogin: true, currentTenantId: personal.id, workspaces: [personal, memberGym] })).toEqual({
+      action: 'switch',
+      tenantId: memberGym.id,
+      gate: 'ready',
+    });
   });
 
-  it('stays put when the current workspace is already the trainer gym', () => {
-    expect(trainerWorkspaceToOpen(gym.id, [personal, gym])).toBeNull();
+  it('asks for a gym when login has more than one', () => {
+    expect(resolveGymEntry({ chooseOnLogin: true, currentTenantId: personal.id, workspaces: [personal, memberGym, trainerGym] }).gate).toBe('select-gym');
   });
 
-  it('does not switch a member who has no trainer workspace', () => {
-    expect(trainerWorkspaceToOpen(personal.id, [personal])).toBeNull();
+  it('stays in the current gym when the session is refreshed', () => {
+    expect(resolveGymEntry({ chooseOnLogin: false, currentTenantId: trainerGym.id, workspaces: [personal, memberGym, trainerGym] })).toEqual({
+      action: 'stay',
+      gate: 'ready',
+    });
+  });
+
+  it('asks again when the refreshed session is no longer in a gym', () => {
+    expect(resolveGymEntry({ chooseOnLogin: false, currentTenantId: personal.id, workspaces: [personal, memberGym, trainerGym] }).gate).toBe('select-gym');
+  });
+
+  it('asks which experience to open when the gym has member and trainer roles', () => {
+    expect(resolveGymEntry({ chooseOnLogin: false, currentTenantId: both.id, workspaces: [personal, both] }).gate).toBe('select-role');
+    expect(resolveGymEntry({ chooseOnLogin: false, currentTenantId: both.id, workspaces: [personal, both], experiences: { [both.id]: 'member' } }).gate).toBe('ready');
+  });
+
+  it('leaves a personal account on the personal workspace', () => {
+    expect(resolveGymEntry({ chooseOnLogin: true, currentTenantId: personal.id, workspaces: [personal] })).toEqual({ action: 'stay', gate: 'ready' });
   });
 });

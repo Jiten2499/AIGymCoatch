@@ -39,7 +39,7 @@ public sealed class GetActivationPreviewQueryHandler : IRequestHandler<GetActiva
         }
 
         var user = await _users.GetByIdAsync(reset.UserId, cancellationToken).ConfigureAwait(false);
-        if (user is null || user.Status != UserStatus.Active)
+        if (user is null || user.Status is not (UserStatus.Active or UserStatus.PendingSetup))
         {
             return Result.Failure<ActivationPreviewResponse>(IdentityErrors.ResetInvalid);
         }

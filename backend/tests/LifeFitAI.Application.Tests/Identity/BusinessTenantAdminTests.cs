@@ -24,11 +24,12 @@ public sealed class BusinessTenantAdminTests
             CancellationToken.None);
 
         created.IsSuccess.Should().BeTrue();
-        created.Value.TemporaryPassword.Should().NotBeNullOrWhiteSpace();
+        created.Value.TemporaryPassword.Should().BeNull();
+        created.Value.ExistingAccount.Should().BeFalse();
         created.Value.OwnerEmail.Should().Be("owner@northgym.test");
         var owner = await harness.Users.GetByEmailAsync("owner@northgym.test", CancellationToken.None);
         owner.Should().NotBeNull();
-        harness.Passwords.Verify(created.Value.TemporaryPassword!, owner!.PasswordHash, owner.PasswordSalt).Should().BeTrue();
+        owner!.Status.Should().Be(UserStatus.PendingSetup);
         var roles = await harness.Roles.GetRoleNamesAsync(owner.Id, created.Value.Id, CancellationToken.None);
         roles.Should().Contain(RoleNames.GymOwner);
         admin.Id.Should().NotBe(owner.Id);
@@ -81,26 +82,12 @@ public sealed class BusinessTenantAdminTests
         updated.Status.Should().Be(TenantStatus.Suspended);
         deleted.IsSuccess.Should().BeTrue();
         (await harness.Tenants.GetAsync(created.Value.Id, CancellationToken.None)).Should().BeNull();
+        (await harness.Users.GetByEmailAsync("owner@northgym.test", CancellationToken.None)).Should().BeNull();
         platform.IsFailure.Should().BeTrue();
         platform.Error.Code.Should().Be("tenant.platform_protected");
     }
 
-    private static TenantDirectoryHandler Handler(IdentityHarness harness) =>
-        new(
-            harness.Store.Actor,
-            harness.Roles,
-            harness.Permissions,
-            harness.Users,
-            new AccountLinker(harness.Users, harness.Members, harness.Roles, harness.Passwords, harness.Policy, harness.UnitOfWork, harness.Store.Clock),
-            harness.Tenants,
-            harness.Members,
-            harness.Subscriptions,
-            harness.Plans,
-            new DiscardProfiles(),
-            harness.Audit,
-            harness.UnitOfWork,
-            harness.Store.Clock,
-            harness.Store.Client);
+    private static TenantDirectoryHandler Handler(IdentityHarness harness) => harness.BusinessTenants();
 
     private static async Task<UserAccount> SignInSuperAdmin(IdentityHarness harness)
     {

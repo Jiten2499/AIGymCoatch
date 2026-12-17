@@ -35,7 +35,12 @@ public sealed record PlanResponse(
     int? ValidityDays = null,
     decimal? Price = null,
     string? Currency = null,
-    bool IsConsumable = false);
+    bool IsConsumable = false,
+    bool ShowOnWebsite = false,
+    decimal? MonthlyPrice = null,
+    decimal? YearlyPrice = null,
+    string? PublicCurrency = null,
+    bool FreeSelfService = false);
 
 public sealed record ExpiringLicenseResponse(Guid LicenseId, Guid TenantId, string PlanCode, DateTime? ExpiresAt);
 
@@ -52,6 +57,8 @@ public interface ILicenseAdminStore
     Task<IReadOnlyList<Guid>> TenantsForPlanAsync(Guid planId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<PlanResponse>> ListPlansAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<PublicBusinessPlan>> ListPublicBusinessPlansAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<GrowFitPlanSource>> ListGrowFitSourcesAsync(CancellationToken cancellationToken);
 
@@ -85,6 +92,8 @@ public interface ILicenseAdminStore
     Task<PlanDetailResponse?> GetPlanDetailAsync(Guid id, CancellationToken cancellationToken);
 
     Task<PageResult<TenantLicenseAdminResponse>> ListLicensesAsync(PageQuery page, DateTime utcNow, CancellationToken cancellationToken);
+
+    Task<PageResult<PersonalSubscriptionAdminResponse>> ListPersonalSubscriptionsAsync(PageQuery page, DateTime utcNow, CancellationToken cancellationToken);
 
     Task<TenantLicenseAdminResponse?> GetLicenseAdminAsync(Guid id, DateTime utcNow, CancellationToken cancellationToken);
 
@@ -126,7 +135,12 @@ public sealed record CreatePlanCommand(
     bool ActivateNow = true,
     decimal? Price = null,
     string? Currency = null,
-    bool IsConsumable = false) : IRequest<Result<PlanResponse>>;
+    bool IsConsumable = false,
+    bool ShowOnWebsite = false,
+    decimal? MonthlyPrice = null,
+    decimal? YearlyPrice = null,
+    string? PublicCurrency = null,
+    bool FreeSelfService = false) : IRequest<Result<PlanResponse>>;
 
 public sealed class CreatePlanCommandValidator : AbstractValidator<CreatePlanCommand>
 {
@@ -217,6 +231,12 @@ public sealed class LicenseAdminHandler :
 
         var plan = PlanDefinition.Create(Guid.NewGuid(), request.Code, request.Name, request.Description, request.AppliesTo, request.SortOrder, request.BaseCapacity);
         plan.ConfigureCatalogue(request.ShowInGrowFit, request.DisplayName, request.ShortDescription, request.BadgeText, request.HighlightRecommended, request.PurchaseType, request.GooglePlayProductId, request.GooglePlayBasePlanId, request.ValidityDays, request.Price, request.Currency, request.IsConsumable);
+        if (BusinessPlanLabels.OfferError(request.AppliesTo, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency) is Error offerError)
+        {
+            return Result.Failure<PlanResponse>(offerError);
+        }
+
+        plan.ConfigureBusinessOffer(request.ShowOnWebsite, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency, request.FreeSelfService);
         if (request.ActivateNow)
         {
             plan.Activate();
@@ -224,7 +244,7 @@ public sealed class LicenseAdminHandler :
         await _store.AddPlanAsync(plan, cancellationToken).ConfigureAwait(false);
         await AuditAsync(null, "PlanCreated", "Plan", plan.Id, plan.Code, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Result.Success(new PlanResponse(plan.Id, plan.Code, plan.Name, plan.Status.ToString(), plan.AppliesTo, plan.BaseCapacity, plan.Description, plan.SortOrder, plan.ShowInGrowFit, 0, plan.PurchaseType, plan.HighlightRecommended, plan.BadgeText, plan.DisplayName, plan.ShortDescription, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays, plan.Price, plan.Currency, plan.IsConsumable));
+        return Result.Success(new PlanResponse(plan.Id, plan.Code, plan.Name, plan.Status.ToString(), plan.AppliesTo, plan.BaseCapacity, plan.Description, plan.SortOrder, plan.ShowInGrowFit, 0, plan.PurchaseType, plan.HighlightRecommended, plan.BadgeText, plan.DisplayName, plan.ShortDescription, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays, plan.Price, plan.Currency, plan.IsConsumable, plan.ShowOnWebsite, plan.MonthlyPrice, plan.YearlyPrice, plan.PublicCurrency, plan.FreeSelfService));
     }
 
     public async Task<Result> Handle(SetPlanFeatureCommand request, CancellationToken cancellationToken)

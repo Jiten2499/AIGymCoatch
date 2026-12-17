@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent } from '@testing-library/react-native';
-import { endSession } from '../../../services/auth/session';
 import { useSessionStore } from '../../../store/sessionStore';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
 import { renderWithProviders } from '../../../test/render';
@@ -16,13 +14,17 @@ jest.mock('../photo', () => ({
 
 describe('ProfileScreen', () => {
   beforeEach(() => {
-    jest.mocked(endSession).mockClear();
     useSessionStore.setState({
       status: 'authenticated', accessToken: 'token', refreshToken: 'refresh', expiresAt: '2099-01-01T00:00:00Z',
       user: { id: 'user-1', email: 'ada@example.com', firstName: 'Ada', lastName: 'Lovelace' },
       currentTenant: { id: 'tenant-a', name: 'Ada Personal', type: 'Personal', status: 'Active' },
     });
-    useWorkspaceStore.setState({ workspaces: [{ id: 'tenant-a', name: 'Ada Personal', type: 'Personal', status: 'Active', roles: ['PersonalOwner'] }] });
+    useWorkspaceStore.setState({
+      workspaces: [
+        { id: 'tenant-a', name: 'Ada Personal', type: 'Personal', status: 'Active', roles: ['PersonalOwner'] },
+        { id: 'gym-b', name: 'North Gym', type: 'Gym', status: 'Active', roles: ['Trainer'] },
+      ],
+    });
   });
 
   it('shows the signed-in person and current workspace', async () => {
@@ -33,10 +35,10 @@ describe('ProfileScreen', () => {
     expect(view.getByText('Ada Personal')).toBeTruthy();
   });
 
-  it('logs out without exposing the session token', async () => {
+  it('keeps the session token off the profile and leaves sign-out on More', async () => {
     const view = await renderWithProviders(<ProfileScreen />);
     expect(view.queryByText('token')).toBeNull();
-    fireEvent.press(view.getByRole('button', { name: 'Log out' }));
-    expect(endSession).toHaveBeenCalledTimes(1);
+    expect(view.queryByRole('button', { name: 'Log out' })).toBeNull();
+    expect(view.queryByRole('button', { name: 'Switch workspace' })).toBeNull();
   });
 });

@@ -55,11 +55,11 @@ public sealed class LicenseAdminController : ApiControllerBase
 
     [HttpPost("platform/plans")]
     public async Task<IActionResult> CreatePlan([FromBody] CreatePlanBody body, CancellationToken cancellationToken) =>
-        (await Sender.Send(new CreatePlanCommand(body.Code, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.ActivateNow, body.Price, body.Currency, body.IsConsumable), cancellationToken)).ToActionResult();
+        (await Sender.Send(new CreatePlanCommand(body.Code, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.ActivateNow, body.Price, body.Currency, body.IsConsumable, body.ShowOnWebsite, body.MonthlyPrice, body.YearlyPrice, body.PublicCurrency, body.FreeSelfService), cancellationToken)).ToActionResult();
 
     [HttpPut("platform/plans/{id:guid}")]
     public async Task<IActionResult> UpdatePlan(Guid id, [FromBody] UpdatePlanBody body, CancellationToken cancellationToken) =>
-        (await Sender.Send(new UpdatePlanCommand(id, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.Price, body.Currency, body.IsConsumable), cancellationToken)).ToActionResult();
+        (await Sender.Send(new UpdatePlanCommand(id, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.Price, body.Currency, body.IsConsumable, body.ShowOnWebsite, body.MonthlyPrice, body.YearlyPrice, body.PublicCurrency, body.FreeSelfService), cancellationToken)).ToActionResult();
 
     [HttpPost("platform/plans/{id:guid}/activate")]
     public async Task<IActionResult> ActivatePlan(Guid id, CancellationToken cancellationToken) =>
@@ -100,6 +100,10 @@ public sealed class LicenseAdminController : ApiControllerBase
     [HttpGet("platform/licenses")]
     public async Task<IActionResult> Licenses(int? page, int? pageSize, CancellationToken cancellationToken) =>
         (await Sender.Send(new ListTenantLicensesQuery(page ?? 1, pageSize ?? 20), cancellationToken)).ToActionResult();
+
+    [HttpGet("platform/licenses/personal")]
+    public async Task<IActionResult> PersonalSubscriptions(int? page, int? pageSize, CancellationToken cancellationToken) =>
+        (await Sender.Send(new ListPersonalSubscriptionsQuery(page ?? 1, pageSize ?? 20), cancellationToken)).ToActionResult();
 
     [HttpGet("platform/licenses/{id:guid}")]
     public async Task<IActionResult> License(Guid id, CancellationToken cancellationToken) =>
@@ -163,6 +167,11 @@ public sealed class CreatePlanBody
     public decimal? Price { get; set; }
     public string? Currency { get; set; }
     public bool IsConsumable { get; set; }
+    public bool ShowOnWebsite { get; set; }
+    public decimal? MonthlyPrice { get; set; }
+    public decimal? YearlyPrice { get; set; }
+    public string? PublicCurrency { get; set; }
+    public bool FreeSelfService { get; set; }
 }
 
 public sealed class UpdatePlanBody
@@ -184,6 +193,11 @@ public sealed class UpdatePlanBody
     public decimal? Price { get; set; }
     public string? Currency { get; set; }
     public bool IsConsumable { get; set; }
+    public bool ShowOnWebsite { get; set; }
+    public decimal? MonthlyPrice { get; set; }
+    public decimal? YearlyPrice { get; set; }
+    public string? PublicCurrency { get; set; }
+    public bool FreeSelfService { get; set; }
 }
 
 public sealed record PlanFeatureBody(string FeatureCode, bool Enabled);

@@ -44,6 +44,7 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
         builder.Property(entity => entity.CreatedByIp).HasMaxLength(64);
         builder.Property(entity => entity.RevokedByIp).HasMaxLength(64);
         builder.Property(entity => entity.UserAgent).HasMaxLength(512);
+        builder.Property(entity => entity.TenantId);
     }
 }
 

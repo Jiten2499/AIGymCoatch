@@ -1,5 +1,6 @@
 import { listWorkspaces, login as loginRequest, logout as logoutRequest, refreshSession, register as registerRequest, switchWorkspace, type LoginBody, type RegisterBody } from '../../features/auth/api/auth.api';
-import { trainerWorkspaceToOpen } from './trainerWorkspace';
+import { resolveGymEntry } from './trainerWorkspace';
+import { clearLastGym, readLastGym, saveLastGym } from './tokenStorage';
 import { queryClient } from '../../app/providers/queryClient';
 import { useSessionStore } from '../../store/sessionStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -20,11 +21,11 @@ export function registerSessionBridge(): void {
 }
 
 export async function signIn(body: LoginBody, signal?: AbortSignal): Promise<void> {
-  await applyAuth(await loginRequest(body, signal), true);
+  await applyAuth(await loginRequest(body, signal), { chooseOnLogin: true });
 }
 
 export async function signUp(body: RegisterBody, signal?: AbortSignal): Promise<void> {
-  await applyAuth(await registerRequest(body, signal), true);
+  await applyAuth(await registerRequest(body, signal), { chooseOnLogin: true });
 }
 
 export async function restoreSession(): Promise<void> {
@@ -56,6 +57,7 @@ export async function endSession(): Promise<void> {
     // Local sign-out still proceeds when the network or token is already gone.
   }
   await clearSession();
+  await clearLastGym();
   useSessionStore.getState().clearSession();
   useWorkspaceStore.getState().reset();
   queryClient.clear();
@@ -75,7 +77,7 @@ async function refreshOnce(): Promise<string | null> {
   }
   try {
     const response = await refreshSession(refreshToken);
-    await applyAuth(response, true);
+    await applyAuth(response);
     return response.accessToken;
   } catch (error) {
     if (typeof __DEV__ !== 'undefined' && __DEV__ && process.env.NODE_ENV !== 'test') {
@@ -88,7 +90,7 @@ async function refreshOnce(): Promise<string | null> {
   }
 }
 
-export async function applyAuth(response: AuthResponse, followTrainer = false): Promise<void> {
+export async function applyAuth(response: AuthResponse, options?: { chooseOnLogin?: boolean }): Promise<void> {
   const previousTenant = useSessionStore.getState().currentTenant?.id;
   await saveSession({
     accessToken: response.accessToken,
@@ -97,7 +99,7 @@ export async function applyAuth(response: AuthResponse, followTrainer = false): 
   });
   if (previousTenant && previousTenant !== response.currentTenant.id) {
     useWorkspaceStore.getState().reset();
-    queryClient.removeQueries({ queryKey: ['tenant', previousTenant] });
+    queryClient.clear();
   }
   useSessionStore.getState().setSession({
     accessToken: response.accessToken,
@@ -106,23 +108,40 @@ export async function applyAuth(response: AuthResponse, followTrainer = false): 
     user: response.user,
     currentTenant: response.currentTenant,
   });
-  await openTrainerWorkspace(followTrainer);
+  await settleContexts(options?.chooseOnLogin === true);
   const { syncPushRegistration } = await import('../push/pushBridge');
   await syncPushRegistration();
 }
 
-async function openTrainerWorkspace(followTrainer: boolean): Promise<void> {
+async function settleContexts(chooseOnLogin: boolean): Promise<void> {
   try {
     const workspaces = await listWorkspaces();
     useWorkspaceStore.getState().setWorkspaces(workspaces);
-    if (!followTrainer) {
+    const currentId = useSessionStore.getState().currentTenant?.id;
+    const decision = resolveGymEntry({
+      chooseOnLogin,
+      currentTenantId: currentId,
+      workspaces,
+      experiences: useWorkspaceStore.getState().experiences,
+    });
+    if (decision.action === 'switch') {
+      const membershipId = workspaces.find((workspace) => workspace.id === decision.tenantId)?.membershipId;
+      await applyAuth(await switchWorkspace(decision.tenantId, membershipId));
+      await saveLastGym(decision.tenantId);
+      if (decision.gate !== 'ready') {
+        useWorkspaceStore.getState().setGate(decision.gate);
+      }
       return;
     }
-    const next = trainerWorkspaceToOpen(useSessionStore.getState().currentTenant?.id, workspaces);
-    if (next) {
-      await applyAuth(await switchWorkspace(next.id));
+    useWorkspaceStore.getState().setGate(decision.gate);
+    if (decision.gate === 'ready' && currentId && workspaces.some((workspace) => workspace.id === currentId && workspace.type !== 'Platform' && workspace.type !== 'Personal')) {
+      await saveLastGym(currentId);
     }
   } catch {
-    useWorkspaceStore.setState({ ready: true });
+    useWorkspaceStore.setState({ ready: true, gate: 'ready' });
   }
+}
+
+export async function rememberedGym(): Promise<string | null> {
+  return readLastGym();
 }

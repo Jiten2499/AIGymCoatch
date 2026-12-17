@@ -58,6 +58,10 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
+    public DbSet<TenantSignup> TenantSignups => Set<TenantSignup>();
+
+    public DbSet<SignupVerificationToken> SignupVerificationTokens => Set<SignupVerificationToken>();
+
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();

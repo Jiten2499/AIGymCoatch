@@ -42,7 +42,7 @@ export async function listWorkspaces(signal?: AbortSignal): Promise<WorkspaceSum
   return response.data;
 }
 
-export async function switchWorkspace(tenantId: string, signal?: AbortSignal): Promise<AuthResponse> {
-  const response = await apiClient.post<AuthResponse>('/tenants/switch', { tenantId }, { signal });
+export async function switchWorkspace(tenantId: string, membershipId?: string, signal?: AbortSignal): Promise<AuthResponse> {
+  const response = await apiClient.post<AuthResponse>('/tenants/switch', { tenantId, membershipId }, { signal });
   return response.data;
 }

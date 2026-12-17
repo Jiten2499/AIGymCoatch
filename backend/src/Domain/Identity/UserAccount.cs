@@ -70,6 +70,8 @@ public sealed class UserAccount : BaseEntity
 
     public void Activate() => Status = UserStatus.Active;
 
+    public void HoldForSetup() => Status = UserStatus.PendingSetup;
+
     public void ChangePassword(string passwordHash, string passwordSalt)
     {
         PasswordHash = passwordHash;

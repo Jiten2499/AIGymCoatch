@@ -58,7 +58,10 @@ export function WorkspaceSwitcher({ onSelect }: { onSelect: (workspace: Workspac
         }}
       >
         <TenantLogo decorative name={currentBrand.organizationName} uri={currentBrand.logoUrl} />
-        <AppText style={{ flex: 1 }}>{currentBrand.organizationName}</AppText>
+        <View style={{ flex: 1 }}>
+          <AppText>{currentBrand.organizationName}</AppText>
+          <AppText tone="muted">{currentWorkspace.roles.join(', ')}</AppText>
+        </View>
         <AppText tone="muted">{open ? '▴' : '▾'}</AppText>
       </Pressable>
       {open ? (
@@ -105,7 +108,10 @@ export function WorkspaceSwitcher({ onSelect }: { onSelect: (workspace: Workspac
                 }}
               >
                 <TenantLogo decorative name={brand.organizationName} uri={brand.logoUrl} />
-                <AppText style={{ flex: 1 }}>{brand.organizationName}</AppText>
+                <View style={{ flex: 1 }}>
+                  <AppText>{brand.organizationName}</AppText>
+                  <AppText tone="muted">{workspace.roles.join(', ')}</AppText>
+                </View>
               </Pressable>
             );
           })}

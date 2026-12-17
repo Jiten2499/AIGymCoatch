@@ -1,5 +1,6 @@
 using LifeFitAI.Application.Gym;
 using LifeFitAI.Application.Licensing;
+using LifeFitAI.Domain.Billing;
 using LifeFitAI.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,12 +23,16 @@ public sealed partial class LicenseAdminStore
 
         var features = await _db.PlanFeatures.Where(feature => feature.PlanId == id).OrderBy(feature => feature.FeatureCode)
             .Select(feature => new PlanFeatureState(feature.FeatureCode, feature.Enabled)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return new PlanDetailResponse(plan.Id, plan.Code, plan.Name, plan.Description, plan.Status.ToString(), plan.AppliesTo, plan.SortOrder, plan.BaseCapacity, features, plan.ShowInGrowFit, plan.DisplayName, plan.ShortDescription, plan.BadgeText, plan.HighlightRecommended, plan.PurchaseType, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays, plan.Price, plan.Currency, plan.IsConsumable);
+        return new PlanDetailResponse(plan.Id, plan.Code, plan.Name, plan.Description, plan.Status.ToString(), plan.AppliesTo, plan.SortOrder, plan.BaseCapacity, features, plan.ShowInGrowFit, plan.DisplayName, plan.ShortDescription, plan.BadgeText, plan.HighlightRecommended, plan.PurchaseType, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays, plan.Price, plan.Currency, plan.IsConsumable, plan.ShowOnWebsite, plan.MonthlyPrice, plan.YearlyPrice, plan.PublicCurrency, plan.FreeSelfService);
     }
 
     public async Task<PageResult<TenantLicenseAdminResponse>> ListLicensesAsync(PageQuery page, DateTime utcNow, CancellationToken cancellationToken)
     {
-        var query = _db.Subscriptions.Where(subscription => subscription.SubscriberType == SubscriberType.Tenant).OrderBy(subscription => subscription.ExpiresAt);
+        var query = from subscription in _db.Subscriptions
+                    join plan in _db.Plans on subscription.PlanId equals plan.Id
+                    where subscription.SubscriberType == SubscriberType.Tenant && plan.AppliesTo != "Personal"
+                    orderby subscription.ExpiresAt
+                    select subscription;
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
         var subscriptions = await query.Skip(page.Skip).Take(page.NormalizedSize).ToListAsync(cancellationToken).ConfigureAwait(false);
         var ids = subscriptions.Select(subscription => subscription.Id).ToArray();
@@ -46,6 +51,84 @@ public sealed partial class LicenseAdminStore
 
         return new PageResult<TenantLicenseAdminResponse>(items, page.NormalizedPage, page.NormalizedSize, total);
     }
+
+    public async Task<PageResult<PersonalSubscriptionAdminResponse>> ListPersonalSubscriptionsAsync(PageQuery page, DateTime utcNow, CancellationToken cancellationToken)
+    {
+        var query = _db.Subscriptions
+            .Where(subscription => subscription.SubscriberType == SubscriberType.User && subscription.UserId != null)
+            .OrderByDescending(subscription => subscription.StartsAt);
+        var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
+        var subscriptions = await query.Skip(page.Skip).Take(page.NormalizedSize).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var userIds = subscriptions.Select(subscription => subscription.UserId!.Value).Distinct().ToArray();
+        var planIds = subscriptions.Select(subscription => subscription.PlanId).Distinct().ToArray();
+        var subscriptionIds = subscriptions.Select(subscription => subscription.Id).ToArray();
+        var users = await _db.Users.Where(user => userIds.Contains(user.Id)).ToDictionaryAsync(user => user.Id, cancellationToken).ConfigureAwait(false);
+        var plans = await _db.Plans.Where(plan => planIds.Contains(plan.Id)).ToDictionaryAsync(plan => plan.Id, cancellationToken).ConfigureAwait(false);
+        var purchases = await _db.GooglePlayPurchases
+            .Where(purchase => purchase.SubscriptionId != null && subscriptionIds.Contains(purchase.SubscriptionId.Value))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var purchaseIds = purchases.Select(purchase => purchase.Id).ToArray();
+        var transactions = purchaseIds.Length == 0
+            ? []
+            : await _db.GooglePlayTransactions.Where(transaction => purchaseIds.Contains(transaction.PurchaseId)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var items = subscriptions.Select(subscription =>
+        {
+            users.TryGetValue(subscription.UserId!.Value, out var user);
+            plans.TryGetValue(subscription.PlanId, out var plan);
+            var purchase = purchases
+                .Where(item => item.SubscriptionId == subscription.Id)
+                .OrderByDescending(CountsAsPaid)
+                .ThenByDescending(item => item.PurchasedAt ?? item.VerifiedAt ?? DateTime.MinValue)
+                .FirstOrDefault();
+            var (amount, currency) = ResolvePaidAmount(plan, purchase, transactions);
+            return new PersonalSubscriptionAdminResponse(
+                subscription.Id,
+                subscription.UserId!.Value,
+                user?.Email ?? string.Empty,
+                user?.FirstName ?? string.Empty,
+                user?.LastName ?? string.Empty,
+                plan?.Code ?? string.Empty,
+                plan?.Name ?? string.Empty,
+                plan?.PurchaseType ?? "Free",
+                subscription.Status.ToString(),
+                subscription.StartsAt,
+                subscription.ExpiresAt,
+                subscription.IsUsable(utcNow),
+                amount,
+                currency,
+                purchase?.PurchasedAt,
+                purchase?.GoogleOrderId,
+                purchase?.VerificationState.ToString(),
+                purchase?.AutoRenewEnabled,
+                purchase is null ? null : purchase.IsTestPurchase);
+        }).ToArray();
+        return new PageResult<PersonalSubscriptionAdminResponse>(items, page.NormalizedPage, page.NormalizedSize, total);
+    }
+
+    private static (decimal? Amount, string? Currency) ResolvePaidAmount(PlanDefinition? plan, GooglePlayPurchase? purchase, IReadOnlyList<GooglePlayTransaction> transactions)
+    {
+        var recorded = purchase is null
+            ? null
+            : transactions.Where(item => item.PurchaseId == purchase.Id && item.Amount is not null).OrderByDescending(item => item.TransactionDate).FirstOrDefault();
+        if (recorded?.Amount is decimal amount)
+        {
+            return (amount, recorded.Currency ?? plan?.Currency);
+        }
+
+        if (purchase is not null && CountsAsPaid(purchase) && plan?.Price is decimal price)
+        {
+            return (price, plan.Currency);
+        }
+
+        return (null, null);
+    }
+
+    private static bool CountsAsPaid(GooglePlayPurchase purchase) =>
+        purchase.VerificationState is GooglePlayVerificationState.Verified
+            or GooglePlayVerificationState.AcknowledgementPending
+            or GooglePlayVerificationState.Acknowledged
+            or GooglePlayVerificationState.Consumed;
 
     public async Task<PageResult<AuditEntryResponse>> ListAuditAsync(PageQuery page, CancellationToken cancellationToken)
     {
@@ -135,6 +218,39 @@ public sealed partial class LicenseAdminStore
                join subscription in _db.Subscriptions on seat.SubscriptionId equals subscription.Id
                where subscription.TenantId == tenantId && seat.UserId == userId && seat.Status == SeatStatus.Active
                select seat).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<PublicBusinessPlan>> ListPublicBusinessPlansAsync(CancellationToken cancellationToken)
+    {
+        var plans = await _db.Plans
+            .Where(plan => plan.Status == PlanStatus.Active && plan.ShowOnWebsite && (plan.AppliesTo == "Business" || plan.AppliesTo == "Any"))
+            .OrderBy(plan => plan.SortOrder)
+            .ThenBy(plan => plan.Name)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var ids = plans.Select(plan => plan.Id).ToArray();
+        var links = await _db.PlanFeatures.Where(feature => ids.Contains(feature.PlanId) && feature.Enabled).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var codes = links.Select(link => link.FeatureCode).Distinct().ToArray();
+        var names = await _db.FeatureDefinitions.Where(feature => codes.Contains(feature.Code)).ToDictionaryAsync(feature => feature.Code, feature => feature.Name, cancellationToken).ConfigureAwait(false);
+        return plans.Select(plan => new PublicBusinessPlan(
+            plan.Id,
+            plan.Name,
+            plan.Description,
+            plan.BaseCapacity,
+            plan.ValidityDays,
+            BusinessPlanLabels.Duration(plan.ValidityDays),
+            plan.HighlightRecommended,
+            plan.BadgeText,
+            links.Where(link => link.PlanId == plan.Id)
+                .Select(link => BusinessPlanLabels.Feature(link.FeatureCode, names.GetValueOrDefault(link.FeatureCode)))
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(label => label, StringComparer.Ordinal)
+                .ToArray(),
+            BusinessPlanLabels.Availability(plan),
+            plan.PublicCurrency,
+            plan.MonthlyPrice,
+            plan.YearlyPrice,
+            BusinessPlanLabels.Periods(plan))).ToArray();
+    }
 
     public async Task<IReadOnlyList<TenantMemberOption>> ListMembersAsync(Guid tenantId, CancellationToken cancellationToken) =>
         await (from member in _db.TenantMembers

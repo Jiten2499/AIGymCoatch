@@ -21,7 +21,7 @@ public sealed class TenantsController : ApiControllerBase
 
     [HttpPost("tenants/switch")]
     public async Task<IActionResult> Switch(SwitchTenantRequest request, CancellationToken cancellationToken) =>
-        (await Sender.Send(new SwitchTenantCommand(request.TenantId), cancellationToken)).ToActionResult();
+        (await Sender.Send(new SwitchTenantCommand(request.TenantId, request.MembershipId), cancellationToken)).ToActionResult();
 
     [HttpPost("tenants")]
     [RequiresPermission(PermissionCodes.TenantCreate)]

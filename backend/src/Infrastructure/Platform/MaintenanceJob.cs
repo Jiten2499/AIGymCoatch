@@ -39,13 +39,15 @@ public sealed class TokenCleanupJob : BackgroundService, IBackgroundJob
             var clock = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
             var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
             var removed = await tokens.PurgeExpiredAsync(clock.UtcNow, cancellationToken).ConfigureAwait(false);
-            if (removed > 0)
+            var signups = scope.ServiceProvider.GetRequiredService<ITenantSignupStore>();
+            var expired = await signups.ExpireStaleAsync(clock.UtcNow, cancellationToken).ConfigureAwait(false);
+            if (removed > 0 || expired > 0)
             {
                 await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             }
 
             PlatformMetrics.Jobs.Add(1, new KeyValuePair<string, object?>("job", Name), new KeyValuePair<string, object?>("outcome", "success"));
-            _logger.LogInformation("Refresh token cleanup removed {Count} expired or revoked records", removed);
+            _logger.LogInformation("Refresh token cleanup removed {Count} expired or revoked records and expired {Signups} registrations", removed, expired);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

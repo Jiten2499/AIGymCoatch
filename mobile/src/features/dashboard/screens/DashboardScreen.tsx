@@ -87,7 +87,7 @@ export function DashboardScreen() {
           </View>
           <CoachPhoto uri={memberPhoto ?? photo.data} />
         </View>
-        <WorkspaceSwitcher onSelect={(workspace) => void switchWorkspace(workspace.id).then(applyAuth)} />
+        <WorkspaceSwitcher onSelect={(workspace) => void switchWorkspace(workspace.id, workspace.membershipId).then((response) => applyAuth(response))} />
         {isTrainer ? (
           <AppCard>
             <AppText variant="label">{t('trainerTargets.title')}</AppText>

@@ -34,9 +34,35 @@ public sealed record PlanDetailResponse(
     int? ValidityDays = null,
     decimal? Price = null,
     string? Currency = null,
-    bool IsConsumable = false);
+    bool IsConsumable = false,
+    bool ShowOnWebsite = false,
+    decimal? MonthlyPrice = null,
+    decimal? YearlyPrice = null,
+    string? PublicCurrency = null,
+    bool FreeSelfService = false);
 
 public sealed record TenantLicenseAdminResponse(Guid LicenseId, Guid TenantId, string TenantName, string PlanCode, string Status, DateTime StartsAt, DateTime? ExpiresAt, int BaseCapacity, int ExtraCapacity, int Assigned, int Available, bool Usable, DateTime? RevokedAt);
+
+public sealed record PersonalSubscriptionAdminResponse(
+    Guid SubscriptionId,
+    Guid UserId,
+    string Email,
+    string FirstName,
+    string LastName,
+    string PlanCode,
+    string PlanName,
+    string PurchaseType,
+    string Status,
+    DateTime StartsAt,
+    DateTime? ExpiresAt,
+    bool Usable,
+    decimal? PaidAmount,
+    string? Currency,
+    DateTime? PurchasedAt,
+    string? OrderId,
+    string? PaymentState,
+    bool? AutoRenewEnabled,
+    bool? IsTestPurchase);
 
 public sealed record AuditEntryResponse(Guid Id, Guid? TenantId, string Action, string Entity, Guid? EntityId, DateTime CreatedAt);
 
@@ -47,6 +73,8 @@ public sealed record ListFeatureCatalogQuery : IRequest<Result<IReadOnlyList<Fea
 public sealed record GetPlanDetailQuery(Guid PlanId) : IRequest<Result<PlanDetailResponse>>;
 
 public sealed record ListTenantLicensesQuery(int Page, int PageSize) : IRequest<Result<PageResult<TenantLicenseAdminResponse>>>;
+
+public sealed record ListPersonalSubscriptionsQuery(int Page, int PageSize) : IRequest<Result<PageResult<PersonalSubscriptionAdminResponse>>>;
 
 public sealed record GetTenantLicenseQuery(Guid LicenseId) : IRequest<Result<TenantLicenseAdminResponse>>;
 
@@ -64,6 +92,7 @@ public sealed class PlatformCatalogHandler :
     IRequestHandler<ListFeatureCatalogQuery, Result<IReadOnlyList<FeatureCatalogResponse>>>,
     IRequestHandler<GetPlanDetailQuery, Result<PlanDetailResponse>>,
     IRequestHandler<ListTenantLicensesQuery, Result<PageResult<TenantLicenseAdminResponse>>>,
+    IRequestHandler<ListPersonalSubscriptionsQuery, Result<PageResult<PersonalSubscriptionAdminResponse>>>,
     IRequestHandler<GetTenantLicenseQuery, Result<TenantLicenseAdminResponse>>,
     IRequestHandler<ListAuditQuery, Result<PageResult<AuditEntryResponse>>>,
     IRequestHandler<ListTenantMembersQuery, Result<IReadOnlyList<TenantMemberOption>>>,
@@ -112,6 +141,9 @@ public sealed class PlatformCatalogHandler :
 
     public Task<Result<PageResult<TenantLicenseAdminResponse>>> Handle(ListTenantLicensesQuery request, CancellationToken cancellationToken) =>
         Read(cancellationToken, () => _store.ListLicensesAsync(new PageQuery(request.Page, request.PageSize), _clock.UtcNow, cancellationToken));
+
+    public Task<Result<PageResult<PersonalSubscriptionAdminResponse>>> Handle(ListPersonalSubscriptionsQuery request, CancellationToken cancellationToken) =>
+        Read(cancellationToken, () => _store.ListPersonalSubscriptionsAsync(new PageQuery(request.Page, request.PageSize), _clock.UtcNow, cancellationToken));
 
     public async Task<Result<TenantLicenseAdminResponse>> Handle(GetTenantLicenseQuery request, CancellationToken cancellationToken)
     {

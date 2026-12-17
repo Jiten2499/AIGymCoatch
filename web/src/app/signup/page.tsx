@@ -1,0 +1,181 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { api, ApiError } from "../../lib/api";
+import type { PublicPlan } from "../../lib/publicPlans";
+
+type Draft = {
+  businessName: string;
+  businessType: string;
+  businessEmail: string;
+  businessPhone: string;
+  country: string;
+  state: string;
+  city: string;
+  address: string;
+  postalCode: string;
+  website: string;
+  ownerName: string;
+  ownerEmail: string;
+  ownerPhone: string;
+  designation: string;
+};
+
+const empty: Draft = {
+  businessName: "",
+  businessType: "Gym",
+  businessEmail: "",
+  businessPhone: "",
+  country: "",
+  state: "",
+  city: "",
+  address: "",
+  postalCode: "",
+  website: "",
+  ownerName: "",
+  ownerEmail: "",
+  ownerPhone: "",
+  designation: "Owner",
+};
+
+const storageKey = "growventur-signup-draft";
+const planStorageKey = "growventur-signup-plan";
+const types = ["Gym", "YogaStudio", "CrossFit", "Physio", "Corporate"];
+
+function SignupForm() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const [planId, setPlanId] = useState(params.get("plan") ?? "");
+  const [period, setPeriod] = useState(params.get("period") ?? "Free");
+  const [draft, setDraft] = useState<Draft>(empty);
+  const [plan, setPlan] = useState<PublicPlan | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      const queryPlan = params.get("plan");
+      if (queryPlan) {
+        const nextPeriod = params.get("period") ?? "Free";
+        sessionStorage.setItem(planStorageKey, JSON.stringify({ planId: queryPlan, period: nextPeriod }));
+        setPlanId(queryPlan);
+        setPeriod(nextPeriod);
+      } else {
+        const savedPlan = sessionStorage.getItem(planStorageKey);
+        if (savedPlan) {
+          try {
+            const parsed = JSON.parse(savedPlan) as { planId?: string; period?: string };
+            if (parsed.planId) setPlanId(parsed.planId);
+            if (parsed.period) setPeriod(parsed.period);
+          } catch {
+            sessionStorage.removeItem(planStorageKey);
+          }
+        }
+      }
+      const saved = sessionStorage.getItem(storageKey);
+      if (!saved) return;
+      try {
+        setDraft({ ...empty, ...(JSON.parse(saved) as Partial<Draft>) });
+      } catch {
+        sessionStorage.removeItem(storageKey);
+      }
+    });
+  }, [params]);
+
+  useEffect(() => {
+    void api<PublicPlan[]>("/public/plans/business").then((plans) => setPlan(plans.find((item) => item.id === planId) ?? null)).catch(() => setPlan(null));
+  }, [planId]);
+
+  function update(field: keyof Draft, value: string) {
+    const next = { ...draft, [field]: value };
+    setDraft(next);
+    sessionStorage.setItem(storageKey, JSON.stringify(next));
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setPending(true);
+    setError(null);
+    try {
+      const created = await api<{ reference: string }>("/public/tenant-signups", {
+        method: "POST",
+        body: JSON.stringify({ ...draft, website: draft.website || null, planId, billingPeriod: period }),
+      });
+      router.push(`/verify-email?reference=${created.reference}`);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Registration could not be saved.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const amount = period === "Yearly" ? plan?.yearlyPrice : period === "Monthly" ? plan?.monthlyPrice : 0;
+
+  return (
+    <main className="mx-auto grid w-full max-w-5xl gap-8 px-6 py-10 lg:grid-cols-[1.4fr_0.8fr]">
+      <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
+        <Link className="text-sm font-semibold text-accent" href={`/pricing`}>Back to plans</Link>
+        <h1 className="text-3xl font-semibold">Register your gym</h1>
+        <fieldset className="grid gap-3">
+          <legend className="font-semibold">Business</legend>
+          <Field label="Gym / business name" value={draft.businessName} onChange={(value) => update("businessName", value)} />
+          <label className="grid gap-1">Business type
+            <select className="field" value={draft.businessType} onChange={(event) => update("businessType", event.target.value)}>
+              {types.map((type) => <option key={type}>{type}</option>)}
+            </select>
+          </label>
+          <Field label="Business email" type="email" value={draft.businessEmail} onChange={(value) => update("businessEmail", value)} />
+          <Field label="Phone number" value={draft.businessPhone} onChange={(value) => update("businessPhone", value)} />
+          <Field label="Country" value={draft.country} onChange={(value) => update("country", value)} />
+          <Field label="State" value={draft.state} onChange={(value) => update("state", value)} />
+          <Field label="City" value={draft.city} onChange={(value) => update("city", value)} />
+          <Field label="Address" value={draft.address} onChange={(value) => update("address", value)} />
+          <Field label="Postal code" value={draft.postalCode} onChange={(value) => update("postalCode", value)} />
+          <Field label="Website (optional)" value={draft.website} onChange={(value) => update("website", value)} required={false} />
+        </fieldset>
+        <fieldset className="grid gap-3">
+          <legend className="font-semibold">Administrator</legend>
+          <p className="text-sm text-muted">The password is created later from a secure email link. Contact phone is the number checked against existing accounts. Submit this form again after changing it. Resending the email keeps the saved number.</p>
+          <Field label="Owner / admin name" value={draft.ownerName} onChange={(value) => update("ownerName", value)} />
+          <Field label="Administrator email" type="email" value={draft.ownerEmail} onChange={(value) => update("ownerEmail", value)} />
+          <Field label="Contact phone" value={draft.ownerPhone} onChange={(value) => update("ownerPhone", value)} />
+          <Field label="Designation" value={draft.designation} onChange={(value) => update("designation", value)} />
+        </fieldset>
+        {error ? <p role="alert">{error}</p> : null}
+        <button className="min-h-11 rounded-full bg-accent font-semibold text-background disabled:opacity-60" disabled={pending || !planId} type="submit">
+          {pending ? "Submitting..." : "Create registration"}
+        </button>
+      </form>
+      <aside className="h-fit rounded-3xl border border-line bg-surface p-6">
+        <h2 className="text-xl font-semibold">Selected plan</h2>
+        {plan ? (
+          <>
+            <p className="mt-3 text-lg font-semibold">{plan.name}</p>
+            <p className="mt-2 text-muted">{period === "Free" ? "Free" : `${amount ?? "—"} ${plan.currency ?? ""} / ${period.toLowerCase()}`}</p>
+            <ul className="mt-4 grid gap-2 text-sm">{plan.features.slice(0, 6).map((feature) => <li key={feature}>{feature}</li>)}</ul>
+          </>
+        ) : (
+          <p className="mt-3 text-muted">Choose a plan from the pricing page.</p>
+        )}
+      </aside>
+    </main>
+  );
+}
+
+function Field({ label, value, onChange, type = "text", required = true }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean }) {
+  return (
+    <label className="grid gap-1">{label}
+      <input className="field" required={required} type={type} value={value} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={<p className="p-8 text-muted">Loading registration.</p>}>
+      <SignupForm />
+    </Suspense>
+  );
+}

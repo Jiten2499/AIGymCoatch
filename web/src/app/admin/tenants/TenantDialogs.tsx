@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { api, ApiError } from "../../../lib/api";
@@ -31,17 +30,17 @@ export type CreatedTenant = {
   ownerEmail: string;
   temporaryPassword: string | null;
   activationRequested?: boolean;
+  existingAccount?: boolean;
 };
 
 type CreateValues = z.infer<typeof createSchema>;
 type EditValues = z.infer<typeof editSchema>;
 
 export function AddTenantDialog({ onCancel, onCreated }: { onCancel: () => void; onCreated: (tenant: CreatedTenant) => void }) {
-  const [sendActivationLink, setSendActivationLink] = useState(false);
   const form = useForm<CreateValues>({ resolver: zodResolver(createSchema), defaultValues: { name: "", tenantType: "Gym", ownerEmail: "", ownerFirstName: "", ownerLastName: "" } });
   const create = useMutation({
-    mutationFn: (values: CreateValues) => api<CreatedTenant>("/platform/tenants", { method: "POST", body: JSON.stringify({ ...values, sendActivationLink }) }),
-    onSuccess: (tenant) => onCreated({ ...tenant, activationRequested: sendActivationLink }),
+    mutationFn: (values: CreateValues) => api<CreatedTenant>("/platform/tenants", { method: "POST", body: JSON.stringify({ ...values, sendActivationLink: true }) }),
+    onSuccess: (tenant) => onCreated({ ...tenant, activationRequested: true }),
   });
 
   return (
@@ -64,10 +63,7 @@ export function AddTenantDialog({ onCancel, onCreated }: { onCancel: () => void;
         <Field label="Owner last name" error={form.formState.errors.ownerLastName?.message}>
           <input className="field" {...form.register("ownerLastName")} />
         </Field>
-        <label className="flex min-h-11 items-center gap-3 text-sm">
-          <input checked={sendActivationLink} className="size-4" onChange={(event) => setSendActivationLink(event.target.checked)} type="checkbox" />
-          Send activation link
-        </label>
+        <p className="text-sm text-muted">A secure setup link is emailed. The owner chooses a password. No password is sent.</p>
         {create.error instanceof ApiError ? <p role="alert">{create.error.message}</p> : null}
         <Actions cancel={onCancel} pending={create.isPending} submitLabel="Create tenant" />
       </form>
@@ -110,30 +106,15 @@ export function EditTenantDialog({ tenant, onCancel, onSaved }: { tenant: Platfo
 }
 
 export function PasswordDialog({ created, onClose }: { created: CreatedTenant; onClose: () => void }) {
-  const [copied, setCopied] = useState(false);
-  const password = created.temporaryPassword;
-
   return (
     <Dialog title="Tenant owner sign-in" onCancel={onClose}>
       <p className="mt-3 text-muted">
-        {created.activationRequested
-          ? `An activation link was queued for the owner of ${created.name}. They set their own password from that link.`
-          : `No activation email was sent for ${created.name}.`}
+        {created.existingAccount
+          ? `${created.ownerEmail} already has an account. A sign-in invitation was queued and the current password is unchanged.`
+          : `A one-time setup link was queued for ${created.ownerEmail}. They choose their own password. No password was emailed.`}
       </p>
-      <p className="mt-4">Email: {created.ownerEmail}</p>
-      {password && !created.activationRequested ? (
-        <label className="mt-3 grid gap-2">
-          Password
-          <input aria-label="Temporary password" className="field font-mono" readOnly value={password} />
-        </label>
-      ) : null}
-      {!password && !created.activationRequested ? <p className="mt-3">This email already has an account, so no new password was created.</p> : null}
-      <div className="mt-6 flex justify-end gap-3">
-        {password && !created.activationRequested ? (
-          <button className="min-h-11 rounded-full px-4" onClick={() => { void navigator.clipboard.writeText(password).then(() => setCopied(true)); }} type="button">
-            {copied ? "Copied" : "Copy password"}
-          </button>
-        ) : null}
+      <p className="mt-4">Business: {created.name}</p>
+      <div className="mt-6 flex justify-end">
         <button className="min-h-11 rounded-full bg-accent px-4 font-semibold text-background" onClick={onClose} type="button">Close</button>
       </div>
     </Dialog>

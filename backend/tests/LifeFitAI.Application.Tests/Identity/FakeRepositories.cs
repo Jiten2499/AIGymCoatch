@@ -139,6 +139,9 @@ internal sealed class FakeMembers : ITenantMembershipRepository
         Task.FromResult(_store.VisibleMembers.SingleOrDefault(member =>
             member.TenantId == tenantId && member.UserId == userId && member.Status == MembershipStatus.Active && member.DeletedAt == null));
 
+    public Task<TenantMember?> GetByIdAsync(Guid membershipId, CancellationToken cancellationToken) =>
+        Task.FromResult(_store.VisibleMembers.SingleOrDefault(member => member.Id == membershipId && member.DeletedAt == null));
+
     public Task<IReadOnlyList<WorkspaceSummary>> ListForUserAsync(Guid userId, CancellationToken cancellationToken)
     {
         IReadOnlyList<WorkspaceSummary> workspaces = _store.VisibleMembers
@@ -150,7 +153,7 @@ internal sealed class FakeMembers : ITenantMembershipRepository
                     .Where(role => role.UserId == userId && role.TenantId == tenant.Id && role.DeletedAt == null)
                     .Select(role => _store.Roles.Single(item => item.Id == role.RoleId).Name)
                     .ToArray();
-                return new WorkspaceSummary(tenant.Id, tenant.Name, tenant.TenantType, tenant.Status, roles);
+                return new WorkspaceSummary(tenant.Id, tenant.Name, tenant.TenantType, tenant.Status, roles, member.Id);
             })
             .ToArray();
         return Task.FromResult(workspaces);

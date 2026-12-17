@@ -15,12 +15,12 @@ using LifeFitAI.Application.Gym.Dashboard;
 using LifeFitAI.Application.Gym.Trainers;
 using LifeFitAI.Application.Gym.Pt;
 using LifeFitAI.Application.Email;
+using LifeFitAI.Application.Platform;
 using LifeFitAI.Application.Sms;
 using LifeFitAI.Application.Identity;
 using LifeFitAI.Infrastructure.Sms;
 using LifeFitAI.Application.Authorization;
 using LifeFitAI.Application.Licensing;
-using LifeFitAI.Application.Platform;
 using LifeFitAI.Infrastructure.Ai;
 using LifeFitAI.Infrastructure.Email;
 using LifeFitAI.Infrastructure.Gym;
@@ -90,6 +90,10 @@ public static class DependencyInjection
         services.AddScoped<IEmailService, OutboxEmailService>();
         services.AddSingleton<IPublicAppLinks, PublicAppLinks>();
         services.AddScoped<IAccountActivationMailer, AccountActivationMailer>();
+        services.AddScoped<IAccountReadyMailer, AccountReadyMailer>();
+        services.AddScoped<ISignupMailer, SignupMailer>();
+        services.AddScoped<ITenantProvisioningService, TenantProvisioningService>();
+        services.AddScoped<ITenantSignupStore, TenantSignupStore>();
         services.AddScoped<IPasswordResetNotifier, QueuedPasswordResetNotifier>();
         services.AddSingleton<IPhoneNumberNormalizer, PhoneNumberNormalizer>();
         services.AddSingleton<ISmsSecretProtector, DataProtectionSmsSecretProtector>();
@@ -275,6 +279,16 @@ public static class DependencyInjection
         services.AddScoped<MembershipExpiryNotificationJob>();
         services.AddScoped<IBackgroundJobScheduler, HangfireJobScheduler>();
         services.AddScoped<IBackgroundJobMonitor>(provider => new HangfireBackgroundJobMonitor(provider.GetRequiredService<JobStorage>(), connectionString, provider.GetRequiredService<ITenantRepository>()));
+        services.AddHttpClient("razorpay", client =>
+        {
+            client.BaseAddress = new Uri("https://api.razorpay.com");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddSingleton<LifeFitAI.Application.Platform.IRazorpaySecretProtector, LifeFitAI.Infrastructure.Billing.DataProtectionRazorpaySecretProtector>();
+        services.AddSingleton<LifeFitAI.Application.Platform.IRazorpayLinks, LifeFitAI.Infrastructure.Billing.RazorpayLinks>();
+        services.AddScoped<LifeFitAI.Application.Platform.IRazorpayGateway, LifeFitAI.Infrastructure.Billing.RazorpayGateway>();
+        services.AddScoped<LifeFitAI.Application.Platform.IRazorpayStore, RazorpayStore>();
+        services.AddHostedService<LifeFitAI.Infrastructure.Billing.RazorpayWebhookJob>();
         services.AddHostedService<TokenCleanupJob>();
         services.AddHostedService<CommunicationPublishJob>();
         services.AddHostedService<OutboxDispatcher>();

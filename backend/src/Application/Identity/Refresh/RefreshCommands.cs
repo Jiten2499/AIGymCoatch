@@ -79,14 +79,8 @@ public sealed class RefreshCommandHandler : IRequestHandler<RefreshCommand, Resu
             return Result.Failure<AuthResponse>(IdentityErrors.RefreshInvalid);
         }
 
-        var tenantId = _actor.TenantId ?? user.TenantId;
-        if (await _members.GetActiveAsync(tenantId, user.Id, cancellationToken).ConfigureAwait(false) is null)
-        {
-            tenantId = user.TenantId;
-        }
-
-        var tenant = await _tenants.GetAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        if (tenant is null || tenant.Status != TenantStatus.Active)
+        var tenant = await ResolveTenantAsync(user, existing.TenantId ?? _actor.TenantId, cancellationToken).ConfigureAwait(false);
+        if (tenant is null)
         {
             return Result.Failure<AuthResponse>(IdentityErrors.TenantUnavailable);
         }
@@ -96,6 +90,31 @@ public sealed class RefreshCommandHandler : IRequestHandler<RefreshCommand, Resu
         existing.Revoke(now, _client.IpAddress, replacementId);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(response);
+    }
+
+    private async Task<Tenant?> ResolveTenantAsync(UserAccount user, Guid? preferredTenantId, CancellationToken cancellationToken)
+    {
+        var preferred = preferredTenantId ?? user.TenantId;
+        var selected = await UsableTenantAsync(user.Id, preferred, cancellationToken).ConfigureAwait(false);
+        if (selected is not null)
+        {
+            return selected;
+        }
+
+        return preferred == user.TenantId
+            ? null
+            : await UsableTenantAsync(user.Id, user.TenantId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Tenant?> UsableTenantAsync(Guid userId, Guid tenantId, CancellationToken cancellationToken)
+    {
+        if (await _members.GetActiveAsync(tenantId, userId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            return null;
+        }
+
+        var tenant = await _tenants.GetAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        return tenant is not null && tenant.Status == TenantStatus.Active ? tenant : null;
     }
 }
 

@@ -36,7 +36,7 @@ public sealed class GetMyTenantsQueryHandler : IRequestHandler<GetMyTenantsQuery
     }
 }
 
-public sealed record SwitchTenantCommand(Guid TenantId) : IRequest<Result<AuthResponse>>;
+public sealed record SwitchTenantCommand(Guid TenantId, Guid? MembershipId = null) : IRequest<Result<AuthResponse>>;
 
 public sealed class SwitchTenantCommandValidator : AbstractValidator<SwitchTenantCommand>
 {
@@ -81,7 +81,15 @@ public sealed class SwitchTenantCommandHandler : IRequestHandler<SwitchTenantCom
             return Result.Failure<AuthResponse>(IdentityErrors.InvalidCredentials);
         }
 
-        if (await _members.GetActiveAsync(request.TenantId, userId, cancellationToken).ConfigureAwait(false) is null)
+        if (request.MembershipId is Guid membershipId)
+        {
+            var membership = await _members.GetByIdAsync(membershipId, cancellationToken).ConfigureAwait(false);
+            if (membership is null || membership.UserId != userId || membership.TenantId != request.TenantId || membership.Status != MembershipStatus.Active)
+            {
+                return Result.Failure<AuthResponse>(IdentityErrors.NotMember);
+            }
+        }
+        else if (await _members.GetActiveAsync(request.TenantId, userId, cancellationToken).ConfigureAwait(false) is null)
         {
             return Result.Failure<AuthResponse>(IdentityErrors.NotMember);
         }

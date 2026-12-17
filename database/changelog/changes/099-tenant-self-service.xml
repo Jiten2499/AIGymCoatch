@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0121" author="lifefit-architecture">
+        <comment>Ticket: LF-0121. Public business signup prices stay separate from GrowFit list prices. Index review: no new plan index; the public catalogue already filters a short active-plan list. Performance note: five nullable or defaulted columns on Plans.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF COL_LENGTH(N'app.Plans', N'ShowOnWebsite') IS NULL
+                ALTER TABLE app.Plans ADD
+                    ShowOnWebsite BIT NOT NULL CONSTRAINT DF_Plans_ShowOnWebsite DEFAULT 0,
+                    MonthlyPrice DECIMAL(18,2) NULL,
+                    YearlyPrice DECIMAL(18,2) NULL,
+                    PublicCurrency NVARCHAR(3) NULL,
+                    FreeSelfService BIT NOT NULL CONSTRAINT DF_Plans_FreeSelfService DEFAULT 0;
+        ]]></sql>
+        <rollback>
+            <sql>IF COL_LENGTH(N'app.Plans', N'ShowOnWebsite') IS NOT NULL ALTER TABLE app.Plans DROP CONSTRAINT DF_Plans_ShowOnWebsite;</sql>
+            <sql>IF COL_LENGTH(N'app.Plans', N'FreeSelfService') IS NOT NULL ALTER TABLE app.Plans DROP CONSTRAINT DF_Plans_FreeSelfService;</sql>
+            <sql>IF COL_LENGTH(N'app.Plans', N'ShowOnWebsite') IS NOT NULL ALTER TABLE app.Plans DROP COLUMN ShowOnWebsite, MonthlyPrice, YearlyPrice, PublicCurrency, FreeSelfService;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="LF-0122" author="lifefit-architecture">
+        <comment>Ticket: LF-0122. Publish the existing free business plan for self-service signup. Paid plans stay unpublished until an administrator sets a public price. Index review: no new index. Performance note: one catalogue row update.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            UPDATE app.Plans
+            SET ShowOnWebsite = 1, FreeSelfService = 1
+            WHERE Code = N'BUSINESS_FREE' AND AppliesTo = N'Business' AND DeletedAt IS NULL;
+        ]]></sql>
+        <rollback>
+            <sql>UPDATE app.Plans SET ShowOnWebsite = 0, FreeSelfService = 0 WHERE Code = N'BUSINESS_FREE';</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="LF-0123" author="lifefit-architecture">
+        <comment>Ticket: LF-0123. Temporary business registrations and one-time email verification tokens. A signup is not a tenant. Index review: PK_TenantSignups; UX_TenantSignups_SignupReference is the public opaque reference; UX_TenantSignups_OpenOwnerEmail stops two open registrations for the same administrator email; IX_TenantSignups_Status_ExpiresAt supports expiry cleanup; IX_TenantSignups_SelectedPlanId and IX_TenantSignups_CreatedTenantId support admin and provisioning lookups; PK_SignupVerificationTokens; UX_SignupVerificationTokens_TokenHash finds a token without scanning; IX_SignupVerificationTokens_TenantSignupId revokes earlier tokens. Performance note: open-signup uniqueness is a filtered index over the short pending set.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF OBJECT_ID(N'app.TenantSignups', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.TenantSignups
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    SignupReference NVARCHAR(32) NOT NULL,
+                    BusinessName NVARCHAR(200) NOT NULL,
+                    BusinessType NVARCHAR(32) NOT NULL,
+                    BusinessEmail NVARCHAR(256) NOT NULL,
+                    BusinessPhone NVARCHAR(32) NOT NULL,
+                    Country NVARCHAR(80) NOT NULL,
+                    State NVARCHAR(80) NOT NULL,
+                    City NVARCHAR(80) NOT NULL,
+                    Address NVARCHAR(300) NOT NULL,
+                    PostalCode NVARCHAR(20) NOT NULL,
+                    Website NVARCHAR(200) NULL,
+                    OwnerName NVARCHAR(200) NOT NULL,
+                    OwnerEmail NVARCHAR(256) NOT NULL,
+                    OwnerPhone NVARCHAR(32) NOT NULL,
+                    Designation NVARCHAR(80) NOT NULL,
+                    SelectedPlanId UNIQUEIDENTIFIER NOT NULL,
+                    PlanNameSnapshot NVARCHAR(200) NOT NULL,
+                    BillingPeriod NVARCHAR(16) NOT NULL,
+                    PriceSnapshot DECIMAL(18,2) NULL,
+                    CurrencySnapshot NVARCHAR(3) NULL,
+                    Status NVARCHAR(32) NOT NULL,
+                    PaymentStatus NVARCHAR(32) NOT NULL,
+                    EmailVerifiedAt DATETIME2 NULL,
+                    LastVerificationSentAt DATETIME2 NULL,
+                    CreatedTenantId UNIQUEIDENTIFIER NULL,
+                    CreatedAdministratorId UNIQUEIDENTIFIER NULL,
+                    FailureReason NVARCHAR(500) NULL,
+                    ExpiresAt DATETIME2 NOT NULL,
+                    CompletedAt DATETIME2 NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    DeletedAt DATETIME2 NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_TenantSignups PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_TenantSignups_Plans FOREIGN KEY (SelectedPlanId) REFERENCES app.Plans (Id),
+                    CONSTRAINT FK_TenantSignups_Tenants FOREIGN KEY (CreatedTenantId) REFERENCES app.Tenants (Id),
+                    CONSTRAINT FK_TenantSignups_Users FOREIGN KEY (CreatedAdministratorId) REFERENCES app.Users (Id)
+                );
+                CREATE UNIQUE INDEX UX_TenantSignups_SignupReference ON app.TenantSignups (SignupReference);
+                CREATE UNIQUE INDEX UX_TenantSignups_OpenOwnerEmail ON app.TenantSignups (OwnerEmail)
+                    WHERE DeletedAt IS NULL AND Status IN (
+                        N'EmailVerificationPending', N'EmailVerified', N'AwaitingPayment',
+                        N'PaymentProcessing', N'Provisioning', N'ProvisioningFailed');
+                CREATE INDEX IX_TenantSignups_Status_ExpiresAt ON app.TenantSignups (Status, ExpiresAt);
+                CREATE INDEX IX_TenantSignups_SelectedPlanId ON app.TenantSignups (SelectedPlanId);
+                CREATE INDEX IX_TenantSignups_CreatedTenantId ON app.TenantSignups (CreatedTenantId) WHERE CreatedTenantId IS NOT NULL;
+            END
+            IF OBJECT_ID(N'app.SignupVerificationTokens', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.SignupVerificationTokens
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    TenantSignupId UNIQUEIDENTIFIER NOT NULL,
+                    TokenHash NVARCHAR(128) NOT NULL,
+                    ExpiresAt DATETIME2 NOT NULL,
+                    ConsumedAt DATETIME2 NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    CONSTRAINT PK_SignupVerificationTokens PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_SignupVerificationTokens_TenantSignups FOREIGN KEY (TenantSignupId) REFERENCES app.TenantSignups (Id)
+                );
+                CREATE UNIQUE INDEX UX_SignupVerificationTokens_TokenHash ON app.SignupVerificationTokens (TokenHash);
+                CREATE INDEX IX_SignupVerificationTokens_TenantSignupId ON app.SignupVerificationTokens (TenantSignupId);
+            END
+        ]]></sql>
+        <rollback>
+            <sql>IF OBJECT_ID(N'app.SignupVerificationTokens', N'U') IS NOT NULL DROP TABLE app.SignupVerificationTokens;</sql>
+            <sql>IF OBJECT_ID(N'app.TenantSignups', N'U') IS NOT NULL DROP TABLE app.TenantSignups;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="LF-0124" author="lifefit-architecture">
+        <comment>Ticket: LF-0124. Administrators stay PendingSetup until they choose a password from the one-time setup link. Index review: no new index; this only widens CK_Users_Status. Performance note: constraint replace, no table rewrite of row data.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Users_Status' AND parent_object_id = OBJECT_ID(N'app.Users'))
+                ALTER TABLE app.Users DROP CONSTRAINT CK_Users_Status;
+            ALTER TABLE app.Users ADD CONSTRAINT CK_Users_Status CHECK (Status IN (N'Active', N'Disabled', N'PendingSetup'));
+        ]]></sql>
+        <rollback>
+            <sql>IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Users_Status' AND parent_object_id = OBJECT_ID(N'app.Users')) ALTER TABLE app.Users DROP CONSTRAINT CK_Users_Status;</sql>
+            <sql>ALTER TABLE app.Users ADD CONSTRAINT CK_Users_Status CHECK (Status IN (N'Active', N'Disabled'));</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

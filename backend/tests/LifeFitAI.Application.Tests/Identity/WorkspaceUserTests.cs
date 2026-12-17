@@ -256,21 +256,7 @@ public sealed class WorkspaceUserTests
 
         harness.Store.Actor.UserId = adminId;
         harness.Store.Actor.TenantId = PlatformConstants.PlatformTenantId;
-        var created = await new TenantDirectoryHandler(
-            harness.Store.Actor,
-            harness.Roles,
-            harness.Permissions,
-            harness.Users,
-            new AccountLinker(harness.Users, harness.Members, harness.Roles, harness.Passwords, harness.Policy, harness.UnitOfWork, harness.Store.Clock),
-            harness.Tenants,
-            harness.Members,
-            harness.Subscriptions,
-            harness.Plans,
-            new DiscardProfiles(),
-            harness.Audit,
-            harness.UnitOfWork,
-            harness.Store.Clock,
-            harness.Store.Client).Handle(new CreateBusinessTenantCommand(name, TenantType.Gym, email, "Gym", "Owner"), CancellationToken.None);
+        var created = await harness.BusinessTenants().Handle(new CreateBusinessTenantCommand(name, TenantType.Gym, email, "Gym", "Owner"), CancellationToken.None);
         var owner = await harness.Users.GetByEmailAsync(email, CancellationToken.None);
         return (owner!.Id, created.Value.Id);
     }

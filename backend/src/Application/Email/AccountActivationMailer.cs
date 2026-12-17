@@ -15,7 +15,8 @@ public sealed record AccountActivationNotice(
     string RoleName,
     Guid TenantId,
     string BusinessName,
-    bool ExistingAccount);
+    bool ExistingAccount,
+    string? PlanName = null);
 
 public interface IPublicAppLinks
 {
@@ -24,6 +25,10 @@ public interface IPublicAppLinks
     string ActivationUrl(string token);
 
     string MobileActivationUrl(string token);
+
+    string SetupUrl(string token) => ActivationUrl(token);
+
+    string VerificationUrl(string token) => ActivationUrl(token);
 }
 
 public interface IAccountActivationMailer
@@ -36,6 +41,8 @@ public interface IAccountActivationMailer
 public sealed class AccountActivationMailer : IAccountActivationMailer
 {
     public static readonly TimeSpan InvitationLifetime = TimeSpan.FromDays(7);
+
+    public static readonly TimeSpan OwnerInvitationLifetime = TimeSpan.FromHours(24);
 
     private readonly IEmailService _email;
     private readonly IEmailTemplateRenderer _templates;
@@ -89,7 +96,7 @@ public sealed class AccountActivationMailer : IAccountActivationMailer
 
             var raw = _tokens.Create();
             var tokenId = Guid.NewGuid();
-            var expires = _clock.UtcNow.Add(InvitationLifetime);
+            var expires = _clock.UtcNow.Add(Lifetime(notice));
             await _resets.AddAsync(PasswordResetToken.Create(tokenId, notice.UserId, _tokens.Hash(raw), _clock.UtcNow, expires), cancellationToken).ConfigureAwait(false);
             await QueueAsync(notice, raw, expires, true, $"Welcome:{notice.TenantId:N}:{notice.UserId:N}:{notice.RoleName}", cancellationToken).ConfigureAwait(false);
         }
@@ -111,9 +118,10 @@ public sealed class AccountActivationMailer : IAccountActivationMailer
         var tokenId = Guid.NewGuid();
         var now = _clock.UtcNow;
         await _resets.RevokeUnusedAsync(userId, now, cancellationToken).ConfigureAwait(false);
-        await _resets.AddAsync(PasswordResetToken.Create(tokenId, user.Id, _tokens.Hash(raw), now, now.Add(InvitationLifetime)), cancellationToken).ConfigureAwait(false);
         var notice = new AccountActivationNotice(user.Id, user.Email, user.FirstName, user.LastName, roleName, tenantId, businessName, false);
-        await QueueAsync(notice, raw, now.Add(InvitationLifetime), true, $"WelcomeResend:{tenantId:N}:{user.Id:N}:{tokenId:N}", cancellationToken).ConfigureAwait(false);
+        var expires = now.Add(Lifetime(notice));
+        await _resets.AddAsync(PasswordResetToken.Create(tokenId, user.Id, _tokens.Hash(raw), now, expires), cancellationToken).ConfigureAwait(false);
+        await QueueAsync(notice, raw, expires, true, $"WelcomeResend:{tenantId:N}:{user.Id:N}:{tokenId:N}", cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
@@ -126,9 +134,10 @@ public sealed class AccountActivationMailer : IAccountActivationMailer
             ["name"] = $"{notice.FirstName} {notice.LastName}".Trim(),
             ["role"] = notice.RoleName,
             ["business"] = notice.BusinessName,
+            ["plan"] = notice.PlanName ?? "",
             ["email"] = notice.Email.Trim().ToLowerInvariant(),
             ["loginUrl"] = _links.LoginUrl,
-            ["link"] = rawToken is null ? _links.LoginUrl : _links.ActivationUrl(rawToken),
+            ["link"] = rawToken is null ? _links.LoginUrl : notice.RoleName == RoleNames.GymOwner ? _links.SetupUrl(rawToken) : _links.ActivationUrl(rawToken),
             ["mobileLink"] = rawToken is null ? "" : _links.MobileActivationUrl(rawToken),
             ["expires"] = expiresAt?.ToString("u") ?? "",
             ["support"] = support,
@@ -191,9 +200,12 @@ public sealed class AccountActivationMailer : IAccountActivationMailer
 
         if (roleName == RoleNames.GymOwner)
         {
-            return EmailTemplateKeys.WelcomeOwner;
+            return EmailTemplateKeys.AccountSetup;
         }
 
         return EmailTemplateKeys.WelcomeStaff;
     }
+
+    private static TimeSpan Lifetime(AccountActivationNotice notice) =>
+        notice.RoleName == RoleNames.GymOwner ? OwnerInvitationLifetime : InvitationLifetime;
 }

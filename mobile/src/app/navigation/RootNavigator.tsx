@@ -115,6 +115,8 @@ import { ChatTabBadge } from './ChatTabBadge';
 import { NotificationBellButton } from './NotificationBellButton';
 import { TabGlyph } from './TabGlyph';
 import { TrainerTabs } from './TrainerTabs';
+import { SelectRoleScreen } from '../../features/tenant/SelectRoleScreen';
+import { SelectWorkspaceScreen } from '../../features/tenant/SelectWorkspaceScreen';
 import type { AppStackParamList, AuthStackParamList, MemberTabParamList } from './types';
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
@@ -180,8 +182,9 @@ function AppTabs() {
   const theme = useTheme();
   const currentId = useSessionStore((state) => state.currentTenant?.id);
   const ready = useWorkspaceStore((state) => state.ready);
+  const gate = useWorkspaceStore((state) => state.gate);
+  const experience = useWorkspaceStore((state) => (currentId ? state.experiences[currentId] : undefined));
   const workspaces = useWorkspaceStore((state) => state.workspaces);
-  const isTrainer = workspaces.some((workspace) => workspace.id === currentId && workspace.roles.includes('Trainer'));
   if (!ready) {
     return (
       <View style={{ alignItems: 'center', backgroundColor: theme.colors.background, flex: 1, justifyContent: 'center' }}>
@@ -189,6 +192,14 @@ function AppTabs() {
       </View>
     );
   }
+  if (gate === 'select-gym') {
+    return <SelectWorkspaceScreen />;
+  }
+  if (gate === 'select-role') {
+    return <SelectRoleScreen />;
+  }
+  const roles = workspaces.find((workspace) => workspace.id === currentId)?.roles ?? [];
+  const isTrainer = roles.includes('Trainer') && (!roles.includes('Member') || experience === 'trainer');
   return isTrainer ? <TrainerTabs /> : <MemberTabs />;
 }
 

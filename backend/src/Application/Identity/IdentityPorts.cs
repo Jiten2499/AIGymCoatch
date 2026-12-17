@@ -39,6 +39,8 @@ public interface ITenantMembershipRepository
 
     Task<TenantMember?> GetActiveAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
 
+    Task<TenantMember?> GetByIdAsync(Guid membershipId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<WorkspaceSummary>> ListForUserAsync(Guid userId, CancellationToken cancellationToken);
 }
 

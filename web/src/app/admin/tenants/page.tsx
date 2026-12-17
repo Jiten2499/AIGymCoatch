@@ -114,7 +114,7 @@ export default function TenantsPage() {
       ) : null}
       {confirmDelete ? (
         <ConfirmDialog
-          body={`Delete ${selectedRows.length} selected workspace${selectedRows.length === 1 ? "" : "s"}? The platform workspace cannot be deleted.`}
+          body={`Delete ${selectedRows.length} selected workspace${selectedRows.length === 1 ? "" : "s"}? The owner account is removed when that person has no other gym and is not a GrowFit member, so the email can be registered again. The platform workspace cannot be deleted.`}
           confirmLabel="Delete"
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => remove.mutate(selectedRows.map((row) => row.id))}

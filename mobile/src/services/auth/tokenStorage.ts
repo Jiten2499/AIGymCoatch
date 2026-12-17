@@ -30,6 +30,18 @@ export async function clearSession(): Promise<void> {
   await getSecretDriver().remove('lifefit.expires');
 }
 
+export async function saveLastGym(tenantId: string): Promise<void> {
+  await getSecretDriver().set('lifefit.lastGym', tenantId);
+}
+
+export async function readLastGym(): Promise<string | null> {
+  return getSecretDriver().get('lifefit.lastGym');
+}
+
+export async function clearLastGym(): Promise<void> {
+  await getSecretDriver().remove('lifefit.lastGym');
+}
+
 async function writeChunked(key: string, value: string): Promise<void> {
   const driver = getSecretDriver();
   const count = Math.max(1, Math.ceil(value.length / chunkSize));

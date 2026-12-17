@@ -1,4 +1,6 @@
 using LifeFitAI.Application.Authorization;
+using LifeFitAI.Application.Gym;
+using LifeFitAI.Application.Platform;
 using LifeFitAI.Application.Identity;
 using LifeFitAI.Application.Identity.GetCurrentUser;
 using LifeFitAI.Application.Identity.Login;
@@ -115,6 +117,13 @@ internal sealed class IdentityHarness
 
     public SwitchTenantCommandHandler Switch() =>
         new(Store.Actor, Members, Tenants, Users, Sessions, Audit, Store.Clock, Store.Client);
+
+    public TenantDirectoryHandler BusinessTenants()
+    {
+        var linker = new AccountLinker(Users, Members, Roles, Passwords, Policy, UnitOfWork, Store.Clock);
+        var provisioning = new TenantProvisioningService(Users, linker, Tenants, Members, Roles, Subscriptions, new DiscardProfiles(), Audit, UnitOfWork, Store.Clock, Store.Actor, Store.Client);
+        return new(Store.Actor, Roles, Permissions, Tenants, Users, Members, Plans, Audit, UnitOfWork, Store.Clock, Store.Client, provisioning);
+    }
 
     public CreateTenantCommandHandler CreateTenant() =>
         new(Store.Actor, Permissions, Tenants, Members, Roles, Subscriptions, Plans, new DiscardProfiles(), Audit, UnitOfWork, Store.Clock, Store.Client);

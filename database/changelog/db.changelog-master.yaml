@@ -298,4 +298,13 @@ databaseChangeLog:
   - include:
       file: changes/098-growfit-audience.xml
       relativeToChangelogFile: true
+  - include:
+      file: changes/099-tenant-self-service.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/100-refresh-context.xml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/101-razorpay-saas.xml
+      relativeToChangelogFile: true
 

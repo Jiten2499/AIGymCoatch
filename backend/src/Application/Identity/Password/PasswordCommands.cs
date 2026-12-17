@@ -1,4 +1,5 @@
 using FluentValidation;
+using LifeFitAI.Application.Email;
 using LifeFitAI.Domain.Identity;
 using LifeFitAI.SharedKernel.Abstractions;
 using LifeFitAI.SharedKernel.Results;
@@ -159,6 +160,7 @@ public sealed class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordC
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _clock;
     private readonly IClientContext _client;
+    private readonly IAccountReadyMailer? _ready;
 
     public ResetPasswordCommandHandler(
         IPasswordResetRepository resets,
@@ -169,7 +171,8 @@ public sealed class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordC
         IAuditLogRepository audit,
         IUnitOfWork unitOfWork,
         IDateTimeProvider clock,
-        IClientContext client)
+        IClientContext client,
+        IAccountReadyMailer? ready = null)
     {
         _resets = resets;
         _users = users;
@@ -180,6 +183,7 @@ public sealed class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordC
         _unitOfWork = unitOfWork;
         _clock = clock;
         _client = client;
+        _ready = ready;
     }
 
     public async Task<Result> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
@@ -192,19 +196,29 @@ public sealed class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordC
         }
 
         var user = await _users.GetByIdAsync(reset.UserId, cancellationToken).ConfigureAwait(false);
-        if (user is null || user.Status != UserStatus.Active)
+        if (user is null || user.Status is not (UserStatus.Active or UserStatus.PendingSetup))
         {
             return Result.Failure(IdentityErrors.ResetInvalid);
         }
 
+        var pendingSetup = user.Status == UserStatus.PendingSetup;
         var (hash, salt) = _passwords.HashPassword(request.NewPassword);
         user.ChangePassword(hash, salt);
+        if (pendingSetup)
+        {
+            user.Activate();
+        }
         reset.MarkUsed(now);
         await _refreshTokens.RevokeActiveAsync(user.Id, now, _client.IpAddress, cancellationToken).ConfigureAwait(false);
         await _audit.AddAsync(
             AuditLog.Create(Guid.NewGuid(), user.TenantId, user.Id, "ResetPassword", "User", user.Id, null, null, _client.IpAddress, _client.UserAgent, now),
             cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        if (pendingSetup && _ready is not null)
+        {
+            await _ready.SendAsync(user.Email, $"{user.FirstName} {user.LastName}".Trim(), cancellationToken).ConfigureAwait(false);
+        }
+
         return Result.Success();
     }
 }

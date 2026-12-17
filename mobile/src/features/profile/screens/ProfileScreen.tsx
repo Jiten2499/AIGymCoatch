@@ -1,11 +1,9 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
-import { endSession } from '../../../services/auth/session';
 import { useSessionStore } from '../../../store/sessionStore';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
 import { activeWorkspaces } from '../../tenant/activeWorkspaces';
@@ -17,7 +15,8 @@ export function ProfileScreen() {
   const user = useSessionStore((state) => state.user);
   const current = useSessionStore((state) => state.currentTenant);
   const workspaces = activeWorkspaces(useWorkspaceStore((state) => state.workspaces));
-  const [pending, setPending] = useState(false);
+  const currentRoles = workspaces.find((workspace) => workspace.id === current?.id)?.roles ?? [];
+  const setGate = useWorkspaceStore((state) => state.setGate);
 
   return (
     <ScrollView contentContainerStyle={{ gap: theme.spacing.lg, padding: theme.spacing.xl }}>
@@ -32,17 +31,17 @@ export function ProfileScreen() {
       <AppCard>
         <AppText variant="label">{t('workspace.current')}</AppText>
         <AppText>{current?.name ?? t('profile.noWorkspace')}</AppText>
-        <AppText tone="muted">{current?.type ?? ''}</AppText>
+        <AppText tone="muted">{currentRoles.join(', ') || current?.type || ''}</AppText>
       </AppCard>
       {workspaces.length > 0 ? (
         <AppCard>
           <AppText variant="label">{t('profile.workspaces')}</AppText>
           {workspaces.map((workspace) => (
-            <AppText key={workspace.id}>{workspace.name}{workspace.id === current?.id ? ` · ${t('profile.current')}` : ''}</AppText>
+            <AppText key={workspace.id}>{workspace.name} · {workspace.roles.join(', ')}{workspace.id === current?.id ? ` · ${t('profile.current')}` : ''}</AppText>
           ))}
         </AppCard>
       ) : null}
-      <AppButton label={t('profile.logout')} loading={pending} onPress={() => { setPending(true); void endSession(); }} />
+      {currentRoles.includes('Member') && currentRoles.includes('Trainer') ? <AppButton label={t('workspace.changeRole')} onPress={() => setGate('select-role')} variant="secondary" /> : null}
     </ScrollView>
   );
 }

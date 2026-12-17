@@ -72,7 +72,7 @@ export function BusinessShell({ children }: { children: React.ReactNode }) {
     { title: "Overview", links: allow("/business") ? ([["Dashboard", "/business"]] as const) : [] },
     { title: "Access", links: ([["Staff & Access", "/business/users"], ["Coaches", "/business/coaches"]] as const).filter(([, href]) => allow(href)) },
     { title: "Gym", links: gymNavigation.filter(([, href]) => allow(href)) },
-    { title: "Licensing", links: allow("/business/plans") ? ([["Plans", "/business/plans"]] as const) : [] },
+    { title: "Licensing", links: [...(allow("/business/plans") ? ([["Plans", "/business/plans"]] as const) : []), ["Billing", "/business/billing"] as const] },
   ].filter((group) => group.links.length > 0);
 
   useEffect(() => {

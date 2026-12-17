@@ -15,4 +15,8 @@ public sealed class PublicAppLinks : IPublicAppLinks
     public string ActivationUrl(string token) => $"{_baseUrl}/activate?token={Uri.EscapeDataString(token)}";
 
     public string MobileActivationUrl(string token) => $"lifefit://activate?token={Uri.EscapeDataString(token)}";
+
+    public string SetupUrl(string token) => $"{_baseUrl}/account/setup?token={Uri.EscapeDataString(token)}";
+
+    public string VerificationUrl(string token) => $"{_baseUrl}/verify-email?token={Uri.EscapeDataString(token)}";
 }

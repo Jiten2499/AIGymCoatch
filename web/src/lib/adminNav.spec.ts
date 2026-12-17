@@ -11,6 +11,7 @@ describe("admin navigation", () => {
     expect(settings?.links).toEqual([
       ["Email & Delivery", "/admin/email"],
       ["Google Drive", "/admin/integrations"],
+      ["Razorpay", "/admin/integrations/razorpay"],
     ]);
   });
 

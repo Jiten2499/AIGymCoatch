@@ -1,0 +1,54 @@
+using System.Security.Cryptography;
+using System.Text;
+using FluentAssertions;
+using LifeFitAI.Application.Platform;
+using LifeFitAI.Domain.Platform;
+
+namespace LifeFitAI.Application.Tests.Platform;
+
+public sealed class RazorpaySafetyTests
+{
+    [Fact]
+    public void Signature_uses_the_raw_body_and_rejects_the_other_secret()
+    {
+        const string body = "{\"event\":\"subscription.activated\"}";
+        var signature = Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes("hook"), Encoding.UTF8.GetBytes(body))).ToLowerInvariant();
+
+        RazorpaySignatures.Matches("hook", body, signature).Should().BeTrue();
+        RazorpaySignatures.Matches("other", body, signature).Should().BeFalse();
+        RazorpaySignatures.Matches("hook", body + " ", signature).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Later_subscription_state_does_not_move_backward()
+    {
+        RazorpaySubscriptionState.CanMove("Active", "Authenticated").Should().BeFalse();
+        RazorpaySubscriptionState.CanMove("Active", "Halted").Should().BeTrue();
+        RazorpaySubscriptionState.CanMove("Cancelled", "Active").Should().BeFalse();
+        RazorpaySubscriptionState.GrantsAccess("Active").Should().BeTrue();
+        RazorpaySubscriptionState.GrantsAccess("Authenticated").Should().BeTrue();
+        RazorpaySubscriptionState.GrantsAccess("Pending").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Blank_secret_keeps_the_saved_protected_value()
+    {
+        var setting = RazorpayEnvironmentSetting.Create(RazorpayEnvironmentSetting.Test, DateTime.UtcNow);
+        setting.Save(true, true, "rzp_test_key", "protected-key", "protected-hook", "INR", DateTime.UtcNow);
+
+        setting.Save(true, true, "rzp_test_key", " ", null, "INR", DateTime.UtcNow);
+
+        setting.ProtectedKeySecret.Should().Be("protected-key");
+        setting.ProtectedWebhookSecret.Should().Be("protected-hook");
+        setting.KeyId.Should().Be("rzp_test_key");
+    }
+
+    [Fact]
+    public void Price_converts_to_minor_units_without_inventing_a_currency()
+    {
+        RazorpayMoney.TryMinor(499m, "inr", out var minor, out var currency).Should().BeTrue();
+        minor.Should().Be(49900);
+        currency.Should().Be("INR");
+        RazorpayMoney.TryMinor(0m, "INR", out _, out _).Should().BeFalse();
+    }
+}

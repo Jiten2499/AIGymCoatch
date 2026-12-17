@@ -1,5 +1,6 @@
 using LifeFitAI.Api.Contracts;
 using LifeFitAI.Api.Endpoints;
+using LifeFitAI.Application.Licensing;
 using LifeFitAI.Application.Platform;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +16,16 @@ public sealed class PlatformController : ApiControllerBase
     [HttpGet("platform")]
     [AllowAnonymous]
     public IActionResult Get() => new HttpResultAction(Results.Ok(new PlatformInfo("GrowFit AI", "1.0", "foundation")));
+
+    [HttpGet("public/business-plans")]
+    [AllowAnonymous]
+    public async Task<IActionResult> BusinessPlans(CancellationToken cancellationToken) =>
+        Ok(await Sender.Send(new ListPublicBusinessPlansQuery(), cancellationToken));
+
+    [HttpGet("public/plans/business")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PublicBusinessPlans(CancellationToken cancellationToken) =>
+        Ok(await Sender.Send(new ListPublicBusinessPlansQuery(), cancellationToken));
 
     [HttpGet("platform/tenants")]
     [Authorize]

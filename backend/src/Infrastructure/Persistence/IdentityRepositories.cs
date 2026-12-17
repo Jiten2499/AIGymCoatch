@@ -218,13 +218,16 @@ public sealed class TenantMembershipRepository : ITenantMembershipRepository
             member => member.TenantId == tenantId && member.UserId == userId && member.Status == MembershipStatus.Active,
             cancellationToken);
 
+    public Task<TenantMember?> GetByIdAsync(Guid membershipId, CancellationToken cancellationToken) =>
+        _db.TenantMembers.SingleOrDefaultAsync(member => member.Id == membershipId, cancellationToken);
+
     public async Task<IReadOnlyList<WorkspaceSummary>> ListForUserAsync(Guid userId, CancellationToken cancellationToken)
     {
         var workspaces = await (
             from member in _db.TenantMembers
             join tenant in _db.Tenants on member.TenantId equals tenant.Id
             where member.UserId == userId && member.Status == MembershipStatus.Active
-            select new { tenant.Id, tenant.Name, tenant.TenantType, tenant.Status })
+            select new { MembershipId = member.Id, tenant.Id, tenant.Name, tenant.TenantType, tenant.Status })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -242,7 +245,8 @@ public sealed class TenantMembershipRepository : ITenantMembershipRepository
                 workspace.Name,
                 workspace.TenantType,
                 workspace.Status,
-                roles.Where(role => role.TenantId == workspace.Id).Select(role => role.Name).ToArray()))
+                roles.Where(role => role.TenantId == workspace.Id).Select(role => role.Name).ToArray(),
+                workspace.MembershipId))
             .ToArray();
     }
 }

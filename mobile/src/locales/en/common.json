@@ -84,7 +84,19 @@
     "current": "Current workspace",
     "switch": "Switch workspace",
     "openList": "Show active workspaces",
-    "personal": "Personal"
+    "personal": "Personal",
+    "choose": "Choose your gym",
+    "welcome": "Welcome back, {{name}}",
+    "welcomePlain": "Welcome back",
+    "lastUsed": "Last used",
+    "empty": "No active gym is available on this account.",
+    "loadFailed": "Gyms could not be refreshed. You can try the list below.",
+    "switchFailed": "That gym could not be opened. Your current session is unchanged.",
+    "chooseRole": "This gym includes member and trainer access. Choose the tools to open.",
+    "openMember": "Continue as a member",
+    "openTrainer": "Continue as a trainer",
+    "changeRole": "Change member or trainer view",
+    "stay": "Stay in the current gym"
   },
   "foundation": {
     "body": "This screen is part of the app shell. Product data is not loaded here yet."

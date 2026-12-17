@@ -16,7 +16,7 @@ public sealed record ResetPasswordRequest(string Token, string NewPassword);
 
 public sealed record ActivationPreviewRequest(string Token);
 
-public sealed record SwitchTenantRequest(Guid TenantId);
+public sealed record SwitchTenantRequest(Guid TenantId, Guid? MembershipId = null);
 
 public sealed record CreateTenantRequest(string Name, LifeFitAI.Domain.Identity.TenantType TenantType);
 

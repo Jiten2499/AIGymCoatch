@@ -26,7 +26,12 @@ public sealed record UpdatePlanCommand(
     int? ValidityDays = null,
     decimal? Price = null,
     string? Currency = null,
-    bool IsConsumable = false) : IRequest<Result>;
+    bool IsConsumable = false,
+    bool ShowOnWebsite = false,
+    decimal? MonthlyPrice = null,
+    decimal? YearlyPrice = null,
+    string? PublicCurrency = null,
+    bool FreeSelfService = false) : IRequest<Result>;
 
 public sealed record ActivatePlanCommand(Guid PlanId) : IRequest<Result>;
 
@@ -63,13 +68,21 @@ public sealed class PlanLifecycleHandler :
         _client = client;
     }
 
-    public Task<Result> Handle(UpdatePlanCommand request, CancellationToken cancellationToken) =>
-        ChangePlanAsync(request.PlanId, "PlanUpdated", plan =>
+    public Task<Result> Handle(UpdatePlanCommand request, CancellationToken cancellationToken)
+    {
+        if (BusinessPlanLabels.OfferError(request.AppliesTo, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency) is Error offerError)
+        {
+            return Task.FromResult(Result.Failure(offerError));
+        }
+
+        return ChangePlanAsync(request.PlanId, "PlanUpdated", plan =>
         {
             plan.Update(request.Name, request.Description, request.AppliesTo, request.SortOrder, request.BaseCapacity);
             plan.ConfigureCatalogue(request.ShowInGrowFit, request.DisplayName, request.ShortDescription, request.BadgeText, request.HighlightRecommended, request.PurchaseType, request.GooglePlayProductId, request.GooglePlayBasePlanId, request.ValidityDays, request.Price, request.Currency, request.IsConsumable);
+            plan.ConfigureBusinessOffer(request.ShowOnWebsite, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency, request.FreeSelfService);
             return true;
         }, cancellationToken);
+    }
 
     public Task<Result> Handle(ActivatePlanCommand request, CancellationToken cancellationToken) =>
         ChangePlanAsync(request.PlanId, "PlanActivated", plan => plan.Activate(), cancellationToken);

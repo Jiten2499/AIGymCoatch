@@ -55,7 +55,8 @@ public sealed class SessionIssuer : ISessionIssuer
             now,
             now.Add(_tokenSettings.RefreshLifetime),
             _client.IpAddress,
-            _client.UserAgent);
+            _client.UserAgent,
+            tenant.Id);
 
         await _refreshTokens.AddAsync(refresh, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

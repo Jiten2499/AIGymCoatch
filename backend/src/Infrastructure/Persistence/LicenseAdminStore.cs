@@ -78,7 +78,12 @@ public sealed partial class LicenseAdminStore : ILicenseAdminStore, IPlanDefinit
             plan.ValidityDays,
             plan.Price,
             plan.Currency,
-            plan.IsConsumable);
+            plan.IsConsumable,
+            plan.ShowOnWebsite,
+            plan.MonthlyPrice,
+            plan.YearlyPrice,
+            plan.PublicCurrency,
+            plan.FreeSelfService);
 
     public async Task<IReadOnlyList<GrowFitPlanSource>> ListGrowFitSourcesAsync(CancellationToken cancellationToken)
     {
