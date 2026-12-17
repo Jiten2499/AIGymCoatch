@@ -1,15 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiRoot } from "../lib/api";
 import { priceLabel, signupHref, type BillingPeriod, type PublicPlan } from "../lib/publicPlans";
 
 const previewCount = 5;
 
 export function PricingBoard({ plans, variant = "section" }: { plans: PublicPlan[]; variant?: "section" | "page" }) {
+  const [loaded, setLoaded] = useState(plans);
+  const [checking, setChecking] = useState(plans.length === 0);
   const [period, setPeriod] = useState<BillingPeriod>("Monthly");
-  const yearly = plans.some((plan) => plan.periods.includes("Yearly"));
-  const monthly = plans.some((plan) => plan.periods.includes("Monthly"));
+  useEffect(() => {
+    if (plans.length > 0) {
+      setLoaded(plans);
+      setChecking(false);
+      return;
+    }
+
+    let cancelled = false;
+    void fetch(`${apiRoot()}/public/plans/business`, { cache: "no-store" })
+      .then(async (response) => (response.ok ? ((await response.json()) as PublicPlan[]) : []))
+      .then((next) => {
+        if (!cancelled) {
+          setLoaded(Array.isArray(next) ? next : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoaded([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setChecking(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [plans]);
+  const yearly = loaded.some((plan) => plan.periods.includes("Yearly"));
+  const monthly = loaded.some((plan) => plan.periods.includes("Monthly"));
   return (
     <section className={variant === "page" ? "" : "mt-20"} id="subscriptions">
       <p className="text-sm font-semibold tracking-[0.16em] text-accent uppercase">Subscriptions</p>
@@ -24,11 +56,13 @@ export function PricingBoard({ plans, variant = "section" }: { plans: PublicPlan
           ))}
         </div>
       ) : null}
-      {plans.length === 0 ? (
+      {checking ? (
+        <p className="mt-8 text-muted">Loading business plans.</p>
+      ) : loaded.length === 0 ? (
         <p className="mt-8 text-muted">Business plans are not available right now.</p>
       ) : (
         <div className="mt-8 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {plans.map((plan) => (
+          {loaded.map((plan) => (
             <PlanCard key={plan.id} period={period} plan={plan} />
           ))}
         </div>
