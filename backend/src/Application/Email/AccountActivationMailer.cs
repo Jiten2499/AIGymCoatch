@@ -35,6 +35,8 @@ public interface IAccountActivationMailer
 {
     Task SendAsync(AccountActivationNotice notice, CancellationToken cancellationToken);
 
+    Task<string?> SendWithSetupPathAsync(AccountActivationNotice notice, CancellationToken cancellationToken);
+
     Task<Result> ResendAsync(Guid userId, Guid tenantId, string roleName, string businessName, CancellationToken cancellationToken);
 }
 
@@ -79,11 +81,14 @@ public sealed class AccountActivationMailer : IAccountActivationMailer
         _logger = logger;
     }
 
-    public async Task SendAsync(AccountActivationNotice notice, CancellationToken cancellationToken)
+    public async Task SendAsync(AccountActivationNotice notice, CancellationToken cancellationToken) =>
+        await SendWithSetupPathAsync(notice, cancellationToken).ConfigureAwait(false);
+
+    public async Task<string?> SendWithSetupPathAsync(AccountActivationNotice notice, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(notice.Email))
         {
-            return;
+            return null;
         }
 
         try
@@ -91,7 +96,7 @@ public sealed class AccountActivationMailer : IAccountActivationMailer
             if (notice.ExistingAccount)
             {
                 await QueueAsync(notice, null, null, false, $"Invite:{notice.TenantId:N}:{notice.UserId:N}:{notice.RoleName}", cancellationToken).ConfigureAwait(false);
-                return;
+                return "/login";
             }
 
             var raw = _tokens.Create();
@@ -99,10 +104,12 @@ public sealed class AccountActivationMailer : IAccountActivationMailer
             var expires = _clock.UtcNow.Add(Lifetime(notice));
             await _resets.AddAsync(PasswordResetToken.Create(tokenId, notice.UserId, _tokens.Hash(raw), _clock.UtcNow, expires), cancellationToken).ConfigureAwait(false);
             await QueueAsync(notice, raw, expires, true, $"Welcome:{notice.TenantId:N}:{notice.UserId:N}:{notice.RoleName}", cancellationToken).ConfigureAwait(false);
+            return notice.RoleName == RoleNames.GymOwner ? $"/account/setup?token={Uri.EscapeDataString(raw)}" : $"/activate?token={Uri.EscapeDataString(raw)}";
         }
         catch (Exception exception)
         {
             _logger.LogWarning(exception, "Welcome email was not queued for {Email}", notice.Email);
+            return null;
         }
     }
 

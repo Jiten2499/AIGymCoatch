@@ -33,10 +33,10 @@ public sealed partial class TenantSignupAdminHandler
         return Result.Success();
     }
 
-    private async Task QueueSetupAsync(TenantSignup signup, TenantProvisioningResult provisioned, CancellationToken cancellationToken)
+    private async Task<string?> QueueSetupAsync(TenantSignup signup, TenantProvisioningResult provisioned, CancellationToken cancellationToken)
     {
         var names = SignupDisplay.SplitName(signup.OwnerName);
-        await _activation.SendAsync(new AccountActivationNotice(provisioned.AdministratorId, provisioned.OwnerEmail, names.First, names.Last, RoleNames.GymOwner, provisioned.TenantId, provisioned.TenantName, provisioned.ExistingAccount, signup.PlanNameSnapshot), cancellationToken).ConfigureAwait(false);
+        return await _activation.SendWithSetupPathAsync(new AccountActivationNotice(provisioned.AdministratorId, provisioned.OwnerEmail, names.First, names.Last, RoleNames.GymOwner, provisioned.TenantId, provisioned.TenantName, provisioned.ExistingAccount, signup.PlanNameSnapshot), cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result> GateAsync(CancellationToken cancellationToken)

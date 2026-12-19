@@ -267,11 +267,12 @@ public sealed partial class TenantSignupAdminHandler :
             return Result.Failure<TenantSignupStatusResponse>(exception.Error);
         }
 
+        string? setupPath = null;
         if (provisioned is not null)
         {
-            await QueueSetupAsync(signup, provisioned, cancellationToken).ConfigureAwait(false);
+            setupPath = await QueueSetupAsync(signup, provisioned, cancellationToken).ConfigureAwait(false);
         }
 
-        return Result.Success(SignupDisplay.From(signup));
+        return Result.Success(SignupDisplay.From(signup) with { SetupPath = string.IsNullOrWhiteSpace(setupPath) ? null : setupPath });
     }
 }

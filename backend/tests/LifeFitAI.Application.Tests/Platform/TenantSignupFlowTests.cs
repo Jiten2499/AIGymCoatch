@@ -124,7 +124,23 @@ public sealed class TenantSignupFlowTests
 
         first.IsSuccess.Should().BeTrue();
         second.IsSuccess.Should().BeTrue();
+        first.Value.SetupPath.Should().BeNull();
         (await world.Db.Tenants.CountAsync(tenant => tenant.TenantType != TenantType.Platform)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task TrustedPayment_ReturnsThePasswordSetupPath()
+    {
+        await using var world = await World.CreateAsync();
+        world.Activation.SendWithSetupPathAsync(Arg.Any<AccountActivationNotice>(), Arg.Any<CancellationToken>()).Returns("/account/setup?token=setup-token");
+        await world.Signups.Handle(World.Registration(world.PaidPlanId, "Monthly", "setup@gym.test", "Setup Gym"), CancellationToken.None);
+        await world.Signups.Handle(new VerifyTenantSignupCommand(world.Mail.Token!), CancellationToken.None);
+        var signup = await world.Db.TenantSignups.SingleAsync(item => item.OwnerEmail == "setup@gym.test");
+        var paid = await world.Paid.Handle(new CompletePaidTenantSignupCommand(signup.Id, new VerifiedPaymentContext("Razorpay", "sub_setup", signup.PriceSnapshot!.Value, signup.CurrencySnapshot!, false, true)), CancellationToken.None);
+
+        paid.IsSuccess.Should().BeTrue();
+        paid.Value.Status.Should().Be(TenantSignupStatus.Completed.ToString());
+        paid.Value.SetupPath.Should().Be("/account/setup?token=setup-token");
     }
 
     [Fact]

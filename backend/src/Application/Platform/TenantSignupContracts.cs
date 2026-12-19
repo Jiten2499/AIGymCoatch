@@ -15,7 +15,8 @@ public sealed record TenantSignupStatusResponse(
     decimal? Price,
     string? Currency,
     bool EmailVerified,
-    DateTime ExpiresAt);
+    DateTime ExpiresAt,
+    string? SetupPath = null);
 
 public sealed record TenantSignupAdminItem(
     Guid Id,

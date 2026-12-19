@@ -33,7 +33,7 @@ public sealed class ConfirmRazorpayCheckoutValidator : AbstractValidator<Confirm
     }
 }
 
-public sealed class RazorpayCheckoutHandler :
+public sealed partial class RazorpayCheckoutHandler :
     IRequestHandler<StartRazorpayCheckoutCommand, Result<RazorpayCheckoutSession>>,
     IRequestHandler<ConfirmRazorpayCheckoutCommand, Result<TenantSignupStatusResponse>>,
     IRequestHandler<ListSaasSubscriptionsQuery, Result<IReadOnlyList<SaasSubscriptionView>>>,
@@ -110,45 +110,6 @@ public sealed class RazorpayCheckoutHandler :
         return Result.Success(Session(ready.Value.Setting, signup.Value, created.Value.Id));
     }
 
-    public async Task<Result<TenantSignupStatusResponse>> Handle(ConfirmRazorpayCheckoutCommand request, CancellationToken cancellationToken)
-    {
-        var signup = await _signups.FindByReferenceAsync(request.Reference.Trim(), cancellationToken).ConfigureAwait(false);
-        var local = signup is null ? null : await _store.SubscriptionForSignupAsync(signup.Id, cancellationToken).ConfigureAwait(false);
-        var setting = local is null ? null : await _store.SettingAsync(local.Environment, cancellationToken).ConfigureAwait(false);
-        var secret = setting?.ProtectedKeySecret is string protectedSecret ? _secrets.Unprotect(protectedSecret) : null;
-        if (signup is null || local is null || local.RazorpaySubscriptionId != request.SubscriptionId || string.IsNullOrWhiteSpace(secret) || !RazorpaySignatures.Matches(secret, $"{request.PaymentId}|{request.SubscriptionId}", request.Signature))
-        {
-            return Result.Failure<TenantSignupStatusResponse>(SignupErrors.PaymentNotVerified);
-        }
-
-        var remote = await _gateway.GetSubscriptionAsync(setting!.KeyId!, secret, local.RazorpaySubscriptionId, cancellationToken).ConfigureAwait(false);
-        if (remote.IsFailure || remote.Value.PlanId != local.RazorpayPlanId)
-        {
-            return Result.Failure<TenantSignupStatusResponse>(SignupErrors.PaymentNotVerified);
-        }
-
-        var status = RazorpaySubscriptionState.FromEvent(remote.Value.Status) is { Length: > 0 } mapped ? mapped : remote.Value.Status;
-        if (RazorpaySubscriptionState.CanMove(local.Status, Normalized(status)))
-        {
-            local.Move(Normalized(status), remote.Value.NextBillingAt, remote.Value.PeriodStart, remote.Value.PeriodEnd, _clock.UtcNow);
-        }
-
-        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        if (!RazorpaySubscriptionState.GrantsAccess(local.Status) || signup.Status != TenantSignupStatus.AwaitingPayment)
-        {
-            return Result.Success(SignupDisplay.From(signup));
-        }
-
-        var completed = await _sender.Send(new CompletePaidTenantSignupCommand(signup.Id, new VerifiedPaymentContext("Razorpay", local.RazorpaySubscriptionId, signup.PriceSnapshot!.Value, signup.CurrencySnapshot!, false, true)), cancellationToken).ConfigureAwait(false);
-        if (completed.IsSuccess && signup.CreatedTenantId is Guid tenantId)
-        {
-            local.LinkTenant(tenantId, _clock.UtcNow);
-            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        return completed;
-    }
-
     public async Task<Result<IReadOnlyList<SaasSubscriptionView>>> Handle(ListSaasSubscriptionsQuery request, CancellationToken cancellationToken)
     {
         if (_actor.UserId is not Guid userId || _actor.TenantId is not Guid tenantId)
@@ -213,17 +174,4 @@ public sealed class RazorpayCheckoutHandler :
 
     private static RazorpayCheckoutSession Session(RazorpayEnvironmentSetting setting, TenantSignup signup, string subscriptionId) =>
         new(setting.KeyId!, subscriptionId, "Growventur", $"{signup.PlanNameSnapshot} · {signup.BillingPeriod}", signup.PriceSnapshot!.Value, signup.CurrencySnapshot!, signup.BusinessName, signup.OwnerEmail);
-
-    private static string Normalized(string status) => status.ToLowerInvariant() switch
-    {
-        "authenticated" => "Authenticated",
-        "active" => "Active",
-        "pending" => "Pending",
-        "halted" => "Halted",
-        "cancelled" => "Cancelled",
-        "completed" => "Completed",
-        "paused" => "Paused",
-        "created" => "Created",
-        _ => status,
-    };
 }
