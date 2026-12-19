@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0128" author="lifefit-architecture">
+        <comment>Ticket: LF-0128. Stores the Super Admin log level so the API can change which events are written without a redeploy. Index review: PK_PlatformLogSettings is the only index because the table holds one row. Performance note: the API reads this row once at startup and again when a Super Admin saves a new level.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF OBJECT_ID(N'app.PlatformLogSettings', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.PlatformLogSettings
+                (
+                    Id INT NOT NULL,
+                    Level NVARCHAR(16) NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    CONSTRAINT PK_PlatformLogSettings PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT CK_PlatformLogSettings_Level CHECK (Level IN (N'Verbose', N'Debug', N'Information', N'Warning', N'Error', N'Fatal'))
+                );
+            END;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DROP TABLE IF EXISTS app.PlatformLogSettings;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -307,4 +307,7 @@ databaseChangeLog:
   - include:
       file: changes/101-razorpay-saas.xml
       relativeToChangelogFile: true
+  - include:
+      file: changes/102-log-settings.xml
+      relativeToChangelogFile: true
 

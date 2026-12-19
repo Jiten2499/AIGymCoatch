@@ -8,7 +8,7 @@ const baseGroups: AdminGroup[] = [
   { title: "Exercise Library", links: [["Exercise Media", "/admin/exercises/media"]] },
   { title: "Directory", links: [["Tenants", "/admin/tenants"], ["Registrations", "/admin/registrations"], ["Users", "/admin/users"]] },
   { title: "Licensing", links: [["Plans", "/admin/plans"], ["Features", "/admin/features"], ["Subscriptions", "/admin/licenses"], ["Seats", "/admin/assignments"], ["Expiring", "/admin/expiring"]] },
-  { title: "System Settings", links: [["Email & Delivery", "/admin/email"], ["Google Drive", "/admin/integrations"], ["Razorpay", "/admin/integrations/razorpay"]] },
+  { title: "System Settings", links: [["Email & Delivery", "/admin/email"], ["Google Drive", "/admin/integrations"], ["Razorpay", "/admin/integrations/razorpay"], ["Logging", "/admin/logging"]] },
   { title: "SaaS billing", links: [["Subscriptions", "/admin/billing"]] },
   { title: "Audit", links: [["Activity", "/admin/audit"]] },
 ];
