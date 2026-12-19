@@ -1,3 +1,4 @@
+using LifeFitAI.Application.Email;
 using LifeFitAI.Domain.Identity;
 using LifeFitAI.Domain.Platform;
 using LifeFitAI.SharedKernel.Results;
@@ -26,7 +27,7 @@ public sealed partial class RazorpayCheckoutHandler
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         if (signup.Status == TenantSignupStatus.Completed)
         {
-            return Result.Success(SignupDisplay.From(signup));
+            return Result.Success(await WithSetupPathAsync(signup, null, cancellationToken).ConfigureAwait(false));
         }
 
         if (local.Status is "Cancelled" or "Failed" or "Halted" || signup.Status != TenantSignupStatus.AwaitingPayment || signup.PriceSnapshot is null || signup.CurrencySnapshot is null)
@@ -47,7 +48,46 @@ public sealed partial class RazorpayCheckoutHandler
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        return completed;
+        if (completed.IsFailure || provisioned is null)
+        {
+            return completed;
+        }
+
+        return Result.Success(await WithSetupPathAsync(provisioned, completed.Value.SetupPath, cancellationToken).ConfigureAwait(false));
+    }
+
+    public async Task<Result<SignupSetupPathResponse>> Handle(GetSignupSetupPathCommand request, CancellationToken cancellationToken)
+    {
+        var signup = await _signups.FindByReferenceAsync(request.Reference.Trim(), cancellationToken).ConfigureAwait(false);
+        if (signup is null)
+        {
+            return Result.Failure<SignupSetupPathResponse>(SignupErrors.NotFound);
+        }
+
+        if (signup.Status != TenantSignupStatus.Completed)
+        {
+            return Result.Failure<SignupSetupPathResponse>(SignupErrors.PaymentNotVerified);
+        }
+
+        var ready = await WithSetupPathAsync(signup, null, cancellationToken).ConfigureAwait(false);
+        return Result.Success(new SignupSetupPathResponse(ready.SetupPath));
+    }
+
+    private async Task<TenantSignupStatusResponse> WithSetupPathAsync(TenantSignup signup, string? setupPath, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(setupPath))
+        {
+            return SignupDisplay.From(signup) with { SetupPath = setupPath };
+        }
+
+        if (signup.CreatedAdministratorId is not Guid userId || signup.CreatedTenantId is not Guid tenantId)
+        {
+            return SignupDisplay.From(signup);
+        }
+
+        var names = SignupDisplay.SplitName(signup.OwnerName);
+        var issued = await _activation.IssueSetupPathAsync(new AccountActivationNotice(userId, signup.OwnerEmail, names.First, names.Last, RoleNames.GymOwner, tenantId, signup.BusinessName, false, signup.PlanNameSnapshot), cancellationToken).ConfigureAwait(false);
+        return SignupDisplay.From(signup) with { SetupPath = string.IsNullOrWhiteSpace(issued) ? null : issued };
     }
 
     private async Task<RazorpayRemoteSubscription?> ReadSubscriptionAsync(string keyId, string secret, SaasSubscription local, CancellationToken cancellationToken)

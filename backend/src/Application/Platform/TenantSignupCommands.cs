@@ -141,11 +141,6 @@ public sealed partial class TenantSignupHandler :
             return Result.Failure<TenantSignupCreated>(SignupErrors.PhoneInUse);
         }
 
-        if (await _signups.BusinessNameTakenAsync(request.BusinessName, ownerEmail, cancellationToken).ConfigureAwait(false))
-        {
-            return Result.Failure<TenantSignupCreated>(SignupErrors.BusinessNameUsed);
-        }
-
         var now = _clock.UtcNow;
         var signup = TenantSignup.CreatePending(Guid.NewGuid(), TenantSignup.NewReference(), request.BusinessName, request.BusinessType, request.BusinessEmail, request.BusinessPhone, request.Country, request.State, request.City, request.Address, request.PostalCode, request.Website, request.OwnerName, ownerEmail, request.OwnerPhone, request.Designation, plan!.Id, plan.Name, period, price, currency, plan.FreeSelfService && price is null or 0, now);
         await _signups.AddAsync(signup, cancellationToken).ConfigureAwait(false);
@@ -268,11 +263,6 @@ public sealed partial class TenantSignupHandler :
         if (!signup.RevisePending(request.BusinessName, request.BusinessType, request.BusinessEmail, request.BusinessPhone, request.Country, request.State, request.City, request.Address, request.PostalCode, request.Website, request.OwnerName, request.OwnerPhone, request.Designation, plan.Id, plan.Name, period, price, currency, plan.FreeSelfService && price is null or 0))
         {
             return Result.Failure<TenantSignupCreated>(SignupErrors.Conflict);
-        }
-
-        if (await _signups.BusinessNameTakenAsync(request.BusinessName, signup.OwnerEmail, cancellationToken).ConfigureAwait(false))
-        {
-            return Result.Failure<TenantSignupCreated>(SignupErrors.BusinessNameUsed);
         }
 
         if (signup.Status == TenantSignupStatus.AwaitingPayment)

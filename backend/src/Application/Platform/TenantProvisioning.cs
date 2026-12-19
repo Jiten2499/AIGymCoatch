@@ -172,8 +172,6 @@ public static class SignupErrors
 
     public static readonly Error PeriodUnsupported = new("signup.period_unsupported", "That billing period is not offered for the selected plan.");
 
-    public static readonly Error BusinessNameUsed = new("signup.business_name_used", "This business name is already in use. Choose a different name.");
-
     public static readonly Error Invalid = new("signup.invalid", "Check the registration details and try again.");
 
     public static readonly Error VerificationInvalid = new("signup.verification_invalid", "This verification link is invalid or has expired.");

@@ -35,20 +35,6 @@ public sealed class TenantSignupStore : ITenantSignupStore
     public Task<TenantSignup?> FindOpenByOwnerEmailAsync(string email, CancellationToken cancellationToken) =>
         _db.TenantSignups.FirstOrDefaultAsync(signup => signup.OwnerEmail == email && OpenStatuses.Contains(signup.Status), cancellationToken);
 
-    public async Task<bool> BusinessNameTakenAsync(string name, string? exceptOwnerEmail, CancellationToken cancellationToken)
-    {
-        var normalized = name.Trim().ToLowerInvariant();
-        var tenantTaken = await _db.Tenants.AnyAsync(tenant => tenant.Name.ToLower() == normalized, cancellationToken).ConfigureAwait(false);
-        if (tenantTaken)
-        {
-            return true;
-        }
-
-        return await _db.TenantSignups.AnyAsync(
-            signup => signup.BusinessName.ToLower() == normalized && OpenStatuses.Contains(signup.Status) && signup.OwnerEmail != exceptOwnerEmail,
-            cancellationToken).ConfigureAwait(false);
-    }
-
     public Task<bool> OwnerEmailExistsAsync(string email, CancellationToken cancellationToken) =>
         _db.Users.AnyAsync(user => user.Email == email, cancellationToken);
 

@@ -37,6 +37,8 @@ public interface IAccountActivationMailer
 
     Task<string?> SendWithSetupPathAsync(AccountActivationNotice notice, CancellationToken cancellationToken);
 
+    Task<string?> IssueSetupPathAsync(AccountActivationNotice notice, CancellationToken cancellationToken);
+
     Task<Result> ResendAsync(Guid userId, Guid tenantId, string roleName, string businessName, CancellationToken cancellationToken);
 }
 
@@ -104,7 +106,7 @@ public sealed class AccountActivationMailer : IAccountActivationMailer
             var expires = _clock.UtcNow.Add(Lifetime(notice));
             await _resets.AddAsync(PasswordResetToken.Create(tokenId, notice.UserId, _tokens.Hash(raw), _clock.UtcNow, expires), cancellationToken).ConfigureAwait(false);
             await QueueAsync(notice, raw, expires, true, $"Welcome:{notice.TenantId:N}:{notice.UserId:N}:{notice.RoleName}", cancellationToken).ConfigureAwait(false);
-            return notice.RoleName == RoleNames.GymOwner ? $"/account/setup?token={Uri.EscapeDataString(raw)}" : $"/activate?token={Uri.EscapeDataString(raw)}";
+            return SetupPath(notice.RoleName, raw);
         }
         catch (Exception exception)
         {
@@ -112,6 +114,29 @@ public sealed class AccountActivationMailer : IAccountActivationMailer
             return null;
         }
     }
+
+    public async Task<string?> IssueSetupPathAsync(AccountActivationNotice notice, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(notice.Email))
+        {
+            return null;
+        }
+
+        var user = await _users.GetByIdAsync(notice.UserId, cancellationToken).ConfigureAwait(false);
+        if (notice.ExistingAccount || user?.Status == UserStatus.Active)
+        {
+            return "/login";
+        }
+
+        var raw = _tokens.Create();
+        var expires = _clock.UtcNow.Add(Lifetime(notice));
+        await _resets.AddAsync(PasswordResetToken.Create(Guid.NewGuid(), notice.UserId, _tokens.Hash(raw), _clock.UtcNow, expires), cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return SetupPath(notice.RoleName, raw);
+    }
+
+    private static string SetupPath(string roleName, string raw) =>
+        roleName == RoleNames.GymOwner ? $"/account/setup?token={Uri.EscapeDataString(raw)}" : $"/activate?token={Uri.EscapeDataString(raw)}";
 
     public async Task<Result> ResendAsync(Guid userId, Guid tenantId, string roleName, string businessName, CancellationToken cancellationToken)
     {

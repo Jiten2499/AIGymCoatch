@@ -1,5 +1,6 @@
 using FluentValidation;
 using LifeFitAI.Application.Authorization;
+using LifeFitAI.Application.Email;
 using LifeFitAI.Application.Identity;
 using LifeFitAI.Domain.Identity;
 using LifeFitAI.Domain.Platform;
@@ -12,6 +13,10 @@ namespace LifeFitAI.Application.Platform;
 public sealed record StartRazorpayCheckoutCommand(string Reference) : IRequest<Result<RazorpayCheckoutSession>>;
 
 public sealed record ConfirmRazorpayCheckoutCommand(string Reference, string PaymentId, string SubscriptionId, string Signature) : IRequest<Result<TenantSignupStatusResponse>>;
+
+public sealed record GetSignupSetupPathCommand(string Reference) : IRequest<Result<SignupSetupPathResponse>>;
+
+public sealed record SignupSetupPathResponse(string? SetupPath);
 
 public sealed record ListSaasSubscriptionsQuery : IRequest<Result<IReadOnlyList<SaasSubscriptionView>>>;
 
@@ -36,6 +41,7 @@ public sealed class ConfirmRazorpayCheckoutValidator : AbstractValidator<Confirm
 public sealed partial class RazorpayCheckoutHandler :
     IRequestHandler<StartRazorpayCheckoutCommand, Result<RazorpayCheckoutSession>>,
     IRequestHandler<ConfirmRazorpayCheckoutCommand, Result<TenantSignupStatusResponse>>,
+    IRequestHandler<GetSignupSetupPathCommand, Result<SignupSetupPathResponse>>,
     IRequestHandler<ListSaasSubscriptionsQuery, Result<IReadOnlyList<SaasSubscriptionView>>>,
     IRequestHandler<GetMySaasBillingQuery, Result<IReadOnlyList<SaasSubscriptionView>>>
 {
@@ -47,10 +53,11 @@ public sealed partial class RazorpayCheckoutHandler :
     private readonly IRoleRepository _roles;
     private readonly IPermissionService _permissions;
     private readonly ISender _sender;
+    private readonly IAccountActivationMailer _activation;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _clock;
 
-    public RazorpayCheckoutHandler(ITenantSignupStore signups, IRazorpayStore store, IRazorpayGateway gateway, IRazorpaySecretProtector secrets, ICurrentActor actor, IRoleRepository roles, IPermissionService permissions, ISender sender, IUnitOfWork unitOfWork, IDateTimeProvider clock)
+    public RazorpayCheckoutHandler(ITenantSignupStore signups, IRazorpayStore store, IRazorpayGateway gateway, IRazorpaySecretProtector secrets, ICurrentActor actor, IRoleRepository roles, IPermissionService permissions, ISender sender, IAccountActivationMailer activation, IUnitOfWork unitOfWork, IDateTimeProvider clock)
     {
         _signups = signups;
         _store = store;
@@ -60,6 +67,7 @@ public sealed partial class RazorpayCheckoutHandler :
         _roles = roles;
         _permissions = permissions;
         _sender = sender;
+        _activation = activation;
         _unitOfWork = unitOfWork;
         _clock = clock;
     }

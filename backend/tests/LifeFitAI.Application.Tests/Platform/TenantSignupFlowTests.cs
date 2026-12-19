@@ -144,6 +144,20 @@ public sealed class TenantSignupFlowTests
     }
 
     [Fact]
+    public async Task SameGymName_IsAllowedForADifferentOwner()
+    {
+        await using var world = await World.CreateAsync();
+        var first = await world.Signups.Handle(World.Registration(world.FreePlanId, "Free", "shared-one@gym.test", "Shared Gym"), CancellationToken.None);
+        var verified = await world.Signups.Handle(new VerifyTenantSignupCommand(world.Mail.Token!), CancellationToken.None);
+        var second = await world.Signups.Handle(World.Registration(world.FreePlanId, "Free", "shared-two@gym.test", "Shared Gym") with { OwnerPhone = "9810000002", BusinessPhone = "9810000002" }, CancellationToken.None);
+
+        first.IsSuccess.Should().BeTrue();
+        verified.IsSuccess.Should().BeTrue();
+        second.IsSuccess.Should().BeTrue();
+        (await world.Db.TenantSignups.CountAsync(item => item.BusinessName == "Shared Gym")).Should().Be(2);
+    }
+
+    [Fact]
     public void SetupEmail_DoesNotContainAPassword()
     {
         var rendered = SignupEmailLayout.Render(EmailTemplateKeys.AccountSetup, new Dictionary<string, string> { ["name"] = "Ada", ["business"] = "North", ["plan"] = "Pro", ["link"] = "https://growventur.com/account/setup?token=opaque" });

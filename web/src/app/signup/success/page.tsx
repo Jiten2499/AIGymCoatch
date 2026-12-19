@@ -7,6 +7,7 @@ import { api, ApiError } from "../../../lib/api";
 
 type Status = { status: string; paymentStatus: string; planName: string; billingPeriod: string; maskedEmail: string; setupPath?: string | null };
 type Checkout = { keyId: string; subscriptionId: string; name: string; description: string; amount: number; currency: string; businessName: string; email: string };
+type PaymentResult = { razorpay_payment_id?: string; razorpay_subscription_id?: string; razorpay_signature?: string };
 
 const setupMessage = "Payment successful. You will get a password set link on your email.";
 
@@ -15,11 +16,28 @@ function Success() {
   const reference = useSearchParams().get("reference") ?? "";
   const [status, setStatus] = useState<Status | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [setupPath, setSetupPath] = useState<string | null>(null);
+  const [paidSuccess, setPaidSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!reference) return;
-    void api<Status>(`/public/tenant-signups/status?reference=${encodeURIComponent(reference)}`).then(setStatus).catch(() => setStatus(null));
+    void api<Status>(`/public/tenant-signups/status?reference=${encodeURIComponent(reference)}`).then(async (next) => {
+      setStatus(next);
+      if (next.status !== "Completed") return;
+      setPaidSuccess(true);
+      setMessage(setupMessage);
+      const stored = sessionStorage.getItem(setupKey(reference));
+      if (stored) {
+        setSetupPath(stored);
+        return;
+      }
+      const issued = await api<{ setupPath: string | null }>("/public/tenant-signups/setup-path", { method: "POST", body: JSON.stringify({ reference }) });
+      if (issued.setupPath) {
+        sessionStorage.setItem(setupKey(reference), issued.setupPath);
+        setSetupPath(issued.setupPath);
+      }
+    }).catch(() => setStatus(null));
   }, [reference]);
 
   async function pay() {
@@ -28,7 +46,28 @@ function Success() {
     try {
       await loadCheckout();
       const session = await api<Checkout>("/public/tenant-signups/checkout", { method: "POST", body: JSON.stringify({ reference }) });
-      openCheckout(session, reference, router, setStatus, setMessage);
+      openCheckout(session, reference, async (result) => {
+        setPaidSuccess(true);
+        setMessage(setupMessage);
+        const confirmed = await confirmPayment(reference, session.subscriptionId, result);
+        if (confirmed) {
+          setStatus(confirmed);
+          if (confirmed.setupPath) {
+            sessionStorage.setItem(setupKey(reference), confirmed.setupPath);
+            setSetupPath(confirmed.setupPath);
+            return;
+          }
+        }
+        try {
+          const issued = await api<{ setupPath: string | null }>("/public/tenant-signups/setup-path", { method: "POST", body: JSON.stringify({ reference }) });
+          if (issued.setupPath) {
+            sessionStorage.setItem(setupKey(reference), issued.setupPath);
+            setSetupPath(issued.setupPath);
+          }
+        } catch {
+          // The email link remains available if the setup path is not ready yet.
+        }
+      }, setMessage);
     } catch (caught) {
       setMessage(caught instanceof ApiError ? caught.message : "Checkout could not be started.");
     } finally {
@@ -36,15 +75,15 @@ function Success() {
     }
   }
 
-  const paid = status?.status === "AwaitingPayment";
-  const ready = status?.status === "Completed";
+  const awaitingPayment = status?.status === "AwaitingPayment" && !paidSuccess;
+  const readyForPassword = paidSuccess || status?.status === "Completed";
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6">
-      <h1 className="text-3xl font-semibold">{paid ? "Your registration is saved." : ready ? "Payment successful." : "Your Growventur account is being prepared."}</h1>
+      <h1 className="text-3xl font-semibold">{awaitingPayment ? "Your registration is saved." : readyForPassword ? "Payment successful." : "Your Growventur account is being prepared."}</h1>
       <p className="mt-4 leading-7 text-muted">
-        {paid
+        {awaitingPayment
           ? "Your email address has been verified and your selected Growventur plan has been saved. Your account will be activated once the subscription payment process is completed."
-          : ready
+          : readyForPassword
             ? setupMessage
             : "The administrator will receive a secure account setup link. Use that one-time link to choose a password. No password is sent by email."}
       </p>
@@ -55,7 +94,12 @@ function Success() {
           <p className="mt-2 text-muted">{status.maskedEmail}</p>
         </div>
       ) : null}
-      {paid ? <button className="mt-6 min-h-11 rounded-full bg-accent px-4 font-semibold text-background disabled:opacity-60" disabled={busy} type="button" onClick={() => void pay()}>Continue to payment</button> : null}
+      {awaitingPayment ? <button className="mt-6 min-h-11 rounded-full bg-accent px-4 font-semibold text-background disabled:opacity-60" disabled={busy} type="button" onClick={() => void pay()}>Continue to payment</button> : null}
+      {readyForPassword ? (
+        <button className="mt-6 min-h-11 rounded-full bg-accent px-4 font-semibold text-background disabled:opacity-60" disabled={!setupPath} type="button" onClick={() => setupPath && router.push(setupPath)}>
+          {setupPath ? "Create password" : "Preparing password setup"}
+        </button>
+      ) : null}
       {message ? <p className="mt-4" role="status">{message}</p> : null}
       <Link className="mt-6 text-accent" href="/login">Go to sign in</Link>
     </main>
@@ -74,7 +118,7 @@ function loadCheckout() {
   });
 }
 
-function openCheckout(session: Checkout, reference: string, router: { replace: (path: string) => void }, setStatus: (status: Status) => void, onDone: (message: string) => void) {
+function openCheckout(session: Checkout, reference: string, onPaid: (result: PaymentResult) => Promise<void>, onDone: (message: string) => void) {
   const Razorpay = (window as unknown as { Razorpay?: new (options: object) => { open: () => void } }).Razorpay;
   if (!Razorpay) {
     onDone("Checkout could not be opened. Refresh and try again.");
@@ -86,52 +130,31 @@ function openCheckout(session: Checkout, reference: string, router: { replace: (
     name: session.name,
     description: session.description,
     prefill: { email: session.email, name: session.businessName },
-    handler: (response: { razorpay_payment_id?: string; razorpay_subscription_id?: string; razorpay_signature?: string }) => {
-      void finishPayment(reference, session.subscriptionId, response, router, setStatus, onDone);
+    handler: (response: PaymentResult) => {
+      void onPaid(response);
     },
     modal: { ondismiss: () => onDone("Checkout was closed. You can try again from this page.") },
   }).open();
 }
 
-async function finishPayment(reference: string, subscriptionId: string, response: { razorpay_payment_id?: string; razorpay_subscription_id?: string; razorpay_signature?: string }, router: { replace: (path: string) => void }, setStatus: (status: Status) => void, onDone: (message: string) => void) {
-  onDone("Payment successful. Preparing your password setup.");
-  try {
-    const confirmed = await api<Status>("/public/tenant-signups/checkout/confirm", { method: "POST", body: JSON.stringify({ reference, razorpayPaymentId: response.razorpay_payment_id ?? "", razorpaySubscriptionId: response.razorpay_subscription_id ?? subscriptionId, razorpaySignature: response.razorpay_signature ?? "" }) });
-    setStatus(confirmed);
-    if (confirmed.setupPath) {
-      onDone(confirmed.setupPath === "/login" ? "Payment successful. Sign in with your existing account. A confirmation email is also on its way." : setupMessage);
-      router.replace(confirmed.setupPath);
-      return;
-    }
-    if (confirmed.status === "Completed") {
-      onDone(setupMessage);
-      return;
-    }
-  } catch {
-    // Webhook provisioning can finish after the browser confirm call.
-  }
-
-  const completed = await waitForCompletion(reference);
-  if (completed) {
-    setStatus(completed);
-    onDone(setupMessage);
-    return;
-  }
-
-  onDone(setupMessage);
+function setupKey(reference: string) {
+  return `lifefit.signup.setup.${reference}`;
 }
 
-async function waitForCompletion(reference: string) {
-  for (let attempt = 0; attempt < 8; attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+async function confirmPayment(reference: string, subscriptionId: string, response: PaymentResult) {
+  const body = JSON.stringify({ reference, razorpayPaymentId: response.razorpay_payment_id ?? "", razorpaySubscriptionId: response.razorpay_subscription_id ?? subscriptionId, razorpaySignature: response.razorpay_signature ?? "" });
+  for (let attempt = 0; attempt < 6; attempt++) {
     try {
-      const status = await api<Status>(`/public/tenant-signups/status?reference=${encodeURIComponent(reference)}`);
-      if (status.status === "Completed") {
-        return status;
+      const confirmed = await api<Status>("/public/tenant-signups/checkout/confirm", { method: "POST", body });
+      if (confirmed.setupPath || confirmed.status === "Completed") {
+        if (confirmed.setupPath) return confirmed;
+        const refreshed = await api<Status>("/public/tenant-signups/checkout/confirm", { method: "POST", body });
+        return refreshed.setupPath ? refreshed : confirmed;
       }
     } catch {
-      // Keep polling while provisioning finishes.
+      // Retry while the subscription confirmation settles.
     }
+    await new Promise((resolve) => setTimeout(resolve, 1500));
   }
   return null;
 }
