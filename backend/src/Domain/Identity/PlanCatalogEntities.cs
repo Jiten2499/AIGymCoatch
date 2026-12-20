@@ -150,6 +150,17 @@ public sealed class PlanDefinition : BaseEntity
     }
 
     public void Retire() => Status = PlanStatus.Retired;
+
+    public bool Delete(DateTime utcNow)
+    {
+        if (Status is not (PlanStatus.Inactive or PlanStatus.Draft))
+        {
+            return false;
+        }
+
+        SoftDelete(utcNow);
+        return true;
+    }
 }
 
 public sealed class FeatureDefinition : BaseEntity

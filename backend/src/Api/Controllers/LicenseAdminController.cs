@@ -73,6 +73,10 @@ public sealed class LicenseAdminController : ApiControllerBase
     public async Task<IActionResult> RetirePlan(Guid id, CancellationToken cancellationToken) =>
         (await Sender.Send(new RetirePlanCommand(id), cancellationToken)).ToActionResult();
 
+    [HttpDelete("platform/plans/{id:guid}")]
+    public async Task<IActionResult> DeletePlan(Guid id, CancellationToken cancellationToken) =>
+        (await Sender.Send(new DeletePlanCommand(id), cancellationToken)).ToActionResult();
+
     [HttpPut("platform/plans/{id:guid}/features")]
     public async Task<IActionResult> SetFeature(Guid id, [FromBody] PlanFeatureBody body, CancellationToken cancellationToken) =>
         (await Sender.Send(new SetPlanFeatureCommand(id, body.FeatureCode, body.Enabled), cancellationToken)).ToActionResult();

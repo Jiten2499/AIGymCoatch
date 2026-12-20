@@ -39,11 +39,23 @@ public sealed record DeactivatePlanCommand(Guid PlanId) : IRequest<Result>;
 
 public sealed record RetirePlanCommand(Guid PlanId) : IRequest<Result>;
 
+public sealed record DeletePlanCommand(Guid PlanId) : IRequest<Result>;
+
+public static class PlanDeleteErrors
+{
+    public static readonly Error NotInactive = new("license.plan_not_inactive", "Only inactive or draft plans can be deleted. Deactivate the plan first.");
+
+    public static readonly Error SystemPlan = new("license.plan_system", "The built-in free plans cannot be deleted.");
+
+    public static readonly Error InUse = new("license.plan_in_use", "This plan has subscriptions, purchases, or open signups. Retire it instead of deleting it.");
+}
+
 public sealed class PlanLifecycleHandler :
     IRequestHandler<UpdatePlanCommand, Result>,
     IRequestHandler<ActivatePlanCommand, Result>,
     IRequestHandler<DeactivatePlanCommand, Result>,
-    IRequestHandler<RetirePlanCommand, Result>
+    IRequestHandler<RetirePlanCommand, Result>,
+    IRequestHandler<DeletePlanCommand, Result>
 {
     private readonly ICurrentActor _actor;
     private readonly IRoleRepository _roles;
@@ -96,6 +108,40 @@ public sealed class PlanLifecycleHandler :
             plan.Retire();
             return true;
         }, cancellationToken);
+
+    public async Task<Result> Handle(DeletePlanCommand request, CancellationToken cancellationToken)
+    {
+        if (await SuperAdminAsync(cancellationToken).ConfigureAwait(false) is { IsFailure: true } denied)
+        {
+            return denied;
+        }
+
+        var plan = await _store.GetPlanAsync(request.PlanId, cancellationToken).ConfigureAwait(false);
+        if (plan is null)
+        {
+            return Result.Failure(new Error("license.not_found", "The plan was not found."));
+        }
+
+        if (plan.Code is SubscriptionIssuance.PersonalFree or SubscriptionIssuance.BusinessFree)
+        {
+            return Result.Failure(PlanDeleteErrors.SystemPlan);
+        }
+
+        if (plan.Status is not (PlanStatus.Inactive or PlanStatus.Draft))
+        {
+            return Result.Failure(PlanDeleteErrors.NotInactive);
+        }
+
+        if (await _store.PlanInUseAsync(plan.Id, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Failure(PlanDeleteErrors.InUse);
+        }
+
+        plan.Delete(_clock.UtcNow);
+        await AuditAsync(null, "PlanDeleted", "Plan", plan.Id, plan.Code, cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return Result.Success();
+    }
 
     private async Task<Result> ChangePlanAsync(Guid planId, string action, Func<PlanDefinition, bool> change, CancellationToken cancellationToken)
     {
