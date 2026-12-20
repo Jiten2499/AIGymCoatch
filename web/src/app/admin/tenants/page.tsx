@@ -15,6 +15,12 @@ function planFor(tenantId: string, licenses: TenantLicense[]) {
   return rows.find((license) => license.usable)?.planCode ?? rows.find((license) => license.status === "Active")?.planCode ?? "—";
 }
 
+function activeLicense(tenantId: string | undefined, licenses: TenantLicense[]) {
+  if (!tenantId) return null;
+  const rows = licenses.filter((license) => license.tenantId === tenantId && !license.revokedAt);
+  return rows.find((license) => license.usable) ?? rows.find((license) => license.status === "Active") ?? null;
+}
+
 export default function TenantsPage() {
   const client = useQueryClient();
   const tenants = useQuery({ queryKey: ["platform-tenants"], queryFn: () => api<Page<PlatformTenant>>("/platform/tenants?page=1&pageSize=100") });
@@ -27,6 +33,17 @@ export default function TenantsPage() {
   const licenses = useQuery({ queryKey: ["licenses"], queryFn: () => api<Page<TenantLicense>>("/platform/licenses?page=1&pageSize=100") });
   const rows = tenants.data?.items ?? [];
   const selectedRows = rows.filter((row) => selected.has(row.id));
+  const [revoking, setRevoking] = useState(false);
+  const revocable = selectedRows.length === 1 ? activeLicense(selectedRows[0].id, licenses.data?.items ?? []) : null;
+  const revoke = useMutation({
+    mutationFn: (licenseId: string) => api(`/platform/licenses/${licenseId}/revoke`, { method: "POST" }),
+    onSuccess: async () => {
+      setRevoking(false);
+      await client.invalidateQueries({ queryKey: ["licenses"] });
+      await client.invalidateQueries({ queryKey: ["platform-tenants"] });
+    },
+    onError: () => setRevoking(false),
+  });
   const remove = useMutation({
     mutationFn: (tenantIds: string[]) => api("/platform/tenants/delete", { method: "POST", body: JSON.stringify({ tenantIds }) }),
     onSuccess: async () => {
@@ -72,11 +89,13 @@ export default function TenantsPage() {
           <button className="min-h-11 rounded-full bg-accent px-4 font-semibold text-background" onClick={() => setAdding(true)} type="button">Add business</button>
           <button className="min-h-11 rounded-full border border-line px-4" disabled={selectedRows.length !== 1} onClick={() => setEditing(true)} type="button">Edit</button>
           <button className="min-h-11 rounded-full border border-line px-4" disabled={selectedRows.length !== 1} onClick={() => setAssigning(true)} type="button">Assign plan</button>
+          <button className="min-h-11 rounded-full border border-line px-4" disabled={!revocable} onClick={() => setRevoking(true)} type="button">Revoke plan</button>
           <button className="min-h-11 rounded-full border border-line px-4" disabled={selectedRows.length === 0} onClick={() => setConfirmDelete(true)} type="button">Delete</button>
           <button className="min-h-11 rounded-full border border-line px-4" onClick={() => void tenants.refetch()} type="button">{tenants.isFetching ? "Refreshing..." : "Refresh"}</button>
         </div>
       </div>
       {remove.error instanceof ApiError ? <p className="mt-4" role="alert">{remove.error.message}</p> : null}
+      {revoke.error instanceof ApiError ? <p className="mt-4" role="alert">{revoke.error.message}</p> : null}
       <div className="mt-6">
         <DataTable
           columns={[
@@ -134,6 +153,16 @@ export default function TenantsPage() {
           }}
           path={`/platform/tenants/${selectedRows[0].id}/plan`}
           title="Assign plan"
+        />
+      ) : null}
+      {revoking && revocable && selectedRows[0] ? (
+        <ConfirmDialog
+          body={`Revoke the ${revocable.planCode} plan from ${selectedRows[0].name}? The workspace loses that plan's features and seats until another plan is assigned. A Razorpay subscription, if any, is not cancelled here.`}
+          confirmLabel="Revoke plan"
+          onCancel={() => setRevoking(false)}
+          onConfirm={() => revoke.mutate(revocable.licenseId)}
+          pending={revoke.isPending}
+          title="Revoke tenant plan"
         />
       ) : null}
       {issued ? <PasswordDialog created={issued} onClose={() => setIssued(null)} /> : null}
