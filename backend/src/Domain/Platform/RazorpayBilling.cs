@@ -206,7 +206,7 @@ public sealed class SaasSubscription
     public bool MatchesOffer(decimal price, string currency, string razorpayPlanId) =>
         TenantId is null && PriceSnapshot == price && Currency == currency && RazorpayPlanId == razorpayPlanId;
 
-    public bool CanReplace() => TenantId is null && Status is "Created" or "PendingAuthorization" or "Failed" or "Cancelled";
+    public bool CanReplace() => TenantId is null && Status is "Created" or "PendingAuthorization" or "Failed" or "Cancelled" or "Halted" or "Expired";
 
     public void Retarget(Guid planId, string period, decimal price, string currency, string environment, string razorpayPlanId, string razorpaySubscriptionId, DateTime utcNow)
     {

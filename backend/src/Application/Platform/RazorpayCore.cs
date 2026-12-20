@@ -27,6 +27,8 @@ public static class RazorpaySubscriptionState
 {
     public static bool GrantsAccess(string status) => status is "Authenticated" or "Active";
 
+    public static bool PaymentFailed(string status) => status is "Halted" or "Cancelled" or "Expired" or "Failed";
+
     public static string Normalize(string status) => status.ToLowerInvariant() switch
     {
         "authenticated" => "Authenticated",

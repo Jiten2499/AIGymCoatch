@@ -2,44 +2,68 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../../../lib/api";
 
 type Status = { status: string; paymentStatus: string; planName: string; billingPeriod: string; maskedEmail: string; setupPath?: string | null };
 type Checkout = { keyId: string; subscriptionId: string; name: string; description: string; amount: number; currency: string; businessName: string; email: string };
-type PaymentResult = { razorpay_payment_id?: string; razorpay_subscription_id?: string; razorpay_signature?: string };
 
-const setupMessage = "Payment successful. You will get a password set link on your email.";
-const pendingMessage = "Payment received. Your workspace is being activated. Refresh this page in a minute; you will not be charged again.";
+const pollAttempts = 20;
+const pollDelayMs = 3000;
 
 function Success() {
   const router = useRouter();
   const reference = useSearchParams().get("reference") ?? "";
   const [status, setStatus] = useState<Status | null>(null);
+  const [checking, setChecking] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
-  const [setupPath, setSetupPath] = useState<string | null>(null);
-  const [paidSuccess, setPaidSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+
+  const settle = useCallback(async () => {
+    if (running.current) return;
+    running.current = true;
+    setChecking(true);
+    setMessage(null);
+    try {
+      for (let attempt = 0; attempt < pollAttempts; attempt++) {
+        const next = await api<Status>("/public/tenant-signups/checkout/settle", { method: "POST", body: JSON.stringify({ reference }) });
+        setStatus(next);
+        if (next.status === "Completed") {
+          if (next.setupPath) {
+            router.push(next.setupPath);
+            return;
+          }
+          setMessage("Payment successful. Your password setup link is on its way to your email.");
+          return;
+        }
+        if (next.paymentStatus === "Failed" || next.status === "ProvisioningFailed" || next.status !== "AwaitingPayment") return;
+        await new Promise((resolve) => setTimeout(resolve, pollDelayMs));
+      }
+      setMessage("Razorpay has not confirmed the payment yet. If money was deducted, it will be confirmed automatically within a few minutes. You will not be charged twice.");
+    } catch (caught) {
+      setMessage(caught instanceof ApiError ? caught.message : "The payment status could not be checked. Refresh this page to try again.");
+    } finally {
+      running.current = false;
+      setChecking(false);
+    }
+  }, [reference, router]);
 
   useEffect(() => {
     if (!reference) return;
-    void api<Status>(`/public/tenant-signups/status?reference=${encodeURIComponent(reference)}`).then(async (next) => {
+    void api<Status>(`/public/tenant-signups/status?reference=${encodeURIComponent(reference)}`).then((next) => {
       setStatus(next);
-      if (next.status !== "Completed") return;
-      setPaidSuccess(true);
-      setMessage(setupMessage);
-      const stored = sessionStorage.getItem(setupKey(reference));
-      if (stored) {
-        setSetupPath(stored);
+      if (next.status === "Completed" || next.paymentStatus === "Pending") {
+        void settle();
         return;
       }
-      const issued = await api<{ setupPath: string | null }>("/public/tenant-signups/setup-path", { method: "POST", body: JSON.stringify({ reference }) });
-      if (issued.setupPath) {
-        sessionStorage.setItem(setupKey(reference), issued.setupPath);
-        setSetupPath(issued.setupPath);
-      }
-    }).catch(() => setStatus(null));
-  }, [reference]);
+      setChecking(false);
+    }).catch((caught: unknown) => {
+      setStatus(null);
+      setChecking(false);
+      setMessage(caught instanceof ApiError ? caught.message : "This registration could not be loaded.");
+    });
+  }, [reference, settle]);
 
   async function pay() {
     setBusy(true);
@@ -47,50 +71,18 @@ function Success() {
     try {
       await loadCheckout();
       const session = await api<Checkout>("/public/tenant-signups/checkout", { method: "POST", body: JSON.stringify({ reference }) });
-      openCheckout(session, reference, async (result) => {
-        setPaidSuccess(true);
-        setMessage("Payment received. Activating your account…");
-        const confirmed = await confirmPayment(reference, session.subscriptionId, result);
-        if (confirmed) {
-          setStatus(confirmed);
-          setMessage(confirmed.status === "Completed" ? setupMessage : pendingMessage);
-          if (confirmed.setupPath) {
-            sessionStorage.setItem(setupKey(reference), confirmed.setupPath);
-            setSetupPath(confirmed.setupPath);
-            return;
-          }
-        } else {
-          setMessage(pendingMessage);
-        }
-        try {
-          const issued = await api<{ setupPath: string | null }>("/public/tenant-signups/setup-path", { method: "POST", body: JSON.stringify({ reference }) });
-          if (issued.setupPath) {
-            sessionStorage.setItem(setupKey(reference), issued.setupPath);
-            setSetupPath(issued.setupPath);
-          }
-        } catch {
-          // The email link remains available if the setup path is not ready yet.
-        }
-        for (let attempt = 0; attempt < 10 && !sessionStorage.getItem(setupKey(reference)); attempt++) {
-          await new Promise((resolve) => setTimeout(resolve, 3000));
-          try {
-            const next = await api<Status>(`/public/tenant-signups/status?reference=${encodeURIComponent(reference)}`);
-            setStatus(next);
-            if (next.status === "Completed") {
-              setMessage(setupMessage);
-              const issued = await api<{ setupPath: string | null }>("/public/tenant-signups/setup-path", { method: "POST", body: JSON.stringify({ reference }) });
-              if (issued.setupPath) {
-                sessionStorage.setItem(setupKey(reference), issued.setupPath);
-                setSetupPath(issued.setupPath);
-              }
-              break;
-            }
-            if (next.status === "ProvisioningFailed") break;
-          } catch {
-            // Keep polling while activation settles.
-          }
-        }
-      }, setMessage);
+      openCheckout(
+        session,
+        () => void settle(),
+        () => {
+          setMessage("Checkout was closed before the payment finished. You can try again.");
+          void refreshStatus(reference, setStatus);
+        },
+        (reason) => {
+          setMessage(`Payment failed: ${reason}. You can try again.`);
+          void settle();
+        },
+      );
     } catch (caught) {
       setMessage(caught instanceof ApiError ? caught.message : "Checkout could not be started.");
     } finally {
@@ -98,23 +90,45 @@ function Success() {
     }
   }
 
-  const awaitingPayment = status?.status === "AwaitingPayment" && !paidSuccess;
-  const readyForPassword = status?.status === "Completed";
-  const activationFailed = paidSuccess && status?.status === "ProvisioningFailed";
+  const completed = status?.status === "Completed";
+  const failed = status?.paymentStatus === "Failed";
+  const activationFailed = status?.status === "ProvisioningFailed";
+  const canPay = status?.status === "AwaitingPayment" && !checking;
+  const heading = completed
+    ? "Payment successful."
+    : checking
+      ? "Checking your payment…"
+      : failed
+        ? "Payment failed."
+        : activationFailed
+          ? "Payment received, but activation needs help."
+          : status?.status === "AwaitingPayment"
+            ? "Your registration is saved."
+            : status
+              ? "Your Growventur account is being prepared."
+              : "Registration not found.";
+
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6">
-      <h1 className="text-3xl font-semibold">{awaitingPayment ? "Your registration is saved." : readyForPassword ? "Payment successful." : activationFailed ? "Payment received, but activation needs help." : paidSuccess ? "Payment received." : "Your Growventur account is being prepared."}</h1>
-      <p className="mt-4 leading-7 text-muted">
-        {awaitingPayment
-          ? "Your email address has been verified and your selected Growventur plan has been saved. Your account will be activated once the subscription payment process is completed."
-          : readyForPassword
-            ? setupMessage
-            : activationFailed
-              ? "Your payment is recorded. Growventur support will finish setting up your workspace; you do not need to pay again."
-              : paidSuccess
-                ? pendingMessage
-                : "The administrator will receive a secure account setup link. Use that one-time link to choose a password. No password is sent by email."}
-      </p>
+      <h1 className="text-3xl font-semibold">{heading}</h1>
+      {checking ? (
+        <div aria-live="polite" className="mt-6 flex items-center gap-4 rounded-2xl border border-line bg-surface p-4" role="status">
+          <span aria-hidden="true" className="h-8 w-8 animate-spin rounded-full border-4 border-line border-t-accent" />
+          <p>Confirming your payment with Razorpay and setting up your workspace. This usually takes less than a minute. Please do not close this page.</p>
+        </div>
+      ) : (
+        <p className="mt-4 leading-7 text-muted">
+          {completed
+            ? "Your workspace is ready. Use the password setup link sent to your email to choose a password."
+            : failed
+              ? "Razorpay did not complete this payment. You can retry with the same or a different payment method."
+              : activationFailed
+                ? "Your payment is recorded. Growventur support will finish setting up your workspace; you do not need to pay again."
+                : !status
+                  ? "Check the link from your verification email, or start the registration again."
+                  : "Your email address has been verified and your selected Growventur plan has been saved. Your account will be activated once the payment is completed."}
+        </p>
+      )}
       {status ? (
         <div className="mt-6 rounded-2xl border border-line bg-surface p-4 text-sm">
           <p>{status.planName}</p>
@@ -122,16 +136,29 @@ function Success() {
           <p className="mt-2 text-muted">{status.maskedEmail}</p>
         </div>
       ) : null}
-      {awaitingPayment ? <button className="mt-6 min-h-11 rounded-full bg-accent px-4 font-semibold text-background disabled:opacity-60" disabled={busy} type="button" onClick={() => void pay()}>Continue to payment</button> : null}
-      {readyForPassword ? (
-        <button className="mt-6 min-h-11 rounded-full bg-accent px-4 font-semibold text-background disabled:opacity-60" disabled={!setupPath} type="button" onClick={() => setupPath && router.push(setupPath)}>
-          {setupPath ? "Create password" : "Preparing password setup"}
+      {canPay ? (
+        <button className="mt-6 min-h-11 rounded-full bg-accent px-4 font-semibold text-background disabled:opacity-60" disabled={busy} type="button" onClick={() => void pay()}>
+          {failed || status?.paymentStatus === "Pending" ? "Retry payment" : "Continue to payment"}
         </button>
+      ) : null}
+      {completed && status?.setupPath ? (
+        <button className="mt-6 min-h-11 rounded-full bg-accent px-4 font-semibold text-background" type="button" onClick={() => router.push(status.setupPath!)}>Create password</button>
+      ) : null}
+      {!checking && status?.paymentStatus === "Pending" && status.status === "AwaitingPayment" ? (
+        <button className="mt-3 min-h-11 rounded-full border border-line px-4" type="button" onClick={() => void settle()}>Check payment again</button>
       ) : null}
       {message ? <p className="mt-4" role="status">{message}</p> : null}
       <Link className="mt-6 text-accent" href="/login">Go to sign in</Link>
     </main>
   );
+}
+
+async function refreshStatus(reference: string, setStatus: (status: Status) => void) {
+  try {
+    setStatus(await api<Status>(`/public/tenant-signups/status?reference=${encodeURIComponent(reference)}`));
+  } catch {
+    // The existing status stays on screen.
+  }
 }
 
 function loadCheckout() {
@@ -146,45 +173,23 @@ function loadCheckout() {
   });
 }
 
-function openCheckout(session: Checkout, reference: string, onPaid: (result: PaymentResult) => Promise<void>, onDone: (message: string) => void) {
-  const Razorpay = (window as unknown as { Razorpay?: new (options: object) => { open: () => void } }).Razorpay;
+function openCheckout(session: Checkout, onPaid: () => void, onDismiss: () => void, onFailed: (reason: string) => void) {
+  const Razorpay = (window as unknown as { Razorpay?: new (options: object) => { open: () => void; on: (event: string, handler: (response: { error?: { description?: string } }) => void) => void } }).Razorpay;
   if (!Razorpay) {
-    onDone("Checkout could not be opened. Refresh and try again.");
+    onDismiss();
     return;
   }
-  new Razorpay({
+  const checkout = new Razorpay({
     key: session.keyId,
     subscription_id: session.subscriptionId,
     name: session.name,
     description: session.description,
     prefill: { email: session.email, name: session.businessName },
-    handler: (response: PaymentResult) => {
-      void onPaid(response);
-    },
-    modal: { ondismiss: () => onDone("Checkout was closed. You can try again from this page.") },
-  }).open();
-}
-
-function setupKey(reference: string) {
-  return `lifefit.signup.setup.${reference}`;
-}
-
-async function confirmPayment(reference: string, subscriptionId: string, response: PaymentResult) {
-  const body = JSON.stringify({ reference, razorpayPaymentId: response.razorpay_payment_id ?? "", razorpaySubscriptionId: response.razorpay_subscription_id ?? subscriptionId, razorpaySignature: response.razorpay_signature ?? "" });
-  for (let attempt = 0; attempt < 6; attempt++) {
-    try {
-      const confirmed = await api<Status>("/public/tenant-signups/checkout/confirm", { method: "POST", body });
-      if (confirmed.setupPath || confirmed.status === "Completed") {
-        if (confirmed.setupPath) return confirmed;
-        const refreshed = await api<Status>("/public/tenant-signups/checkout/confirm", { method: "POST", body });
-        return refreshed.setupPath ? refreshed : confirmed;
-      }
-    } catch {
-      // Retry while the subscription confirmation settles.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-  }
-  return null;
+    handler: () => onPaid(),
+    modal: { ondismiss: onDismiss },
+  });
+  checkout.on("payment.failed", (response) => onFailed(response.error?.description ?? "the payment was not completed"));
+  checkout.open();
 }
 
 export default function SignupSuccessPage() {

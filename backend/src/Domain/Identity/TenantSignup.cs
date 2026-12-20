@@ -296,13 +296,21 @@ public sealed class TenantSignup : SharedKernel.Primitives.BaseEntity
     {
         RazorpayPlanId = planId;
         RazorpaySubscriptionId = subscriptionId;
-        if (PaymentStatus == SignupPaymentStatus.NotStarted)
+        if (PaymentStatus is SignupPaymentStatus.NotStarted or SignupPaymentStatus.Failed)
         {
             PaymentStatus = SignupPaymentStatus.Pending;
         }
     }
 
     public void MarkSubscriptionAuthorized() => PaymentStatus = SignupPaymentStatus.Paid;
+
+    public void MarkPaymentFailed()
+    {
+        if (Status == TenantSignupStatus.AwaitingPayment && PaymentStatus is SignupPaymentStatus.NotStarted or SignupPaymentStatus.Pending)
+        {
+            PaymentStatus = SignupPaymentStatus.Failed;
+        }
+    }
 }
 
 public sealed class SignupVerificationToken

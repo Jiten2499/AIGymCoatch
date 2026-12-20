@@ -75,6 +75,10 @@ public sealed class RazorpayPublicController : ApiControllerBase
     public async Task<IActionResult> Confirm(RazorpayConfirmBody body, CancellationToken cancellationToken) =>
         (await Sender.Send(new ConfirmRazorpayCheckoutCommand(body.Reference, body.RazorpayPaymentId, body.RazorpaySubscriptionId, body.RazorpaySignature), cancellationToken)).ToActionResult();
 
+    [HttpPost("public/tenant-signups/checkout/settle")]
+    public async Task<IActionResult> Settle(RazorpayReferenceBody body, CancellationToken cancellationToken) =>
+        (await Sender.Send(new SettleSignupCheckoutCommand(body.Reference), cancellationToken)).ToActionResult();
+
     [HttpPost("public/tenant-signups/setup-path")]
     public async Task<IActionResult> SetupPath(RazorpayReferenceBody body, CancellationToken cancellationToken) =>
         (await Sender.Send(new GetSignupSetupPathCommand(body.Reference), cancellationToken)).ToActionResult();
