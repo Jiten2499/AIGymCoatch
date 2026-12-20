@@ -9,6 +9,7 @@ import type { GymMembership } from "../../../lib/gym";
 import { ptPackageLabel, type PtPackageOption } from "../../../lib/ptPackage";
 import type { Coach, Page } from "../../../lib/types";
 import { PtPackagePaymentDialog } from "./PtPackagePaymentDialog";
+import { PtPendingPaymentDialog } from "./PtPendingPaymentDialog";
 
 type Assignment = {
   id: string;
@@ -38,14 +39,18 @@ type Session = {
   consumptionStatus: string | null;
 };
 
+const currentStatuses = new Set(["Active", "PendingPayment"]);
+
 export function MemberTraining({
   canAssign,
+  canPay,
   canRecord,
   memberId,
   tenantId,
   trainerId,
 }: {
   canAssign: boolean;
+  canPay: boolean;
   canRecord: boolean;
   memberId: string;
   tenantId: string | null;
@@ -72,29 +77,78 @@ export function MemberTraining({
     await client.invalidateQueries({ queryKey: ["member-pt", tenantId, memberId] });
     await client.invalidateQueries({ queryKey: ["member-pt-sessions", tenantId, memberId] });
     await client.invalidateQueries({ queryKey: ["memberships", tenantId, memberId] });
+    await client.invalidateQueries({ queryKey: ["member-pt-payments", tenantId] });
     await client.invalidateQueries({ queryKey: ["ledger-summary", tenantId] });
     await client.invalidateQueries({ queryKey: ["ledger-transactions", tenantId] });
     await client.invalidateQueries({ queryKey: ["financial-accounts", tenantId] });
   };
   const names = new Map((trainers.data?.items ?? []).map((trainer) => [trainer.id, `${trainer.firstName} ${trainer.lastName}`]));
   const name = (id: string | null) => (id ? names.get(id) ?? "Trainer" : "—");
+  const rows = assignments.data ?? [];
+  const current = rows.filter((item) => currentStatuses.has(item.status));
+  const earlier = rows.filter((item) => !currentStatuses.has(item.status));
+  const [payingId, setPayingId] = useState<string | null>(null);
+  const paying = current.find((item) => item.id === payingId) ?? null;
 
   return (
     <section className="mt-6 grid gap-4">
       {assignments.error instanceof ApiError ? <p role="alert">{assignments.error.message}</p> : null}
-      {canAssign ? <AssignForm memberId={memberId} onAssigned={refresh} trainerId={trainerId} trainers={trainers.data?.items ?? []} /> : null}
-      <ScrollableGrid>
-      <div className="grid w-max min-w-full gap-3">
-        {(assignments.data ?? []).map((item) => (
-          <article className="rounded-2xl border border-line bg-surface p-4 text-sm" key={item.id}>
-            <h2 className="font-semibold">{item.packageName}</h2>
-            <p className="mt-1 text-muted">Valid {item.startDate} to {item.endDate} · {item.status} · {item.paymentStatus}</p>
-            <p className="mt-1">Sessions remaining {item.sessionsRemaining} of {item.sessionCount} · {name(item.trainerId)} · {formatAmount(item.price, currency)}{item.amountPaid ? ` · Paid ${formatAmount(item.amountPaid, currency)}${item.paymentMethod ? ` by ${item.paymentMethod}` : ""}${item.paymentDate ? ` on ${item.paymentDate}` : ""}` : ""}</p>
-          </article>
-        ))}
-        {assignments.data && assignments.data.length === 0 ? <p className="text-muted">No personal-training package is assigned.</p> : null}
-      </div>
-      </ScrollableGrid>
+      {current.length > 0 ? (
+        <div className="grid gap-3">
+          <h2 className="font-semibold">Assigned PT package</h2>
+          {current.map((item) => {
+            const paid = item.amountPaid ?? 0;
+            const pending = Math.max(0, item.price - paid);
+            const code = item.currency || currency;
+            return (
+              <article className="rounded-2xl border border-line bg-surface p-4 text-sm" key={item.id}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-semibold">{item.packageName}</h3>
+                    <p className="mt-1 text-muted">Valid {item.startDate} to {item.endDate} · {item.status} · Trainer {name(item.trainerId)}</p>
+                    <p className="mt-1">Sessions remaining {item.sessionsRemaining} of {item.sessionCount}</p>
+                  </div>
+                  {canPay && pending > 0 ? <button className="min-h-11 rounded-full bg-accent px-4 font-semibold text-background" onClick={() => setPayingId(item.id)} type="button">Pay pending amount</button> : null}
+                </div>
+                <dl className="mt-3 grid gap-3 sm:grid-cols-4">
+                  <Amount label="Price" value={formatAmount(item.price, code)} />
+                  <Amount label="Paid" value={formatAmount(paid, code)} />
+                  <Amount label="Pending" value={formatAmount(pending, code)} />
+                  <Amount label="Payment status" value={`${item.paymentStatus}${item.paymentMethod ? ` · last by ${item.paymentMethod}` : ""}${item.paymentDate ? ` on ${item.paymentDate}` : ""}`} />
+                </dl>
+              </article>
+            );
+          })}
+        </div>
+      ) : canAssign && assignments.data ? <AssignForm memberId={memberId} onAssigned={refresh} trainerId={trainerId} trainers={trainers.data?.items ?? []} /> : null}
+      {paying ? (
+        <PtPendingPaymentDialog
+          assignmentId={paying.id}
+          currency={paying.currency || currency}
+          memberId={memberId}
+          onCancel={() => setPayingId(null)}
+          onSaved={async () => { setPayingId(null); await refresh(); }}
+          packageName={paying.packageName}
+          pending={Math.max(0, paying.price - (paying.amountPaid ?? 0))}
+        />
+      ) : null}
+      {earlier.length > 0 ? (
+        <>
+          <h2 className="font-semibold">Earlier packages</h2>
+          <ScrollableGrid>
+          <div className="grid w-max min-w-full gap-3">
+            {earlier.map((item) => (
+              <article className="rounded-2xl border border-line bg-surface p-4 text-sm" key={item.id}>
+                <h3 className="font-semibold">{item.packageName}</h3>
+                <p className="mt-1 text-muted">Valid {item.startDate} to {item.endDate} · {item.status} · {item.paymentStatus}</p>
+                <p className="mt-1">Sessions remaining {item.sessionsRemaining} of {item.sessionCount} · {name(item.trainerId)} · {formatAmount(item.price, item.currency || currency)} · Paid {formatAmount(item.amountPaid ?? 0, item.currency || currency)}</p>
+              </article>
+            ))}
+          </div>
+          </ScrollableGrid>
+        </>
+      ) : null}
+      {assignments.data && rows.length === 0 ? <p className="text-muted">No personal-training package is assigned.</p> : null}
       {canRecord ? <RecordForm assignments={assignments.data ?? []} memberId={memberId} onRecorded={refresh} trainerId={trainerId} trainers={trainers.data?.items ?? []} /> : null}
       <h2 className="font-semibold">Session history</h2>
       {sessions.error instanceof ApiError ? <p role="alert">{sessions.error.message}</p> : null}
@@ -111,6 +165,10 @@ export function MemberTraining({
       </ScrollableGrid>
     </section>
   );
+}
+
+function Amount({ label, value }: { label: string; value: string }) {
+  return <div><dt className="text-muted">{label}</dt><dd className="font-semibold">{value}</dd></div>;
 }
 
 function AssignForm({ memberId, onAssigned, trainerId, trainers }: { memberId: string; onAssigned: () => Promise<void>; trainerId: string | null; trainers: Coach[] }) {

@@ -60,7 +60,7 @@ export default function MemberDetailsPage() {
         ))}
       </div>
       {member.data && tab === "PT & Training" ? (
-        <MemberTraining canAssign={canUpdateMember(roles)} canRecord={canRecordPtSession(roles)} memberId={memberId} tenantId={tenantId} trainerId={member.data.assignedTrainerId ?? null} />
+        <MemberTraining canAssign={canUpdateMember(roles)} canPay={canReadPayments(roles)} canRecord={canRecordPtSession(roles)} memberId={memberId} tenantId={tenantId} trainerId={member.data.assignedTrainerId ?? null} />
       ) : null}
       {member.data && tab !== "PT & Training" ? (
         <MemberPanels canPay={canReadPayments(roles)} canUpdate={canUpdateMember(roles)} member={member.data} memberId={memberId} tab={tab} tenantId={tenantId} />
