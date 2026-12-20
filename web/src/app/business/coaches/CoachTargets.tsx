@@ -48,7 +48,7 @@ export function CoachMonthlyTargets({ coachId, targets, range, onChanged }: Coac
           ? "This goal is measured from completed personal-training sessions in the selected month."
           : targetType === "NewPtClients"
             ? "This goal is measured from new client assignments in the selected month."
-            : "This goal can be saved, but its actual stays unavailable until a personal-training payment is recorded."}
+            : "This goal is measured from posted payments collected on this trainer's PT packages in the selected month."}
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_7rem_auto] sm:items-end">
         <label className="grid gap-1 text-sm">Target name
@@ -89,8 +89,8 @@ function TargetRow({ item, onToggle }: { item: CoachTarget; onToggle: () => void
         </div>
         <button className="min-h-11 rounded-full border border-line px-3" onClick={onToggle} type="button">{item.isActive ? "Deactivate" : "Activate"}</button>
       </div>
-      <p className="mt-3">{item.actual === null ? "Actual unavailable" : item.actual} of {item.targetValue}{percent === null ? "" : ` · ${percent}%`}</p>
-      {percent === null ? <p className="mt-2 text-muted">Progress is not shown because this result is not stored.</p> : (
+      <p className="mt-3">{item.actual === null ? "Actual unavailable" : item.targetType === "PtRevenue" ? item.actual.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : item.actual} of {item.targetValue}{percent === null ? "" : ` · ${percent}%`}</p>
+      {percent === null ? null : (
         <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-surface">
           <div className="h-2 rounded-full bg-accent" style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
         </div>

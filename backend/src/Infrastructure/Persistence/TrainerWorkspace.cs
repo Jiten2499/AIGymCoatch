@@ -206,12 +206,14 @@ public sealed partial class TrainerWorkspace : ITrainerWorkspace
         var started = await _db.TrainerMemberAssignments.AsNoTracking().Where(item => item.TenantId == tenantId && item.StartDate >= from && item.StartDate <= to).ToListAsync(cancellationToken).ConfigureAwait(false);
         var sessions = await _db.PtSessions.AsNoTracking().Where(item => item.TenantId == tenantId && item.Status == PtSessionStatus.Completed && item.CompletedOn >= from && item.CompletedOn <= to).ToListAsync(cancellationToken).ConfigureAwait(false);
         var targets = await _db.TrainerTargets.AsNoTracking().Where(item => item.TenantId == tenantId && item.IsActive && item.PeriodStart <= to && item.PeriodEnd >= from).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var revenue = await PtRevenueByTrainerAsync(tenantId, from, to, cancellationToken).ConfigureAwait(false);
         return trainers.Select(trainer =>
         {
             var clients = started.Count(item => item.TrainerProfileId == trainer.Id);
             var completed = sessions.Count(item => item.TrainerProfileId == trainer.Id);
-            var mine = targets.Where(item => item.TrainerProfileId == trainer.Id).Select(item => TrainerPerformanceMath.Achievement(Actual(item.TargetType, clients, completed), item.TargetValue)).Where(item => item is not null).Select(item => item!.Value).ToArray();
-            return new TrainerPerformanceRow(trainer.Id, names.GetValueOrDefault(trainer.UserId, "Trainer"), null, completed, clients, mine.Length == 0 ? null : Math.Round(mine.Average(), 2, MidpointRounding.AwayFromZero));
+            var collected = revenue.GetValueOrDefault(trainer.Id);
+            var mine = targets.Where(item => item.TrainerProfileId == trainer.Id).Select(item => TrainerPerformanceMath.Achievement(Actual(item.TargetType, clients, completed, collected), item.TargetValue)).Where(item => item is not null).Select(item => item!.Value).ToArray();
+            return new TrainerPerformanceRow(trainer.Id, names.GetValueOrDefault(trainer.UserId, "Trainer"), collected, completed, clients, mine.Length == 0 ? null : Math.Round(mine.Average(), 2, MidpointRounding.AwayFromZero));
         }).ToArray();
     }
 
@@ -238,17 +240,19 @@ public sealed partial class TrainerWorkspace : ITrainerWorkspace
         var targets = await _db.TrainerTargets.AsNoTracking().Where(item => item.TenantId == tenantId && item.TrainerProfileId == trainerId && item.PeriodStart <= to && item.PeriodEnd >= from).ToListAsync(cancellationToken).ConfigureAwait(false);
         var clients = await _db.TrainerMemberAssignments.CountAsync(item => item.TenantId == tenantId && item.TrainerProfileId == trainerId && item.StartDate >= from && item.StartDate <= to, cancellationToken).ConfigureAwait(false);
         var sessions = await _db.PtSessions.CountAsync(item => item.TenantId == tenantId && item.TrainerProfileId == trainerId && item.Status == PtSessionStatus.Completed && item.CompletedOn >= from && item.CompletedOn <= to, cancellationToken).ConfigureAwait(false);
+        var revenue = await PtRevenueAsync(tenantId, trainerId, from, to, cancellationToken).ConfigureAwait(false);
         return targets.Select(item =>
         {
-            var actual = Actual(item.TargetType, clients, sessions);
+            var actual = Actual(item.TargetType, clients, sessions, revenue);
             return new TrainerTargetItem(item.Id, item.TargetType.ToString(), item.Period.ToString(), item.PeriodStart, item.PeriodEnd, item.TargetValue, actual, TrainerPerformanceMath.Achievement(actual, item.TargetValue), item.Name, item.IsActive);
         }).ToArray();
     }
 
-    private static decimal? Actual(TrainerTargetType type, int newClients, int sessions) => type switch
+    private static decimal? Actual(TrainerTargetType type, int newClients, int sessions, decimal revenue) => type switch
     {
         TrainerTargetType.NewPtClients => newClients,
         TrainerTargetType.PtSessions => sessions,
+        TrainerTargetType.PtRevenue => revenue,
         _ => null,
     };
 

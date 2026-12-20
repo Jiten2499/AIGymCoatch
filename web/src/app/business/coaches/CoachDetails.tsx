@@ -25,7 +25,7 @@ type Coach = {
   id: string; name: string; email: string; status: string; specialization: string | null; joiningDate: string | null; employeeCode: string | null;
   assignedMembers: number; activePtClients: number; newPtClients: number; achievementPercent: number | null;
   estimatedCommission: number; estimatedIncentive: number; pendingApproval: number; approvedAmount: number;
-  ptSessionsCompleted?: number | null; ptPackagesSold?: number | null;
+  ptSessionsCompleted?: number | null; ptPackagesSold?: number | null; ptRevenue?: number | null;
   assignments: Assignment[]; targets: Target[]; commissionRules: Rule[]; incentiveRules: Rule[]; calculations: Calculation[]; history: CoachHistoryItem[];
 };
 type TrainerRow = { id: string; name: string };
@@ -156,6 +156,7 @@ export function CoachDetails({ trainerId, onClose, onDeleted }: { trainerId: str
           month={month}
           newPtClients={data.newPtClients}
           ptPackagesSold={data.ptPackagesSold}
+          ptRevenue={data.ptRevenue ?? 0}
           ptSessionsCompleted={data.ptSessionsCompleted}
         />
       ) : null}
@@ -293,6 +294,5 @@ function RuleList({ empty, rules }: { empty: string; rules: Rule[] }) {
         </li>
       ))}
     </ul>
-    </ScrollableGrid>
-  );
+    </ScrollableGrid>);
 }

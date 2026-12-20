@@ -81,7 +81,7 @@ public sealed class TrainerManagementTests
         (await db.MemberProfiles.SingleAsync()).AssignedTrainerId.Should().Be(second.Id);
         var performance = await workspace.PerformanceAsync(_tenant, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), CancellationToken.None);
         performance.Single(item => item.TrainerId == second.Id).NewPtClients.Should().Be(1);
-        performance.Single(item => item.TrainerId == second.Id).PtRevenue.Should().BeNull();
+        performance.Single(item => item.TrainerId == second.Id).PtRevenue.Should().Be(0);
         performance.Single(item => item.TrainerId == second.Id).TargetAchievementPercent.Should().Be(100);
         var details = await workspace.DetailsAsync(_tenant, second.Id, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), CancellationToken.None);
         details!.Incentives.Should().ContainSingle().Which.Status.Should().Be("No target");
@@ -121,6 +121,39 @@ public sealed class TrainerManagementTests
         second.Should().Be(0);
         approved!.Status.Should().Be(CompensationStatus.Approved);
         (await workspace.CoachAsync(_other, trainer.Id, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), CancellationToken.None)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task PtRevenue_CountsCollectedPayments_AndFillsRevenueTargets()
+    {
+        await using var db = CreateDb();
+        var workspace = new TrainerWorkspace(db);
+        var user = User(_tenant);
+        db.Users.Add(user);
+        db.TenantMembers.Add(TenantMember.Create(Guid.NewGuid(), _tenant, user.Id, DateTime.UtcNow));
+        var member = MemberProfile.Create(Guid.NewGuid(), _tenant, null, "M-8", _today, "Ria", "Shah");
+        db.MemberProfiles.Add(member);
+        await db.SaveChangesAsync();
+        var trainer = (await workspace.CreateFromUserAsync(_tenant, user.Id, "E-8", null, null, _today, false, CancellationToken.None))!;
+        await db.SaveChangesAsync();
+        var package = PtPackage.Create(Guid.NewGuid(), _tenant, "Ten sessions", null, 10, 30, 5000m, "INR");
+        var assignment = MemberPtAssignment.Open(Guid.NewGuid(), package, member.Id, trainer.Id, _today);
+        assignment.RecordOpeningPayment(2000m, MembershipPaymentMethod.Cash, _today, null, null);
+        db.PtPackages.Add(package);
+        db.MemberPtAssignments.Add(assignment);
+        await workspace.AddTargetAsync(_tenant, trainer.Id, TrainerTargetType.PtRevenue, TrainerTargetPeriod.Monthly, _today, _today, 4000m, CancellationToken.None);
+        await db.SaveChangesAsync();
+
+        var from = new DateOnly(2026, 10, 1);
+        var to = new DateOnly(2026, 10, 31);
+        var performance = await workspace.PerformanceAsync(_tenant, from, to, CancellationToken.None);
+        var row = performance.Single(item => item.TrainerId == trainer.Id);
+        row.PtRevenue.Should().Be(2000m);
+        row.TargetAchievementPercent.Should().Be(50);
+        var details = await workspace.DetailsAsync(_tenant, trainer.Id, from, to, CancellationToken.None);
+        details!.Targets.Should().ContainSingle().Which.Actual.Should().Be(2000m);
+        var coach = await workspace.CoachAsync(_tenant, trainer.Id, from, to, CancellationToken.None);
+        coach!.PtRevenue.Should().Be(2000m);
     }
 
     [Fact]

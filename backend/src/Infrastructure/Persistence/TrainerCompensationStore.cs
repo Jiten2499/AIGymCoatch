@@ -54,17 +54,18 @@ public sealed partial class TrainerWorkspace
         var clients = await _db.TrainerMemberAssignments.CountAsync(item => item.TenantId == tenantId && item.TrainerProfileId == trainerId && item.StartDate >= from && item.StartDate <= to, cancellationToken).ConfigureAwait(false);
         var packagesSold = await _db.MemberPtAssignments.CountAsync(item => item.TenantId == tenantId && item.TrainerProfileId == trainerId && item.Status != MemberPtAssignmentStatus.Cancelled && item.StartDate >= from && item.StartDate <= to, cancellationToken).ConfigureAwait(false);
         var sessions = await _db.PtSessions.CountAsync(item => item.TenantId == tenantId && item.TrainerProfileId == trainerId && item.Status == PtSessionStatus.Completed && item.CompletedOn >= from && item.CompletedOn <= to, cancellationToken).ConfigureAwait(false);
+        var revenue = await PtRevenueAsync(tenantId, trainerId, from, to, cancellationToken).ConfigureAwait(false);
         var created = 0;
         var commissions = await _db.TrainerCommissionRules.Where(item => item.TenantId == tenantId && item.TrainerProfileId == trainerId).ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var rule in commissions.Where(item => item.Covers(from)))
         {
-            var amount = CoachCompensationMath.Commission(rule.Kind, rule.Percent, rule.FixedAmount, null, packagesSold);
+            var amount = CoachCompensationMath.Commission(rule.Kind, rule.Percent, rule.FixedAmount, revenue, packagesSold);
             if (amount is null || !await OpenCalculation(tenantId, trainerId, rule.Id, from, to, cancellationToken).ConfigureAwait(false))
             {
                 continue;
             }
 
-            _db.TrainerCompensationCalculations.Add(TrainerCompensationCalculation.Create(Guid.NewGuid(), tenantId, trainerId, CompensationKind.Commission, rule.Id, from, to, amount.Value, rule.Percent is not null ? "Eligible PT revenue is not recorded." : $"Standalone PT packages sold {packagesSold}."));
+            _db.TrainerCompensationCalculations.Add(TrainerCompensationCalculation.Create(Guid.NewGuid(), tenantId, trainerId, CompensationKind.Commission, rule.Id, from, to, amount.Value, rule.Percent is not null ? $"Eligible PT revenue {revenue}." : $"Standalone PT packages sold {packagesSold}."));
             created++;
         }
 
@@ -75,9 +76,10 @@ public sealed partial class TrainerWorkspace
             {
                 TrainerTargetType.NewPtClients => clients,
                 TrainerTargetType.PtSessions => sessions,
+                TrainerTargetType.PtRevenue => revenue,
                 _ => null,
             };
-            var amount = CoachCompensationMath.Incentive(rule.RewardKind, actual, rule.Threshold, rule.FixedAmount, rule.Percent, null);
+            var amount = CoachCompensationMath.Incentive(rule.RewardKind, actual, rule.Threshold, rule.FixedAmount, rule.Percent, revenue);
             if (amount is null || !await OpenCalculation(tenantId, trainerId, rule.Id, from, to, cancellationToken).ConfigureAwait(false))
             {
                 continue;
@@ -144,7 +146,8 @@ public sealed partial class TrainerWorkspace
             calculations.Select(item => new CoachCalculationRow(item.Id, item.Kind.ToString(), item.RuleId, names.GetValueOrDefault(item.RuleId, "Rule"), item.PeriodStart, item.PeriodEnd, item.Amount, item.Status.ToString(), item.Basis)).ToArray(),
             await History(tenantId, trainerId, assignments, cancellationToken).ConfigureAwait(false),
             sessions,
-            packagesSold);
+            packagesSold,
+            await PtRevenueAsync(tenantId, trainerId, from, to, cancellationToken).ConfigureAwait(false));
     }
 
     private async Task<bool> OpenCalculation(Guid tenantId, Guid trainerId, Guid ruleId, DateOnly from, DateOnly to, CancellationToken cancellationToken)

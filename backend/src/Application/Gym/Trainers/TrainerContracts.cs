@@ -71,7 +71,8 @@ public sealed record CoachWorkspace(
     IReadOnlyList<CoachCalculationRow> Calculations,
     IReadOnlyList<CoachHistoryRow> History,
     int PtSessionsCompleted = 0,
-    int PtPackagesSold = 0);
+    int PtPackagesSold = 0,
+    decimal PtRevenue = 0);
 
 public interface ITrainerWorkspace
 {

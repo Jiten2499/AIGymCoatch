@@ -3,6 +3,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { api } from "../../../lib/api";
+import { formatAmount, useWorkspaceCurrency } from "../../../lib/money";
 import { monthBounds } from "../../../lib/trainerPeriod";
 import { CoachKpiCard, CoachMetricIcon } from "./CoachKpiCard";
 
@@ -20,6 +21,7 @@ type CoachPerformanceProps = {
   newPtClients: number;
   ptSessionsCompleted?: number | null;
   ptPackagesSold?: number | null;
+  ptRevenue: number;
   activePtClients: number;
 };
 
@@ -54,8 +56,10 @@ export function CoachPerformance({
   newPtClients,
   ptSessionsCompleted,
   ptPackagesSold,
+  ptRevenue,
   activePtClients,
 }: CoachPerformanceProps) {
+  const currency = useWorkspaceCurrency();
   const months = useMemo(() => priorMonths(month, 6), [month]);
   const history = useQueries({
     queries: months.map((item) => {
@@ -91,7 +95,7 @@ export function CoachPerformance({
     { label: "New PT Clients", note: "Assignments that started in the selected period.", value: String(newPtClients) },
     { label: "PT Packages Sold", note: "Standalone package assignments recorded in the period.", value: displayCount(ptPackagesSold) },
     { label: "Active PT Clients", note: "Assignments still open at the end of the selected period.", value: String(activePtClients) },
-    { label: "Eligible PT Revenue", note: "Requires qualifying personal-training payment records.", value: "Unavailable" },
+    { label: "Eligible PT Revenue", note: "Posted payments collected on this trainer's PT packages in the selected period.", value: formatAmount(ptRevenue, currency) },
   ];
 
   return (
@@ -126,11 +130,11 @@ export function CoachPerformance({
 
       <section className="rounded-2xl border border-line bg-background p-5">
         <h3 className="text-base font-semibold">PT Revenue Summary</h3>
-        <p className="mt-1 text-sm text-muted">Eligible personal-training revenue for commission calculations.</p>
-        <div className="mt-4 rounded-xl border border-dashed border-line px-4 py-6">
+        <p className="mt-1 text-sm text-muted">Money collected on the personal-training packages for this trainer during the selected period.</p>
+        <div className="mt-4 rounded-xl border border-line px-4 py-6">
           <p className="text-sm text-muted">Eligible PT revenue</p>
-          <p className="mt-2 text-2xl font-semibold">Unavailable</p>
-          <p className="mt-2 max-w-2xl text-sm text-muted">No qualifying personal-training payment records exist for this period, so revenue is not shown as zero.</p>
+          <p className="mt-2 text-2xl font-semibold">{formatAmount(ptRevenue, currency)}</p>
+          <p className="mt-2 max-w-2xl text-sm text-muted">This is the sum of posted PT payments dated in the period. A package with no trainer, a voided payment, or a payment outside the period is not included. Zero means nothing was collected.</p>
         </div>
       </section>
 
