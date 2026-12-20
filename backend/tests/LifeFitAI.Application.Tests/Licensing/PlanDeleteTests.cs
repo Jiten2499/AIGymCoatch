@@ -31,6 +31,20 @@ public sealed class PlanDeleteTests
     }
 
     [Fact]
+    public async Task RetiredUnusedPlan_IsDeleted()
+    {
+        await using var db = CreateDb();
+        var plan = Seed(db, "RETIRED_PLAN", PlanStatus.Inactive);
+        plan.Retire();
+        await db.SaveChangesAsync();
+
+        var result = await Handler(db).Handle(new DeletePlanCommand(plan.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        (await db.Plans.AnyAsync(item => item.Id == plan.Id)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ActivePlan_IsNotDeleted()
     {
         await using var db = CreateDb();
@@ -53,6 +67,41 @@ public sealed class PlanDeleteTests
         var result = await Handler(db).Handle(new DeletePlanCommand(plan.Id), CancellationToken.None);
 
         result.Error.Should().Be(PlanDeleteErrors.InUse);
+    }
+
+    [Fact]
+    public async Task PlanUsage_ListsTheSubscriptionsThatBlockDelete()
+    {
+        await using var db = CreateDb();
+        var plan = Seed(db, "USED_PLAN", PlanStatus.Inactive);
+        var tenant = Tenant.Create(Guid.NewGuid(), "Iron Gym", TenantType.Gym);
+        db.Tenants.Add(tenant);
+        db.Subscriptions.Add(Subscription.ForTenant(Guid.NewGuid(), tenant.Id, plan.Id, DateTime.UtcNow, 1));
+        await db.SaveChangesAsync();
+
+        var result = await Handler(db).Handle(new GetPlanUsageQuery(plan.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.ActiveSubscriptions.Should().Be(1);
+        result.Value.Items.Should().ContainSingle(item => item.Kind == "Subscription" && item.Owner == "Iron Gym" && item.Blocking);
+    }
+
+    [Fact]
+    public async Task PlanWithOnlyRevokedSubscription_IsDeletedAndHistoryKeepsItsCode()
+    {
+        await using var db = CreateDb();
+        var plan = Seed(db, "REVOKED_PLAN", PlanStatus.Inactive);
+        var subscription = Subscription.ForTenant(Guid.NewGuid(), Guid.NewGuid(), plan.Id, DateTime.UtcNow, 1);
+        subscription.Cancel(DateTime.UtcNow, _userId);
+        db.Subscriptions.Add(subscription);
+        await db.SaveChangesAsync();
+
+        var usage = await Handler(db).Handle(new GetPlanUsageQuery(plan.Id), CancellationToken.None);
+        var result = await Handler(db).Handle(new DeletePlanCommand(plan.Id), CancellationToken.None);
+
+        usage.Value.Items.Should().ContainSingle(item => item.Status == "Cancelled" && !item.Blocking);
+        result.IsSuccess.Should().BeTrue();
+        (await new LicenseAdminStore(db).PlanCodeAsync(plan.Id, CancellationToken.None)).Should().Be("REVOKED_PLAN");
     }
 
     [Fact]

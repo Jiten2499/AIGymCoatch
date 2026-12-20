@@ -153,7 +153,7 @@ public sealed class PlanDefinition : BaseEntity
 
     public bool Delete(DateTime utcNow)
     {
-        if (Status is not (PlanStatus.Inactive or PlanStatus.Draft))
+        if (Status is not (PlanStatus.Inactive or PlanStatus.Draft or PlanStatus.Retired))
         {
             return false;
         }

@@ -58,6 +58,8 @@ public interface ILicenseAdminStore
 
     Task<bool> PlanInUseAsync(Guid planId, CancellationToken cancellationToken);
 
+    Task<PlanUsageResponse> PlanUsageAsync(Guid planId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<PlanResponse>> ListPlansAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<PublicBusinessPlan>> ListPublicBusinessPlansAsync(CancellationToken cancellationToken);

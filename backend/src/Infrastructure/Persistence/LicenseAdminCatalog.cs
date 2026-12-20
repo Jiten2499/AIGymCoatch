@@ -28,9 +28,9 @@ public sealed partial class LicenseAdminStore
 
     public async Task<PageResult<TenantLicenseAdminResponse>> ListLicensesAsync(PageQuery page, DateTime utcNow, CancellationToken cancellationToken)
     {
+        var personalPlans = await _db.Plans.IgnoreQueryFilters().Where(plan => plan.AppliesTo == "Personal").Select(plan => plan.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         var query = from subscription in _db.Subscriptions
-                    join plan in _db.Plans on subscription.PlanId equals plan.Id
-                    where subscription.SubscriberType == SubscriberType.Tenant && plan.AppliesTo != "Personal"
+                    where subscription.SubscriberType == SubscriberType.Tenant && !personalPlans.Contains(subscription.PlanId)
                     orderby subscription.ExpiresAt
                     select subscription;
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
@@ -63,7 +63,7 @@ public sealed partial class LicenseAdminStore
         var planIds = subscriptions.Select(subscription => subscription.PlanId).Distinct().ToArray();
         var subscriptionIds = subscriptions.Select(subscription => subscription.Id).ToArray();
         var users = await _db.Users.Where(user => userIds.Contains(user.Id)).ToDictionaryAsync(user => user.Id, cancellationToken).ConfigureAwait(false);
-        var plans = await _db.Plans.Where(plan => planIds.Contains(plan.Id)).ToDictionaryAsync(plan => plan.Id, cancellationToken).ConfigureAwait(false);
+        var plans = await _db.Plans.IgnoreQueryFilters().Where(plan => planIds.Contains(plan.Id)).ToDictionaryAsync(plan => plan.Id, cancellationToken).ConfigureAwait(false);
         var purchases = await _db.GooglePlayPurchases
             .Where(purchase => purchase.SubscriptionId != null && subscriptionIds.Contains(purchase.SubscriptionId.Value))
             .ToListAsync(cancellationToken)
@@ -163,7 +163,7 @@ public sealed partial class LicenseAdminStore
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         var planIds = subscriptions.Select(subscription => subscription.PlanId).Distinct().ToArray();
-        var plans = await _db.Plans.Where(plan => planIds.Contains(plan.Id)).ToDictionaryAsync(plan => plan.Id, cancellationToken).ConfigureAwait(false);
+        var plans = await _db.Plans.IgnoreQueryFilters().Where(plan => planIds.Contains(plan.Id)).ToDictionaryAsync(plan => plan.Id, cancellationToken).ConfigureAwait(false);
         var features = await _db.PlanFeatures.Where(feature => planIds.Contains(feature.PlanId)).OrderBy(feature => feature.FeatureCode).ToListAsync(cancellationToken).ConfigureAwait(false);
         var subscriptionIds = subscriptions.Select(subscription => subscription.Id).ToArray();
         var assigned = await _db.SubscriptionSeats.Where(seat => subscriptionIds.Contains(seat.SubscriptionId) && seat.Status == SeatStatus.Active)

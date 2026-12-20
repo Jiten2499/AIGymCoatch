@@ -179,7 +179,7 @@ public sealed partial class LicenseAdminStore : ILicenseAdminStore, IPlanDefinit
     }
 
     public async Task<string?> PlanCodeAsync(Guid planId, CancellationToken cancellationToken) =>
-        (await _db.Plans.FirstOrDefaultAsync(plan => plan.Id == planId, cancellationToken).ConfigureAwait(false))?.Code;
+        await _db.Plans.IgnoreQueryFilters().Where(plan => plan.Id == planId).Select(plan => plan.Code).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
     public Task LockSubscriptionAsync(Guid subscriptionId, CancellationToken cancellationToken) =>
         _db.Database.ExecuteSqlInterpolatedAsync(

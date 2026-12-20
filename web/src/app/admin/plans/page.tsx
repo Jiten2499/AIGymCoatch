@@ -9,6 +9,7 @@ import { DataTable } from "../../../components/DataTable";
 import { api, ApiError } from "../../../lib/api";
 import type { FeatureRow, Plan, PlanDetail } from "../../../lib/types";
 import { PlanForm, type PlanFormValues } from "./PlanForm";
+import { PlanUsageDialog } from "./PlanUsageDialog";
 
 const filters = ["All", "Personal", "Business", "Active", "Inactive", "Retired"] as const;
 
@@ -22,6 +23,7 @@ export default function PlansPage() {
   const [editing, setEditing] = useState<Plan | null | undefined>(undefined);
   const [preview, setPreview] = useState<Plan | null>(null);
   const [confirm, setConfirm] = useState<{ plan: Plan; action: "deactivate" | "retire" | "delete" } | null>(null);
+  const [usage, setUsage] = useState<{ plan: Plan; reason?: string } | null>(null);
   const rows = useMemo(() => filterPlans(plans.data ?? [], filter, search), [filter, plans.data, search]);
   const visible = rows.slice(page * 8, page * 8 + 8);
   const create = useMutation({
@@ -46,10 +48,16 @@ export default function PlansPage() {
       setConfirm(null);
       await client.invalidateQueries({ queryKey: ["plans"] });
     },
-    onError: () => setConfirm(null),
+    onError: (failure, variables) => {
+      setConfirm(null);
+      const plan = plans.data?.find((item) => item.id === variables.id);
+      if (variables.action === "delete" && plan && failure instanceof ApiError && failure.status === 400) {
+        setUsage({ plan, reason: failure.message });
+      }
+    },
   });
   const counts = summarize(plans.data ?? []);
-  const error = plans.error ?? features.error ?? create.error ?? update.error ?? change.error;
+  const error = plans.error ?? features.error ?? create.error ?? update.error ?? (usage ? null : change.error);
 
   return (
     <PageState error={plans.error instanceof ApiError ? plans.error.message : null} loading={plans.isLoading} onRetry={() => void plans.refetch()}>
@@ -91,11 +99,12 @@ export default function PlansPage() {
                   <Link href={`/admin/plans/${row.id}`}>View details</Link>
                   {row.status !== "Retired" ? <button className="text-left" onClick={() => void openEditor(row, setEditing)} type="button">Edit</button> : null}
                   <Link href={`/admin/plans/${row.id}`}>Manage features</Link>
+                  <button className="text-left" onClick={() => setUsage({ plan: row })} type="button">View usage</button>
                   {row.appliesTo === "Personal" && row.showInGrowFit && row.status === "Active" ? <button className="text-left" onClick={() => setPreview(row)} type="button">Preview in GrowFit</button> : null}
                   {row.status !== "Retired" && row.status !== "Active" ? <button className="text-left" onClick={() => change.mutate({ id: row.id, action: "activate" })} type="button">Activate</button> : null}
                   {row.status === "Active" ? <button className="text-left" onClick={() => setConfirm({ plan: row, action: "deactivate" })} type="button">Deactivate</button> : null}
                   {row.status !== "Retired" ? <button className="text-left" onClick={() => setConfirm({ plan: row, action: "retire" })} type="button">Retire</button> : null}
-                  {row.status === "Inactive" || row.status === "Draft" ? <button className="text-left text-red-400" onClick={() => setConfirm({ plan: row, action: "delete" })} type="button">Delete</button> : null}
+                  {row.status === "Inactive" || row.status === "Draft" || row.status === "Retired" ? <button className="text-left text-red-400" onClick={() => setConfirm({ plan: row, action: "delete" })} type="button">Delete</button> : null}
                 </div>
               </details>
             ) },
@@ -131,6 +140,14 @@ export default function PlansPage() {
           title="GrowFit preview"
         />
       ) : null}
+      {usage ? (
+        <PlanUsageDialog
+          onClose={() => { setUsage(null); change.reset(); }}
+          onRetire={() => { setConfirm({ plan: usage.plan, action: "retire" }); setUsage(null); change.reset(); }}
+          plan={usage.plan}
+          reason={usage.reason}
+        />
+      ) : null}
       {confirm ? (
         <ConfirmDialog
           body={confirmCopy[confirm.action].body(confirm.plan.code)}
@@ -148,7 +165,7 @@ export default function PlansPage() {
 const confirmCopy = {
   deactivate: { title: "Deactivate plan", body: (code: string) => `${code} will stop being assigned to new members.` },
   retire: { title: "Retire plan", body: (code: string) => `${code} will be retired and cannot be activated again.` },
-  delete: { title: "Delete plan", body: (code: string) => `${code} will be removed from the plan list. Plans with subscriptions, purchases, or open signups cannot be deleted.` },
+  delete: { title: "Delete plan", body: (code: string) => `${code} will be removed from the plan list. Plans with active subscriptions, live Razorpay subscriptions, or open signups cannot be deleted. Cancelled and expired records stay as history.` },
 };
 
 function formError(error: unknown) {

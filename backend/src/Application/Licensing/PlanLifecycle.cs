@@ -41,13 +41,24 @@ public sealed record RetirePlanCommand(Guid PlanId) : IRequest<Result>;
 
 public sealed record DeletePlanCommand(Guid PlanId) : IRequest<Result>;
 
+public sealed record GetPlanUsageQuery(Guid PlanId) : IRequest<Result<PlanUsageResponse>>;
+
+public sealed record PlanUsageItem(Guid Id, string Kind, string Owner, string Status, DateTime CreatedAt, bool Blocking, string? Reference);
+
+public sealed record PlanUsageResponse(
+    int ActiveSubscriptions,
+    int LiveRazorpaySubscriptions,
+    int PendingGooglePlayCheckouts,
+    int OpenSignups,
+    IReadOnlyList<PlanUsageItem> Items);
+
 public static class PlanDeleteErrors
 {
-    public static readonly Error NotInactive = new("license.plan_not_inactive", "Only inactive or draft plans can be deleted. Deactivate the plan first.");
+    public static readonly Error NotInactive = new("license.plan_not_inactive", "Only inactive, draft, or retired plans can be deleted. Deactivate the plan first.");
 
     public static readonly Error SystemPlan = new("license.plan_system", "The built-in free plans cannot be deleted.");
 
-    public static readonly Error InUse = new("license.plan_in_use", "This plan has subscriptions, purchases, or open signups. Retire it instead of deleting it.");
+    public static readonly Error InUse = new("license.plan_in_use", "This plan still has active subscriptions, live Razorpay subscriptions, pending checkouts, or open signups. Use View usage to see them.");
 }
 
 public sealed class PlanLifecycleHandler :
@@ -55,7 +66,8 @@ public sealed class PlanLifecycleHandler :
     IRequestHandler<ActivatePlanCommand, Result>,
     IRequestHandler<DeactivatePlanCommand, Result>,
     IRequestHandler<RetirePlanCommand, Result>,
-    IRequestHandler<DeletePlanCommand, Result>
+    IRequestHandler<DeletePlanCommand, Result>,
+    IRequestHandler<GetPlanUsageQuery, Result<PlanUsageResponse>>
 {
     private readonly ICurrentActor _actor;
     private readonly IRoleRepository _roles;
@@ -127,7 +139,7 @@ public sealed class PlanLifecycleHandler :
             return Result.Failure(PlanDeleteErrors.SystemPlan);
         }
 
-        if (plan.Status is not (PlanStatus.Inactive or PlanStatus.Draft))
+        if (plan.Status is not (PlanStatus.Inactive or PlanStatus.Draft or PlanStatus.Retired))
         {
             return Result.Failure(PlanDeleteErrors.NotInactive);
         }
@@ -141,6 +153,21 @@ public sealed class PlanLifecycleHandler :
         await AuditAsync(null, "PlanDeleted", "Plan", plan.Id, plan.Code, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
+    }
+
+    public async Task<Result<PlanUsageResponse>> Handle(GetPlanUsageQuery request, CancellationToken cancellationToken)
+    {
+        if (await SuperAdminAsync(cancellationToken).ConfigureAwait(false) is { IsFailure: true } denied)
+        {
+            return Result.Failure<PlanUsageResponse>(denied.Error);
+        }
+
+        if (await _store.GetPlanAsync(request.PlanId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            return Result.Failure<PlanUsageResponse>(new Error("license.not_found", "The plan was not found."));
+        }
+
+        return Result.Success(await _store.PlanUsageAsync(request.PlanId, cancellationToken).ConfigureAwait(false));
     }
 
     private async Task<Result> ChangePlanAsync(Guid planId, string action, Func<PlanDefinition, bool> change, CancellationToken cancellationToken)
