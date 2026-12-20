@@ -122,7 +122,7 @@ public sealed class RazorpayGateway : IRazorpayGateway
             return Result.Failure<RazorpayRemoteSubscription>(new Error("razorpay.invalid", "Razorpay returned an unexpected response."));
         }
 
-        return Result.Success(new RazorpayRemoteSubscription(id, root.TryGetProperty("status", out var status) ? status.GetString() ?? "created" : "created", plan, Unix(root, "charge_at"), Unix(root, "current_start"), Unix(root, "current_end")));
+        return Result.Success(new RazorpayRemoteSubscription(id, root.TryGetProperty("status", out var status) ? status.GetString() ?? "created" : "created", plan, Unix(root, "charge_at"), Unix(root, "current_start"), Unix(root, "current_end"), root.TryGetProperty("paid_count", out var paid) && paid.TryGetInt32(out var paidCount) ? paidCount : 0));
     }
 
     private async Task<Result<string>> SendAsync(string keyId, string keySecret, HttpMethod method, string path, string? body, CancellationToken cancellationToken)

@@ -44,7 +44,7 @@ export default function RegistrationDetailPage() {
     queryFn: () => api<Detail>(`/platform/tenant-signups/${params.id}`),
   });
   const act = useMutation({
-    mutationFn: (action: "cancel" | "expire" | "retry-provisioning" | "resend-setup" | "resend-verification") => api(`/platform/tenant-signups/${params.id}/${action}`, { method: "POST" }),
+    mutationFn: (action: "cancel" | "expire" | "retry-provisioning" | "resend-setup" | "resend-verification" | "reconcile-payment") => api(`/platform/tenant-signups/${params.id}/${action}`, { method: "POST" }),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ["tenant-signup", params.id] });
     },
@@ -79,11 +79,13 @@ export default function RegistrationDetailPage() {
             <p>{row.price == null ? "No charge recorded" : `${row.price} ${row.currency ?? ""}`}</p>
             {row.failureReason ? <p role="alert">{row.failureReason}</p> : null}
             {row.createdTenantId ? <p>Workspace {row.createdTenantId}</p> : <p>No workspace has been created.</p>}
+            {row.paymentStatus === "Pending" && !row.createdTenantId ? <p className="text-muted">Pending means checkout was opened. It changes to Paid only after Growventur confirms the payment with Razorpay. If Razorpay showed a successful payment, use Check payment with Razorpay.</p> : null}
           </section>
           <div className="flex flex-wrap gap-3">
             {row.status === "EmailVerificationPending" ? <Action label="Resend verification" onClick={() => act.mutate("resend-verification")} /> : null}
             <Action label="Cancel" onClick={() => act.mutate("cancel")} />
             <Action label="Expire" onClick={() => act.mutate("expire")} />
+            {!row.createdTenantId && (row.status === "AwaitingPayment" || row.status === "ProvisioningFailed") ? <Action label="Check payment with Razorpay" onClick={() => act.mutate("reconcile-payment")} /> : null}
             <Action label="Retry provisioning" onClick={() => act.mutate("retry-provisioning")} />
             <Action label="Resend setup link" onClick={() => act.mutate("resend-setup")} />
           </div>

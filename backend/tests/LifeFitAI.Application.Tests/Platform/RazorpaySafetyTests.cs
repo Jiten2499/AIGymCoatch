@@ -31,6 +31,16 @@ public sealed class RazorpaySafetyTests
     }
 
     [Fact]
+    public void Recorded_payment_counts_even_before_the_subscription_turns_active()
+    {
+        var start = new DateTime(2026, 12, 20, 0, 0, 0, DateTimeKind.Utc);
+
+        new RazorpayRemoteSubscription("sub_1", "created", "plan_1", null, null, null, PaidCount: 1).PaymentRecorded.Should().BeTrue();
+        new RazorpayRemoteSubscription("sub_1", "authenticated", "plan_1", null, null, null).PaymentRecorded.Should().BeTrue();
+        new RazorpayRemoteSubscription("sub_1", "created", "plan_1", start, null, null).PaymentRecorded.Should().BeFalse();
+    }
+
+    [Fact]
     public void Blank_secret_keeps_the_saved_protected_value()
     {
         var setting = RazorpayEnvironmentSetting.Create(RazorpayEnvironmentSetting.Test, DateTime.UtcNow);

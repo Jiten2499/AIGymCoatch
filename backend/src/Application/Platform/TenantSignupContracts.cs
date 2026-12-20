@@ -94,6 +94,8 @@ public interface ITenantSignupStore
     Task<(IReadOnlyList<TenantSignup> Items, int Total)> SearchAsync(string? status, string? term, int page, int pageSize, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<AuditLog>> HistoryAsync(Guid signupId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TenantSignup>> ListUnsettledCheckoutsAsync(int take, CancellationToken cancellationToken);
 }
 
 public interface ISignupMailer

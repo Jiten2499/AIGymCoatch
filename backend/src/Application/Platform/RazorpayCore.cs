@@ -27,6 +27,20 @@ public static class RazorpaySubscriptionState
 {
     public static bool GrantsAccess(string status) => status is "Authenticated" or "Active";
 
+    public static string Normalize(string status) => status.ToLowerInvariant() switch
+    {
+        "authenticated" => "Authenticated",
+        "active" => "Active",
+        "pending" => "Pending",
+        "halted" => "Halted",
+        "cancelled" => "Cancelled",
+        "completed" => "Completed",
+        "paused" => "Paused",
+        "created" => "Created",
+        "expired" => "Expired",
+        _ => status,
+    };
+
     public static string FromEvent(string eventType) => eventType switch
     {
         "subscription.authenticated" => "Authenticated",
@@ -91,7 +105,10 @@ public sealed record RazorpayWebhookInfo(string Environment, string Url, bool Se
 
 public sealed record RazorpayCheckoutSession(string KeyId, string SubscriptionId, string Name, string Description, decimal Amount, string Currency, string BusinessName, string Email);
 
-public sealed record RazorpayRemoteSubscription(string Id, string Status, string PlanId, DateTime? NextBillingAt, DateTime? PeriodStart, DateTime? PeriodEnd);
+public sealed record RazorpayRemoteSubscription(string Id, string Status, string PlanId, DateTime? NextBillingAt, DateTime? PeriodStart, DateTime? PeriodEnd, int PaidCount = 0)
+{
+    public bool PaymentRecorded => PaidCount > 0 || RazorpaySubscriptionState.GrantsAccess(RazorpaySubscriptionState.Normalize(Status));
+}
 
 public sealed record SaasSubscriptionView(Guid Id, string BusinessName, string PlanName, string BillingPeriod, string Status, string Environment, decimal Price, string Currency, DateTime CreatedAt, DateTime? NextBillingAt, string? LastPaymentStatus, Guid? TenantId);
 

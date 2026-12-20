@@ -32,6 +32,16 @@ public sealed class TenantSignupStore : ITenantSignupStore
     public Task<TenantSignup?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         _db.TenantSignups.FirstOrDefaultAsync(signup => signup.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<TenantSignup>> ListUnsettledCheckoutsAsync(int take, CancellationToken cancellationToken) =>
+        await _db.TenantSignups
+            .Where(signup => signup.RazorpaySubscriptionId != null
+                && signup.CreatedTenantId == null
+                && (signup.Status == TenantSignupStatus.AwaitingPayment || signup.Status == TenantSignupStatus.ProvisioningFailed))
+            .OrderBy(signup => signup.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public Task<TenantSignup?> FindOpenByOwnerEmailAsync(string email, CancellationToken cancellationToken) =>
         _db.TenantSignups.FirstOrDefaultAsync(signup => signup.OwnerEmail == email && OpenStatuses.Contains(signup.Status), cancellationToken);
 

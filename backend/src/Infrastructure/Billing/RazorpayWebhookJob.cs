@@ -26,6 +26,7 @@ public sealed class RazorpayWebhookJob : BackgroundService
             {
                 using var scope = _scopes.CreateScope();
                 await scope.ServiceProvider.GetRequiredService<ISender>().Send(new ProcessRazorpayWebhooksCommand(), stoppingToken).ConfigureAwait(false);
+                await scope.ServiceProvider.GetRequiredService<ISender>().Send(new ReconcilePendingSignupsCommand(), stoppingToken).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

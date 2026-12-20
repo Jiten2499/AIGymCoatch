@@ -58,6 +58,10 @@ public sealed class TenantSignupAdminController : ApiControllerBase
     public async Task<IActionResult> Retry(Guid id, CancellationToken cancellationToken) =>
         (await Sender.Send(new RetryTenantSignupCommand(id), cancellationToken)).ToActionResult();
 
+    [HttpPost("platform/tenant-signups/{id:guid}/reconcile-payment")]
+    public async Task<IActionResult> ReconcilePayment(Guid id, CancellationToken cancellationToken) =>
+        (await Sender.Send(new ReconcileSignupPaymentCommand(id), cancellationToken)).ToActionResult();
+
     [HttpPost("platform/tenant-signups/{id:guid}/resend-setup")]
     public async Task<IActionResult> ResendSetup(Guid id, CancellationToken cancellationToken) =>
         (await Sender.Send(new ResendTenantSignupSetupCommand(id), cancellationToken)).ToActionResult();
