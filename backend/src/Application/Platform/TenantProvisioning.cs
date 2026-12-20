@@ -26,7 +26,8 @@ public sealed record TenantProvisioningRequest(
     string? Country,
     string? PostalCode,
     string? Currency,
-    int? ValidityDays);
+    int? ValidityDays,
+    bool AllowInactivePlan = false);
 
 public sealed record TenantProvisioningResult(Guid TenantId, string TenantName, Guid AdministratorId, string OwnerEmail, bool CreatedNewUser, bool ExistingAccount);
 
@@ -109,7 +110,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             return Result.Failure<TenantProvisioningResult>(IdentityErrors.PersonalTypeRejected);
         }
 
-        if (request.Plan.Status != PlanStatus.Active || request.Plan.AppliesTo is not ("Business" or "Any"))
+        if ((request.Plan.Status != PlanStatus.Active && !request.AllowInactivePlan) || request.Plan.AppliesTo is not ("Business" or "Any"))
         {
             return Result.Failure<TenantProvisioningResult>(new Error("license.plan_missing", "The business plan is not available."));
         }

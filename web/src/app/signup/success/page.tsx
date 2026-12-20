@@ -10,6 +10,7 @@ type Checkout = { keyId: string; subscriptionId: string; name: string; descripti
 type PaymentResult = { razorpay_payment_id?: string; razorpay_subscription_id?: string; razorpay_signature?: string };
 
 const setupMessage = "Payment successful. You will get a password set link on your email.";
+const pendingMessage = "Payment received. Your workspace is being activated. Refresh this page in a minute; you will not be charged again.";
 
 function Success() {
   const router = useRouter();
@@ -48,15 +49,18 @@ function Success() {
       const session = await api<Checkout>("/public/tenant-signups/checkout", { method: "POST", body: JSON.stringify({ reference }) });
       openCheckout(session, reference, async (result) => {
         setPaidSuccess(true);
-        setMessage(setupMessage);
+        setMessage("Payment received. Activating your account…");
         const confirmed = await confirmPayment(reference, session.subscriptionId, result);
         if (confirmed) {
           setStatus(confirmed);
+          setMessage(confirmed.status === "Completed" ? setupMessage : pendingMessage);
           if (confirmed.setupPath) {
             sessionStorage.setItem(setupKey(reference), confirmed.setupPath);
             setSetupPath(confirmed.setupPath);
             return;
           }
+        } else {
+          setMessage(pendingMessage);
         }
         try {
           const issued = await api<{ setupPath: string | null }>("/public/tenant-signups/setup-path", { method: "POST", body: JSON.stringify({ reference }) });
@@ -67,6 +71,25 @@ function Success() {
         } catch {
           // The email link remains available if the setup path is not ready yet.
         }
+        for (let attempt = 0; attempt < 10 && !sessionStorage.getItem(setupKey(reference)); attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          try {
+            const next = await api<Status>(`/public/tenant-signups/status?reference=${encodeURIComponent(reference)}`);
+            setStatus(next);
+            if (next.status === "Completed") {
+              setMessage(setupMessage);
+              const issued = await api<{ setupPath: string | null }>("/public/tenant-signups/setup-path", { method: "POST", body: JSON.stringify({ reference }) });
+              if (issued.setupPath) {
+                sessionStorage.setItem(setupKey(reference), issued.setupPath);
+                setSetupPath(issued.setupPath);
+              }
+              break;
+            }
+            if (next.status === "ProvisioningFailed") break;
+          } catch {
+            // Keep polling while activation settles.
+          }
+        }
       }, setMessage);
     } catch (caught) {
       setMessage(caught instanceof ApiError ? caught.message : "Checkout could not be started.");
@@ -76,16 +99,21 @@ function Success() {
   }
 
   const awaitingPayment = status?.status === "AwaitingPayment" && !paidSuccess;
-  const readyForPassword = paidSuccess || status?.status === "Completed";
+  const readyForPassword = status?.status === "Completed";
+  const activationFailed = paidSuccess && status?.status === "ProvisioningFailed";
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6">
-      <h1 className="text-3xl font-semibold">{awaitingPayment ? "Your registration is saved." : readyForPassword ? "Payment successful." : "Your Growventur account is being prepared."}</h1>
+      <h1 className="text-3xl font-semibold">{awaitingPayment ? "Your registration is saved." : readyForPassword ? "Payment successful." : activationFailed ? "Payment received, but activation needs help." : paidSuccess ? "Payment received." : "Your Growventur account is being prepared."}</h1>
       <p className="mt-4 leading-7 text-muted">
         {awaitingPayment
           ? "Your email address has been verified and your selected Growventur plan has been saved. Your account will be activated once the subscription payment process is completed."
           : readyForPassword
             ? setupMessage
-            : "The administrator will receive a secure account setup link. Use that one-time link to choose a password. No password is sent by email."}
+            : activationFailed
+              ? "Your payment is recorded. Growventur support will finish setting up your workspace; you do not need to pay again."
+              : paidSuccess
+                ? pendingMessage
+                : "The administrator will receive a secure account setup link. Use that one-time link to choose a password. No password is sent by email."}
       </p>
       {status ? (
         <div className="mt-6 rounded-2xl border border-line bg-surface p-4 text-sm">

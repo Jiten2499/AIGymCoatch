@@ -59,7 +59,7 @@ public sealed class SignupActivation
         _client = client;
     }
 
-    public async Task<TenantProvisioningResult> ProvisionAsync(TenantSignup signup, PlanDefinition plan, SignupPaymentStatus paymentStatus, CancellationToken cancellationToken)
+    public async Task<TenantProvisioningResult> ProvisionAsync(TenantSignup signup, PlanDefinition plan, SignupPaymentStatus paymentStatus, CancellationToken cancellationToken, bool allowInactivePlan = false)
     {
         if (signup.CreatedTenantId is Guid existingTenant && signup.CreatedAdministratorId is Guid existingUser)
         {
@@ -78,7 +78,7 @@ public sealed class SignupActivation
             SignupBillingPeriod.Monthly => plan.ValidityDays ?? 30,
             _ => plan.ValidityDays,
         };
-        var provisioned = await _provisioning.ProvisionCoreAsync(new TenantProvisioningRequest(signup.BusinessName, Enum.Parse<TenantType>(signup.BusinessType), signup.OwnerEmail, names.First, names.Last, signup.OwnerPhone, plan, true, "SelfServiceSignup", signup.BusinessEmail, signup.Website, signup.Address, signup.City, signup.State, signup.Country, signup.PostalCode, signup.CurrencySnapshot ?? plan.PublicCurrency, days), cancellationToken).ConfigureAwait(false);
+        var provisioned = await _provisioning.ProvisionCoreAsync(new TenantProvisioningRequest(signup.BusinessName, Enum.Parse<TenantType>(signup.BusinessType), signup.OwnerEmail, names.First, names.Last, signup.OwnerPhone, plan, true, "SelfServiceSignup", signup.BusinessEmail, signup.Website, signup.Address, signup.City, signup.State, signup.Country, signup.PostalCode, signup.CurrencySnapshot ?? plan.PublicCurrency, days, allowInactivePlan), cancellationToken).ConfigureAwait(false);
         if (provisioned.IsFailure)
         {
             throw new TenantSignupHandler.SignupRejectedException(provisioned.Error);

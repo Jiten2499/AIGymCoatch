@@ -26,6 +26,9 @@ public sealed partial class LicenseAdminStore : ILicenseAdminStore, IPlanDefinit
     public Task<PlanDefinition?> GetPlanAsync(Guid id, CancellationToken cancellationToken) =>
         _db.Plans.FirstOrDefaultAsync(plan => plan.Id == id, cancellationToken);
 
+    public Task<PlanDefinition?> GetPlanIncludingDeletedAsync(Guid id, CancellationToken cancellationToken) =>
+        _db.Plans.IgnoreQueryFilters().FirstOrDefaultAsync(plan => plan.Id == id, cancellationToken);
+
     public async Task SetFeatureAsync(Guid planId, string featureCode, bool enabled, DateTime utcNow, CancellationToken cancellationToken)
     {
         var row = await _db.PlanFeatures.FirstOrDefaultAsync(feature => feature.PlanId == planId && feature.FeatureCode == featureCode, cancellationToken).ConfigureAwait(false);

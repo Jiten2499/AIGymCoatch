@@ -30,16 +30,12 @@ public sealed partial class RazorpayCheckoutHandler
             return Result.Success(await WithSetupPathAsync(signup, null, cancellationToken).ConfigureAwait(false));
         }
 
-        if (local.Status is "Cancelled" or "Failed" or "Halted" || signup.Status != TenantSignupStatus.AwaitingPayment || signup.PriceSnapshot is null || signup.CurrencySnapshot is null)
+        if (local.Status is "Cancelled" or "Failed" or "Halted" || signup.Status is not (TenantSignupStatus.AwaitingPayment or TenantSignupStatus.ProvisioningFailed) || signup.PriceSnapshot is null || signup.CurrencySnapshot is null)
         {
             return Result.Success(SignupDisplay.From(signup));
         }
 
-        if (remote is not null && !RazorpaySubscriptionState.GrantsAccess(local.Status) && local.Status is not ("Created" or "PendingAuthorization"))
-        {
-            return Result.Success(SignupDisplay.From(signup));
-        }
-
+        // A verified payment signature proves the customer paid; provisioning does not wait for Razorpay's status to settle.
         var completed = await _sender.Send(new CompletePaidTenantSignupCommand(signup.Id, new VerifiedPaymentContext("Razorpay", local.RazorpaySubscriptionId, signup.PriceSnapshot.Value, signup.CurrencySnapshot, false, true)), cancellationToken).ConfigureAwait(false);
         var provisioned = await _signups.FindByReferenceAsync(signup.SignupReference, cancellationToken).ConfigureAwait(false);
         if (completed.IsSuccess && provisioned?.CreatedTenantId is Guid tenantId)

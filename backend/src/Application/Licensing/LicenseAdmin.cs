@@ -52,6 +52,8 @@ public interface ILicenseAdminStore
 
     Task<PlanDefinition?> GetPlanAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<PlanDefinition?> GetPlanIncludingDeletedAsync(Guid id, CancellationToken cancellationToken);
+
     Task SetFeatureAsync(Guid planId, string featureCode, bool enabled, DateTime utcNow, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Guid>> TenantsForPlanAsync(Guid planId, CancellationToken cancellationToken);

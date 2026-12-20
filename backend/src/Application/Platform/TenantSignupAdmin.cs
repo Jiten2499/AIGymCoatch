@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using LifeFitAI.Application.Authorization;
 using LifeFitAI.Application.Gym;
 using LifeFitAI.Application.Email;
@@ -131,12 +131,15 @@ public sealed partial class TenantSignupAdminHandler :
             return Result.Failure(SignupErrors.NotFound);
         }
 
-        if (signup.Status != TenantSignupStatus.ProvisioningFailed || signup.PaymentStatus != SignupPaymentStatus.NotRequired)
+        var paid = signup.PaymentStatus == SignupPaymentStatus.Paid;
+        if (signup.Status != TenantSignupStatus.ProvisioningFailed || (signup.PaymentStatus != SignupPaymentStatus.NotRequired && !paid))
         {
-            return Result.Failure(signup.PaymentStatus == SignupPaymentStatus.NotRequired ? SignupErrors.Conflict : SignupErrors.PaymentNotVerified);
+            return Result.Failure(SignupErrors.Conflict);
         }
 
-        var plan = await _plans.GetPlanAsync(signup.SelectedPlanId, cancellationToken).ConfigureAwait(false);
+        var plan = paid
+            ? await _plans.GetPlanIncludingDeletedAsync(signup.SelectedPlanId, cancellationToken).ConfigureAwait(false)
+            : await _plans.GetPlanAsync(signup.SelectedPlanId, cancellationToken).ConfigureAwait(false);
         if (plan is null)
         {
             return Result.Failure(SignupErrors.PlanUnavailable);
@@ -147,7 +150,7 @@ public sealed partial class TenantSignupAdminHandler :
         {
             await _unitOfWork.ExecuteInTransactionAsync(async ct =>
             {
-                provisioned = await new SignupActivation(_provisioning, _audit, _clock, _client).ProvisionAsync(signup, plan, SignupPaymentStatus.NotRequired, ct).ConfigureAwait(false);
+                provisioned = await new SignupActivation(_provisioning, _audit, _clock, _client).ProvisionAsync(signup, plan, signup.PaymentStatus, ct, paid).ConfigureAwait(false);
                 await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
             }, cancellationToken).ConfigureAwait(false);
         }
@@ -216,63 +219,4 @@ public sealed partial class TenantSignupAdminHandler :
         return Result.Success();
     }
 
-    public async Task<Result<TenantSignupStatusResponse>> Handle(CompletePaidTenantSignupCommand request, CancellationToken cancellationToken)
-    {
-        var signup = await _signups.FindAsync(request.SignupId, cancellationToken).ConfigureAwait(false);
-        if (signup is null)
-        {
-            return Result.Failure<TenantSignupStatusResponse>(SignupErrors.NotFound);
-        }
-
-        if (signup.Status == TenantSignupStatus.Completed && signup.CreatedTenantId is not null)
-        {
-            return Result.Success(SignupDisplay.From(signup));
-        }
-
-        var payment = request.Payment;
-        var currencyMatches = string.Equals(signup.CurrencySnapshot, payment.Currency, StringComparison.OrdinalIgnoreCase);
-        var captured = payment.Captured && currencyMatches && signup.PriceSnapshot == payment.Amount;
-        var authorized = payment.SubscriptionAuthorized && currencyMatches && string.Equals(payment.Provider, "Razorpay", StringComparison.Ordinal);
-        if (string.IsNullOrWhiteSpace(payment.Provider) || string.IsNullOrWhiteSpace(payment.ProviderReference) || signup.Status != TenantSignupStatus.AwaitingPayment || (!captured && !authorized))
-        {
-            return Result.Failure<TenantSignupStatusResponse>(SignupErrors.PaymentNotVerified);
-        }
-
-        var plan = await _plans.GetPlanAsync(signup.SelectedPlanId, cancellationToken).ConfigureAwait(false);
-        if (plan is null || plan.Status != PlanStatus.Active)
-        {
-            return Result.Failure<TenantSignupStatusResponse>(SignupErrors.PlanUnavailable);
-        }
-
-        TenantProvisioningResult? provisioned = null;
-        try
-        {
-            await _unitOfWork.ExecuteInTransactionAsync(async ct =>
-            {
-                if (captured)
-                {
-                    signup.MarkPaymentCaptured(payment.Amount, payment.Currency.ToUpperInvariant());
-                }
-                else
-                {
-                    signup.MarkSubscriptionAuthorized();
-                }
-                provisioned = await new SignupActivation(_provisioning, _audit, _clock, _client).ProvisionAsync(signup, plan, SignupPaymentStatus.Paid, ct).ConfigureAwait(false);
-                await AuditAsync(signup, "SignupPaymentVerified", payment.ProviderReference, ct).ConfigureAwait(false);
-                await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-            }, cancellationToken).ConfigureAwait(false);
-        }
-        catch (TenantSignupHandler.SignupRejectedException exception)
-        {
-            return Result.Failure<TenantSignupStatusResponse>(exception.Error);
-        }
-
-        string? setupPath = null;
-        if (provisioned is not null)
-        {
-            setupPath = await QueueSetupAsync(signup, provisioned, cancellationToken).ConfigureAwait(false);
-        }
-
-        return Result.Success(SignupDisplay.From(signup) with { SetupPath = string.IsNullOrWhiteSpace(setupPath) ? null : setupPath });
-    }
 }

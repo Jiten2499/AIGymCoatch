@@ -137,7 +137,7 @@ public sealed class RazorpayWebhookHandler :
             return;
         }
 
-        if (signup.Status == TenantSignupStatus.AwaitingPayment && signup.PriceSnapshot is not null && signup.CurrencySnapshot is not null)
+        if (signup.Status is TenantSignupStatus.AwaitingPayment or TenantSignupStatus.ProvisioningFailed && signup.PriceSnapshot is not null && signup.CurrencySnapshot is not null)
         {
             var completed = await _sender.Send(new CompletePaidTenantSignupCommand(signup.Id, new VerifiedPaymentContext("Razorpay", local.RazorpaySubscriptionId, signup.PriceSnapshot.Value, signup.CurrencySnapshot, false, true)), cancellationToken).ConfigureAwait(false);
             if (completed.IsFailure)
