@@ -1,4 +1,5 @@
 using LifeFitAI.Application.Identity;
+using LifeFitAI.Application.Licensing;
 using LifeFitAI.Domain.Identity;
 using LifeFitAI.SharedKernel.Abstractions;
 
@@ -26,7 +27,7 @@ public static class SignupPlanRules
         if (billingPeriod == "Monthly" && plan.MonthlyPrice is > 0)
         {
             period = SignupBillingPeriod.Monthly;
-            price = plan.MonthlyPrice;
+            price = BusinessPlanLabels.MonthlyTermPrice(plan);
             currency = plan.PublicCurrency;
             return currency is not null;
         }

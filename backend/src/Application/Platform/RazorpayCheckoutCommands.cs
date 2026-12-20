@@ -2,6 +2,7 @@ using FluentValidation;
 using LifeFitAI.Application.Authorization;
 using LifeFitAI.Application.Email;
 using LifeFitAI.Application.Identity;
+using LifeFitAI.Application.Licensing;
 using LifeFitAI.Domain.Identity;
 using LifeFitAI.Domain.Platform;
 using LifeFitAI.SharedKernel.Abstractions;
@@ -89,7 +90,7 @@ public sealed partial class RazorpayCheckoutHandler :
         var existing = await _store.SubscriptionForSignupAsync(signup.Value.Id, cancellationToken).ConfigureAwait(false);
         if (existing is not null && existing.MatchesOffer(signup.Value.PriceSnapshot!.Value, signup.Value.CurrencySnapshot!, ready.Value.Mapping.RazorpayPlanId!))
         {
-            return Result.Success(Session(ready.Value.Setting, signup.Value, existing.RazorpaySubscriptionId));
+            return Result.Success(Session(ready.Value.Setting, signup.Value, ready.Value.Mapping, existing.RazorpaySubscriptionId));
         }
 
         if (existing is not null && !existing.CanReplace())
@@ -115,7 +116,7 @@ public sealed partial class RazorpayCheckoutHandler :
 
         signup.Value.RememberRazorpay(ready.Value.Mapping.RazorpayPlanId!, created.Value.Id);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Result.Success(Session(ready.Value.Setting, signup.Value, created.Value.Id));
+        return Result.Success(Session(ready.Value.Setting, signup.Value, ready.Value.Mapping, created.Value.Id));
     }
 
     public async Task<Result<IReadOnlyList<SaasSubscriptionView>>> Handle(ListSaasSubscriptionsQuery request, CancellationToken cancellationToken)
@@ -180,6 +181,6 @@ public sealed partial class RazorpayCheckoutHandler :
             : Result.Success((setting, secret, mapping));
     }
 
-    private static RazorpayCheckoutSession Session(RazorpayEnvironmentSetting setting, TenantSignup signup, string subscriptionId) =>
-        new(setting.KeyId!, subscriptionId, "Growventur", $"{signup.PlanNameSnapshot} · {signup.BillingPeriod}", signup.PriceSnapshot!.Value, signup.CurrencySnapshot!, signup.BusinessName, signup.OwnerEmail);
+    private static RazorpayCheckoutSession Session(RazorpayEnvironmentSetting setting, TenantSignup signup, RazorpayPlanMapping mapping, string subscriptionId) =>
+        new(setting.KeyId!, subscriptionId, "Growventur", $"{signup.PlanNameSnapshot} · {BusinessPlanLabels.TermLabel(RazorpayPlanTerm.Months(mapping))}", signup.PriceSnapshot!.Value, signup.CurrencySnapshot!, signup.BusinessName, signup.OwnerEmail);
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api, ApiError } from "../../lib/api";
-import type { PublicPlan } from "../../lib/publicPlans";
+import { periodAmount, termLabel, type PublicPlan } from "../../lib/publicPlans";
 
 type Draft = {
   businessName: string;
@@ -111,7 +111,7 @@ function SignupForm() {
     }
   }
 
-  const amount = period === "Yearly" ? plan?.yearlyPrice : period === "Monthly" ? plan?.monthlyPrice : 0;
+  const amount = plan ? periodAmount(plan, period) : null;
 
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-8 px-6 py-10 lg:grid-cols-[1.4fr_0.8fr]">
@@ -153,7 +153,7 @@ function SignupForm() {
         {plan ? (
           <>
             <p className="mt-3 text-lg font-semibold">{plan.name}</p>
-            <p className="mt-2 text-muted">{period === "Free" ? "Free" : `${amount ?? "—"} ${plan.currency ?? ""} / ${period.toLowerCase()}`}</p>
+            <p className="mt-2 text-muted">{period === "Free" ? "Free" : `${amount ?? "—"} ${plan.currency ?? ""} / ${termLabel(plan, period)}`}</p>
             <ul className="mt-4 grid gap-2 text-sm">{plan.features.slice(0, 6).map((feature) => <li key={feature}>{feature}</li>)}</ul>
           </>
         ) : (

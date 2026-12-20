@@ -43,6 +43,13 @@ describe("public business plans", () => {
     expect(priceLabel(paid, "Yearly")).toContain("9,990");
   });
 
+  it("prices a monthly plan for its whole duration", () => {
+    const quarter = { ...paid, monthlyPrice: 199, termMonths: 3, termPrice: 597, periods: ["Monthly"] };
+    expect(priceLabel(quarter, "Monthly")).toContain("597");
+    expect(priceLabel(quarter, "Monthly")).toContain("3 months");
+    expect(priceLabel({ ...quarter, termMonths: 12, termPrice: 2388 }, "Monthly")).toContain("/ year");
+  });
+
   it("does not start signup for contact sales", () => {
     const contact = { ...free, availability: "ContactSales", periods: [] };
     expect(signupHref(contact, "Monthly")).toBeNull();

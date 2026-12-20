@@ -22,7 +22,14 @@ type Setting = {
 
 type WebhookInfo = { environment: string; url: string; secretConfigured: boolean; events: string[] };
 type Mapping = { planId: string; billingPeriod: string; environment: string; razorpayPlanId: string | null; status: string; amountMinorUnits: number; currency: string };
-type Plan = { id: string; name: string; monthlyPrice: number | null; yearlyPrice: number | null; currency: string | null; periods: string[] };
+type Plan = { id: string; name: string; monthlyPrice: number | null; yearlyPrice: number | null; currency: string | null; periods: string[]; termMonths?: number; termPrice?: number | null };
+
+function billingLabel(plan: Plan, period: string) {
+  const months = period === "Monthly" ? plan.termMonths ?? 1 : 12;
+  const every = months === 1 ? "Every month" : months === 12 ? "Every year" : `Every ${months} months`;
+  const amount = period === "Monthly" ? plan.termPrice ?? plan.monthlyPrice : plan.yearlyPrice;
+  return amount == null ? every : `${every} · ${amount} ${plan.currency ?? ""}`.trim();
+}
 
 export default function RazorpaySettingsPage() {
   const client = useQueryClient();
@@ -44,7 +51,7 @@ export default function RazorpaySettingsPage() {
         ))}
       </div>
       <h2 className="mt-10 text-xl font-semibold">Plan mapping</h2>
-      <p className="mt-2 text-sm text-muted">Synchronize a published business price. A price change creates a new Razorpay plan and keeps the previous mapping for existing subscriptions.</p>
+      <p className="mt-2 text-sm text-muted">Synchronize a published business price. Monthly prices are charged for the plan duration, for example a 3-month plan bills 3 × the monthly price every 3 months. A price or duration change creates a new Razorpay plan and keeps the previous mapping for existing subscriptions.</p>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr className="text-left text-muted"><th className="py-2">Plan</th><th>Period</th><th>Environment</th><th>Razorpay plan</th><th>Status</th></tr></thead>
@@ -54,7 +61,7 @@ export default function RazorpaySettingsPage() {
               return (
                 <tr key={`${plan.id}-${period}-${environment}`} className="border-t border-line">
                   <td className="py-2">{plan.name}</td>
-                  <td>{period}</td>
+                  <td>{billingLabel(plan, period)}</td>
                   <td>{environment}</td>
                   <td>{row?.razorpayPlanId ?? "Not configured"}</td>
                   <td>{row?.status ?? "Pending"} <SyncButton planId={plan.id} period={period} environment={environment} onDone={() => void client.invalidateQueries({ queryKey: ["razorpay-mappings"] })} /></td>

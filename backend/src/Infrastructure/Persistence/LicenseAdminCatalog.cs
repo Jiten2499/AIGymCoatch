@@ -249,7 +249,9 @@ public sealed partial class LicenseAdminStore
             plan.PublicCurrency,
             plan.MonthlyPrice,
             plan.YearlyPrice,
-            BusinessPlanLabels.Periods(plan))).ToArray();
+            BusinessPlanLabels.Periods(plan),
+            BusinessPlanLabels.TermMonths(plan.ValidityDays),
+            BusinessPlanLabels.MonthlyTermPrice(plan))).ToArray();
     }
 
     public async Task<IReadOnlyList<TenantMemberOption>> ListMembersAsync(Guid tenantId, CancellationToken cancellationToken) =>

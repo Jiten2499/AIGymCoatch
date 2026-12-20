@@ -111,7 +111,7 @@ public interface IRazorpayGateway
 {
     Task<Result<string>> TestAsync(string keyId, string keySecret, CancellationToken cancellationToken);
 
-    Task<Result<string>> CreatePlanAsync(string keyId, string keySecret, string period, int amountMinor, string currency, string name, string syncKey, CancellationToken cancellationToken);
+    Task<Result<string>> CreatePlanAsync(string keyId, string keySecret, string period, int interval, int amountMinor, string currency, string name, string syncKey, CancellationToken cancellationToken);
 
     Task<Result<string?>> FindPlanIdAsync(string keyId, string keySecret, string syncKey, CancellationToken cancellationToken);
 

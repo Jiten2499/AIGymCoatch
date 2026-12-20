@@ -54,12 +54,12 @@ public sealed class RazorpayGateway : IRazorpayGateway
         return response.IsSuccess ? Result.Success("ok") : Result.Failure<string>(response.Error);
     }
 
-    public async Task<Result<string>> CreatePlanAsync(string keyId, string keySecret, string period, int amountMinor, string currency, string name, string syncKey, CancellationToken cancellationToken)
+    public async Task<Result<string>> CreatePlanAsync(string keyId, string keySecret, string period, int interval, int amountMinor, string currency, string name, string syncKey, CancellationToken cancellationToken)
     {
         var body = JsonSerializer.Serialize(new
         {
             period,
-            interval = 1,
+            interval,
             item = new { name, amount = amountMinor, currency, description = name },
             notes = new { sync_key = syncKey },
         });

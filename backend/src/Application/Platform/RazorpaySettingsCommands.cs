@@ -175,7 +175,8 @@ public sealed class RazorpaySettingsHandler :
 
         var period = request.BillingPeriod is "Monthly" or "Yearly" ? request.BillingPeriod : null;
         var plan = await _plans.GetPlanAsync(request.PlanId, cancellationToken).ConfigureAwait(false);
-        var price = period == "Monthly" ? plan?.MonthlyPrice : plan?.YearlyPrice;
+        var price = period == "Monthly" ? (plan is null ? null : BusinessPlanLabels.MonthlyTermPrice(plan)) : plan?.YearlyPrice;
+        var months = period == "Monthly" ? BusinessPlanLabels.TermMonths(plan?.ValidityDays) : 12;
         if (plan is null || period is null || plan.Status != PlanStatus.Active || !RazorpayMoney.TryMinor(price ?? 0, plan.PublicCurrency, out var minor, out var currency))
         {
             return Result.Failure(SignupErrors.PlanUnavailable);
@@ -189,17 +190,19 @@ public sealed class RazorpaySettingsHandler :
         }
 
         var current = await _store.ActiveMappingAsync(plan.Id, period, setting.Environment, cancellationToken).ConfigureAwait(false);
-        if (current is not null && current.AmountMinorUnits == minor && current.Currency == currency && current.RazorpayPlanId is not null)
+        if (current is not null && current.AmountMinorUnits == minor && current.Currency == currency && current.RazorpayPlanId is not null && RazorpayPlanTerm.Months(current) == months)
         {
             return Result.Success();
         }
 
         var version = await _store.NextMappingVersionAsync(plan.Id, period, setting.Environment, cancellationToken).ConfigureAwait(false);
-        var syncKey = $"gv-{plan.Id:N}-{period}-{setting.Environment}-v{version}";
+        var syncKey = RazorpayPlanTerm.SyncKey(plan.Id, period, months, setting.Environment, version);
         var mapping = RazorpayPlanMapping.Start(Guid.NewGuid(), plan.Id, period, setting.Environment, minor, currency, version, syncKey, _actor.UserId, _clock.UtcNow);
         await _store.AddMappingAsync(mapping, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        var remote = await _gateway.CreatePlanAsync(setting.KeyId, secret, period == "Monthly" ? "monthly" : "yearly", minor, currency, plan.Name, syncKey, cancellationToken).ConfigureAwait(false);
+        var remote = period == "Monthly"
+            ? await _gateway.CreatePlanAsync(setting.KeyId, secret, "monthly", months, minor, currency, $"{plan.Name} · {BusinessPlanLabels.TermLabel(months)}", syncKey, cancellationToken).ConfigureAwait(false)
+            : await _gateway.CreatePlanAsync(setting.KeyId, secret, "yearly", 1, minor, currency, $"{plan.Name} · 1 year", syncKey, cancellationToken).ConfigureAwait(false);
         if (remote.IsFailure)
         {
             var existing = await _gateway.FindPlanIdAsync(setting.KeyId, secret, syncKey, cancellationToken).ConfigureAwait(false);

@@ -17,7 +17,9 @@ public sealed record PublicBusinessPlan(
     string? Currency,
     decimal? MonthlyPrice,
     decimal? YearlyPrice,
-    IReadOnlyList<string> Periods);
+    IReadOnlyList<string> Periods,
+    int TermMonths = 1,
+    decimal? TermPrice = null);
 
 public sealed record ListPublicBusinessPlansQuery : IRequest<IReadOnlyList<PublicBusinessPlan>>;
 
@@ -54,6 +56,29 @@ public static class BusinessPlanLabels
             _ => $"{days} days",
         };
     }
+
+    public static int TermMonths(int? validityDays) => validityDays switch
+    {
+        null or <= 0 or 30 or 31 => 1,
+        >= 90 and <= 92 => 3,
+        >= 180 and <= 183 => 6,
+        365 or 366 => 12,
+        730 or 731 => 24,
+        int days when days % 365 == 0 => days / 365 * 12,
+        int days when days % 30 == 0 => days / 30,
+        _ => 1,
+    };
+
+    public static decimal? MonthlyTermPrice(Domain.Identity.PlanDefinition plan) =>
+        plan.MonthlyPrice is decimal price ? price * TermMonths(plan.ValidityDays) : null;
+
+    public static string TermLabel(int months) => months switch
+    {
+        <= 1 => "1 month",
+        12 => "1 year",
+        _ when months % 12 == 0 => $"{months / 12} years",
+        _ => $"{months} months",
+    };
 
     public static Error? OfferError(string appliesTo, decimal? monthlyPrice, decimal? yearlyPrice, string? currency)
     {
