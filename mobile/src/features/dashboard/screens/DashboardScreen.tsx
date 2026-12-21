@@ -11,6 +11,7 @@ import { AppButton } from '../../../components/ui/AppButton';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
 import { useMyProfilePhoto } from '../../profile/photo';
+import { useWorkspaceProfile } from '../../profile/workspaceProfile.queries';
 import { useMyMemberPhoto } from '../../members/myPhoto';
 import { formatNumber, formatWeekdayDate } from '../../../services/localization/format';
 import { errorText, isNotFound } from '../../../services/api/problem';
@@ -39,6 +40,7 @@ export function DashboardScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<DashboardNavigation>();
   const user = useSessionStore((state) => state.user);
+  const workspace = useWorkspaceProfile();
   const generateGate = useWorkoutGenerateGate();
   const photo = useMyProfilePhoto();
   const memberPhoto = useMyMemberPhoto();
@@ -82,7 +84,7 @@ export function DashboardScreen() {
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.md }}>
           <View style={{ flex: 1, gap: theme.spacing.xs }}>
             <AppText tone="muted" variant="caption">{formatWeekdayDate(new Date(), i18n.language)}</AppText>
-            <AppText variant="display">{t('journey.greeting', { name: user?.firstName ?? '' })}</AppText>
+            <AppText variant="display">{t('journey.greeting', { name: workspace.data?.firstName || user?.firstName || '' })}</AppText>
             <AppText tone="muted">{t('journey.today')}</AppText>
           </View>
           <CoachPhoto uri={memberPhoto ?? photo.data} />

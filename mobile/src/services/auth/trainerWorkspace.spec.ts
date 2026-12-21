@@ -25,8 +25,18 @@ describe('resolveGymEntry', () => {
     });
   });
 
-  it('asks again when the refreshed session is no longer in a gym', () => {
-    expect(resolveGymEntry({ chooseOnLogin: false, currentTenantId: personal.id, workspaces: [personal, memberGym, trainerGym] }).gate).toBe('select-gym');
+  it('stays on personal when a refreshed session is no longer in a gym', () => {
+    expect(resolveGymEntry({ chooseOnLogin: false, currentTenantId: personal.id, workspaces: [personal, memberGym, trainerGym] })).toEqual({
+      action: 'stay',
+      gate: 'ready',
+    });
+  });
+
+  it('stays on personal after a manual switch when the account has one gym', () => {
+    expect(resolveGymEntry({ chooseOnLogin: false, currentTenantId: personal.id, workspaces: [personal, memberGym] })).toEqual({
+      action: 'stay',
+      gate: 'ready',
+    });
   });
 
   it('asks which experience to open when the gym has member and trainer roles', () => {

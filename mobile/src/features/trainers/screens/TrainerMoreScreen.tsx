@@ -20,7 +20,7 @@ import { useMyTrainerPhoto, useTrainerProfile } from '../api/workspace.queries';
 import { TrainerCard, useTrainerLayout } from '../ui';
 
 type Navigation = CompositeNavigationProp<BottomTabNavigationProp<TrainerTabParamList, 'More'>, NativeStackNavigationProp<AppStackParamList>>;
-type StackLink = 'TrainerAlerts' | 'MyTargets' | 'MyLeaves' | 'ApplyLeave' | 'Profile' | 'Settings' | 'Notifications' | 'TrainerSchedule' | 'TrainerPerformance';
+type StackLink = 'MyTargets' | 'MyLeaves' | 'ApplyLeave' | 'Profile' | 'Settings' | 'Notifications' | 'TrainerSchedule' | 'TrainerPerformance';
 type MoreLink = { route: StackLink; label: string };
 
 export function TrainerMoreScreen() {
@@ -44,7 +44,6 @@ export function TrainerMoreScreen() {
       { route: 'Settings', label: t('nav.settings') },
       { route: 'TrainerSchedule', label: t('trainer.schedule') },
       { route: 'TrainerPerformance', label: t('trainer.performance') },
-      { route: 'TrainerAlerts', label: t('trainer.alerts') },
       { route: 'MyTargets', label: t('trainerTargets.title') },
     ];
     if (leaveEnabled) {

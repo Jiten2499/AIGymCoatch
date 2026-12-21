@@ -21,6 +21,10 @@ public sealed class UsersController : ApiControllerBase
     public async Task<IActionResult> Me(CancellationToken cancellationToken) =>
         (await Sender.Send(new GetCurrentUserQuery(), cancellationToken)).ToActionResult();
 
+    [HttpGet("users/me/workspace-profile")]
+    public async Task<IActionResult> WorkspaceProfile(CancellationToken cancellationToken) =>
+        (await Sender.Send(new GetMyWorkspaceProfileQuery(), cancellationToken)).ToActionResult();
+
     [HttpGet("users/me/access")]
     public async Task<IActionResult> Access(CancellationToken cancellationToken) =>
         (await Sender.Send(new GetMyAccessQuery(), cancellationToken)).ToActionResult();

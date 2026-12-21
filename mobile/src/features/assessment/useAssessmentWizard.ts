@@ -3,9 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 import type { AppStackParamList } from '../../app/navigation/types';
+import { useSessionStore } from '../../store/sessionStore';
+import { useWorkspaceProfile } from '../profile/workspaceProfile.queries';
 import { useFitnessAssessment, useSaveFitnessAssessment } from './api/assessment.queries';
 import { emptyDraft, fromAssessment, toPayload, type SaveFlags } from './draft';
 import type { AssessmentDraft } from './types';
+import { applyWorkspaceBasics } from './workspaceBasics';
 import { issuesFor, stepForIssue, stepIndex, storedStepForFlow, type AssessmentIssue, type FlowId } from './wizard';
 
 type Options = {
@@ -17,7 +20,9 @@ type Options = {
 
 export function useAssessmentWizard({ flow, steps, navigation, onCompleteNavigate }: Options) {
   const { t } = useTranslation();
+  const tenantId = useSessionStore((state) => state.currentTenant?.id ?? '');
   const assessment = useFitnessAssessment();
+  const workspace = useWorkspaceProfile();
   const save = useSaveFitnessAssessment();
   const [draft, setDraft] = useState<AssessmentDraft>(emptyDraft);
   const [step, setStep] = useState(steps[0] ?? 'review');
@@ -36,17 +41,25 @@ export function useAssessmentWizard({ flow, steps, navigation, onCompleteNavigat
   draftRef.current = draft;
 
   useEffect(() => {
-    if (hydrated || assessment.isLoading) {
+    setHydrated(false);
+    hasRecord.current = false;
+    setDraft(emptyDraft());
+    setStep(steps[0] ?? 'review');
+  }, [steps, tenantId]);
+
+  useEffect(() => {
+    if (hydrated || assessment.isLoading || workspace.isLoading) {
       return;
     }
+    const base = assessment.data ? fromAssessment(assessment.data) : emptyDraft();
     if (assessment.data) {
-      setDraft(fromAssessment(assessment.data));
       hasRecord.current = true;
       const completed = flow === 'workout' ? assessment.data.workoutCompleted ?? assessment.data.isCompleted : assessment.data.nutritionCompleted ?? assessment.data.isCompleted;
       setStep(completed ? 'review' : (steps[0] ?? 'review'));
     }
+    setDraft(applyWorkspaceBasics(base, workspace.data));
     setHydrated(true);
-  }, [assessment.data, assessment.isLoading, flow, hydrated, steps]);
+  }, [assessment.data, assessment.isLoading, flow, hydrated, steps, workspace.data, workspace.isLoading]);
 
   useEffect(() => {
     return navigation.addListener('beforeRemove', (event) => {

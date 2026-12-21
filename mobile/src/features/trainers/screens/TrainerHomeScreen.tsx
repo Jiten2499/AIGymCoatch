@@ -41,10 +41,7 @@ export function TrainerHomeScreen() {
             <AppText tone="accent" variant="title">Growfit</AppText>
             <AppText tone="muted" variant="caption">{t('trainer.roleLabel')}</AppText>
           </View>
-          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-            <NotificationBellButton />
-            <AppAvatar label={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`} size={40} uri={avatar} />
-          </View>
+          <NotificationBellButton />
         </View>
         <ScrollView contentContainerStyle={layout.content} refreshControl={<RefreshControl onRefresh={() => void home.refetch()} refreshing={home.isRefetching} tintColor={layout.refresh} />} style={{ flex: 1 }}>
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>

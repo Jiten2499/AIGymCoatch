@@ -11,12 +11,15 @@ import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
 import { AppTextInput } from '../../../components/ui/AppTextInput';
 import { errorText } from '../../../services/api/problem';
+import { useSessionStore } from '../../../store/sessionStore';
+import { useWorkspaceProfile } from '../../profile/workspaceProfile.queries';
 import { useFitnessAssessment, useSaveFitnessAssessment } from '../api/assessment.queries';
 import { DateOfBirthField } from '../controls/DateOfBirthField';
 import { HeightWheel } from '../controls/HeightWheel';
 import { WeightWheel } from '../controls/WeightWheel';
 import { ageYears, bodyMassIndex, emptyDraft, fromAssessment, toPayload } from '../draft';
 import type { AssessmentDraft } from '../types';
+import { applyWorkspaceBasics } from '../workspaceBasics';
 import { issuesFor } from '../wizard';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'AssessmentProfile'>;
@@ -24,7 +27,9 @@ type Props = NativeStackScreenProps<AppStackParamList, 'AssessmentProfile'>;
 export function AssessmentProfileScreen({ navigation }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const tenantId = useSessionStore((state) => state.currentTenant?.id ?? '');
   const assessment = useFitnessAssessment();
+  const workspace = useWorkspaceProfile();
   const save = useSaveFitnessAssessment();
   const [draft, setDraft] = useState<AssessmentDraft>(emptyDraft);
   const [hydrated, setHydrated] = useState(false);
@@ -32,15 +37,22 @@ export function AssessmentProfileScreen({ navigation }: Props) {
   const hasRecord = useRef(false);
 
   useEffect(() => {
-    if (hydrated || assessment.isLoading) {
+    setHydrated(false);
+    hasRecord.current = false;
+    setDraft(emptyDraft());
+  }, [tenantId]);
+
+  useEffect(() => {
+    if (hydrated || assessment.isLoading || workspace.isLoading) {
       return;
     }
+    const base = assessment.data ? fromAssessment(assessment.data) : emptyDraft();
     if (assessment.data) {
-      setDraft(fromAssessment(assessment.data));
       hasRecord.current = true;
     }
+    setDraft(applyWorkspaceBasics(base, workspace.data));
     setHydrated(true);
-  }, [assessment.data, assessment.isLoading, hydrated]);
+  }, [assessment.data, assessment.isLoading, hydrated, workspace.data, workspace.isLoading]);
 
   const patch = (updater: (current: AssessmentDraft) => AssessmentDraft) => setDraft(updater);
   const age = ageYears(draft.dateOfBirth);

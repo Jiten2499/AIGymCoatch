@@ -12,9 +12,11 @@ import { errorText } from '../../../services/api/problem';
 import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
 import { useAiFeatureGate } from '../../licensing/useAiFeatureGate';
 import { useWorkoutGenerateGate } from '../../plan/useWorkoutGenerateGate';
+import { useWorkspaceProfile } from '../../profile/workspaceProfile.queries';
 import { useFitnessAssessment, useFitnessAssessmentCompletion } from '../api/assessment.queries';
-import { ageYears, fromAssessment, hasSharedProfile, sectionCompleted } from '../draft';
+import { ageYears, emptyDraft, fromAssessment, hasSharedProfile, sectionCompleted } from '../draft';
 import { lengthToDisplay, weightToDisplay } from '../units';
+import { applyWorkspaceBasics } from '../workspaceBasics';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'FitnessAssessmentIntro'>;
 
@@ -23,11 +25,14 @@ export function AssessmentHubScreen({ navigation }: Props) {
   const { t, i18n } = useTranslation();
   const assessment = useFitnessAssessment();
   const completion = useFitnessAssessmentCompletion();
+  const workspace = useWorkspaceProfile();
   const features = useWorkspaceFeatures();
   const generateGate = useWorkoutGenerateGate();
   const nutritionGate = useAiFeatureGate(featureCodes.aiNutrition, { title: t('nutrition.aiTitle'), message: t('nutrition.aiRequiresSubscription') });
   const canGenerateNutrition = isFeatureEnabled(features.data, featureCodes.aiNutrition);
-  const draft = assessment.data ? fromAssessment(assessment.data) : null;
+  const draft = assessment.data || workspace.data
+    ? applyWorkspaceBasics(assessment.data ? fromAssessment(assessment.data) : emptyDraft(), workspace.data)
+    : null;
   const sections = sectionCompleted(assessment.data ?? completion.data);
   const loading = ((assessment.isLoading || completion.isLoading) && !assessment.data && !completion.data) || features.isLoading;
   const error = assessment.isError ? assessment.error : completion.isError ? completion.error : features.isError ? features.error : null;

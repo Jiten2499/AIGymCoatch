@@ -17,6 +17,7 @@ import { errorText } from '../../../services/api/problem';
 import { createProgram, startProgram } from '../../fitness/api/fitness.api';
 import { tenantKey } from '../../fitness/api/keys';
 import { useFitnessAssessment } from '../../assessment/api/assessment.queries';
+import { useWorkspaceProfile } from '../../profile/workspaceProfile.queries';
 import { useFitnessProfile, useTenantId } from '../../fitness/api/queries';
 import type { FitnessGoalType, FitnessLevel } from '../../fitness/types';
 import { useWorkspaceFeatures } from '../../licensing/api/featureQuery';
@@ -45,7 +46,8 @@ export function MuscleWorkoutScreen({ navigation }: Props) {
   const tenantId = useTenantId();
   const profile = useFitnessProfile();
   const assessment = useFitnessAssessment();
-  const sex = anatomySex(assessment.data?.gender);
+  const workspace = useWorkspaceProfile();
+  const sex = anatomySex(assessment.data?.gender ?? workspace.data?.gender);
   const features = useWorkspaceFeatures();
   const gate = useAiFeatureGate(featureCodes.aiMuscleWorkout, { title: t('muscleWorkout.upgradeTitle'), message: t('muscleWorkout.upgradeMessage') });
   const showGenerate = isFeatureEnabled(features.data, featureCodes.aiMuscleWorkout) || gate.locked;

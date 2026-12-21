@@ -14,6 +14,13 @@ jest.mock('../../assessment/api/assessment.api', () => {
   return { ...actual, getFitnessAssessmentCompletion: jest.fn() };
 });
 jest.mock('../../profile/photo', () => ({ useMyProfilePhoto: () => ({ data: null }) }));
+jest.mock('../../profile/workspaceProfile.api', () => ({
+  workspaceProfileKey: (tenantId: string) => ['workspace-profile', tenantId],
+  getWorkspaceProfile: jest.fn(async () => ({
+    firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', phone: null, dateOfBirth: null, gender: null,
+    address: null, city: null, state: null, postalCode: null, country: null, fitnessGoal: null,
+  })),
+}));
 jest.mock('../../members/myPhoto', () => ({ useMyMemberPhoto: () => null }));
 jest.mock('../../licensing/api/licenses.api', () => ({ listFeatureFlags: jest.fn() }));
 jest.mock('../../fitness/api/fitness.api', () => ({

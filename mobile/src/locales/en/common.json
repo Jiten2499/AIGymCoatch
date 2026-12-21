@@ -1469,7 +1469,9 @@
     "photoFailed": "The profile picture could not be saved.",
     "photoSize": "Choose an image under 2 MB.",
     "photoType": "Choose a JPEG, PNG, or WebP image.",
-    "photoPermission": "Photo access was not allowed."
+    "photoPermission": "Photo access was not allowed.",
+    "dateOfBirth": "Date of birth",
+    "gender": "Gender"
   },
   "licensing": {
     "title": "Licenses",

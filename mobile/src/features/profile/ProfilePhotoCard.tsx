@@ -10,6 +10,7 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 import { useMyMemberPhoto } from '../members/myPhoto';
 import { useMyTrainerPhoto } from '../trainers/api/workspace.queries';
 import { pickProfilePhoto, useMyProfilePhoto, useRemoveProfilePhoto, useUploadProfilePhoto } from './photo';
+import { useWorkspaceProfile } from './workspaceProfile.queries';
 
 export function ProfilePhotoCard() {
   const theme = useTheme();
@@ -20,12 +21,15 @@ export function ProfilePhotoCard() {
   const photo = useMyProfilePhoto();
   const memberPhoto = useMyMemberPhoto();
   const trainerPhoto = useMyTrainerPhoto(isTrainer);
+  const workspace = useWorkspaceProfile();
   const upload = useUploadProfilePhoto();
   const remove = useRemoveProfilePhoto();
   const [progress, setProgress] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const label = user ? `${user.firstName} ${user.lastName}` : '';
+  const firstName = workspace.data?.firstName || user?.firstName || '';
+  const lastName = workspace.data?.lastName || user?.lastName || '';
+  const label = `${firstName} ${lastName}`.trim();
   const busy = upload.isPending || remove.isPending;
 
   const choose = async (source: 'camera' | 'library') => {

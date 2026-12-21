@@ -11,6 +11,13 @@ jest.mock('../photo', () => ({
   useRemoveProfilePhoto: () => ({ mutateAsync: jest.fn(), isPending: false }),
   pickProfilePhoto: jest.fn(),
 }));
+jest.mock('../workspaceProfile.api', () => ({
+  workspaceProfileKey: (tenantId: string) => ['workspace-profile', tenantId],
+  getWorkspaceProfile: jest.fn(async () => ({
+    firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', phone: null, dateOfBirth: null, gender: null,
+    address: null, city: null, state: null, postalCode: null, country: null, fitnessGoal: null,
+  })),
+}));
 
 describe('ProfileScreen', () => {
   beforeEach(() => {

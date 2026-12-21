@@ -31,13 +31,17 @@ export function resolveGymEntry(input: {
     return { action: 'stay', gate: gateFor(currentGym, input.experiences?.[currentGym.id]) };
   }
 
+  if (!input.chooseOnLogin) {
+    return { action: 'stay', gate: 'ready' };
+  }
+
   if (gyms.length === 1) {
     const gym = gyms[0];
     const gate = gateFor(gym, input.experiences?.[gym.id]);
     return current?.id === gym.id ? { action: 'stay', gate } : { action: 'switch', tenantId: gym.id, gate };
   }
 
-  if (gyms.length > 1 && (input.chooseOnLogin || !currentGym)) {
+  if (gyms.length > 1) {
     return { action: 'stay', gate: 'select-gym' };
   }
 

@@ -21,6 +21,13 @@ jest.mock('../../assessment/api/assessment.api', () => ({
   ...jest.requireActual<typeof import('../../assessment/api/assessment.api')>('../../assessment/api/assessment.api'),
   getFitnessAssessment: jest.fn(),
 }));
+jest.mock('../../profile/workspaceProfile.api', () => ({
+  workspaceProfileKey: (tenantId: string) => ['workspace-profile', tenantId],
+  getWorkspaceProfile: jest.fn(async () => ({
+    firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', phone: null, dateOfBirth: null, gender: null,
+    address: null, city: null, state: null, postalCode: null, country: null, fitnessGoal: null,
+  })),
+}));
 jest.mock('../../licensing/api/licenses.api', () => ({ listFeatureFlags: jest.fn() }));
 jest.mock('../api/muscleWorkout.api', () => ({ matchMuscleExercises: jest.fn(), generateMuscleWorkout: jest.fn() }));
 
