@@ -49,6 +49,14 @@ public sealed class DashboardBoardTests
         db.MembershipPayments.Add(Payment(tenant, member.Id, owed.Id, 10m, "EUR", day));
         db.MembershipPayments.Add(Payment(tenant, member.Id, owed.Id, 30m, "USD", day.AddDays(5)));
         db.MembershipPayments.Add(Payment(other, member.Id, owed.Id, 90m, "USD", day));
+        var package = PtPackage.Create(Guid.NewGuid(), tenant, "Ten sessions", null, 10, 30, 200m, "USD");
+        var recorded = MemberPtAssignment.Open(Guid.NewGuid(), package, member.Id, null, day);
+        recorded.RecordOpeningPayment(20m, MembershipPaymentMethod.Cash, day, null, null);
+        var openingOnly = MemberPtAssignment.Open(Guid.NewGuid(), package, member.Id, null, day);
+        openingOnly.RecordOpeningPayment(15m, MembershipPaymentMethod.Cash, day, null, null);
+        db.PtPackages.Add(package);
+        db.MemberPtAssignments.AddRange(recorded, openingOnly);
+        db.MemberPtPayments.Add(MemberPtPayment.Create(Guid.NewGuid(), tenant, member.Id, recorded.Id, 20m, "USD", MembershipPaymentMethod.Cash, day, Guid.NewGuid(), null, null));
         var inactive = MemberProfile.Create(Guid.NewGuid(), tenant, null, "M2", day, "Grace", "Hopper");
         inactive.Update(null, null, null, null, null, null, null, null, ProfileStatus.Inactive);
         db.MemberProfiles.Add(inactive);
@@ -57,7 +65,7 @@ public sealed class DashboardBoardTests
 
         var store = new DashboardBoardStore(db);
         var payments = await store.PostedPaymentsAsync(tenant, "USD", new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 3), CancellationToken.None);
-        payments.Sum(item => item.Amount).Should().Be(65m);
+        payments.Sum(item => item.Amount).Should().Be(100m);
         (await store.PostedPaymentsAsync(other, "USD", day, day, CancellationToken.None)).Sum(item => item.Amount).Should().Be(90m);
         (await store.CountOverdueMembershipsAsync(tenant, day, CancellationToken.None)).Should().Be(1);
         (await store.CountInactiveMembersAsync(tenant, CancellationToken.None)).Should().Be(1);

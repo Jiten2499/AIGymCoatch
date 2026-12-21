@@ -12,15 +12,30 @@ public sealed class DashboardBoardStore : IDashboardBoard
 
     public async Task<IReadOnlyList<DateAmount>> PostedPaymentsAsync(Guid tenantId, string currency, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        var start = from;
-        var end = to;
-        var rows = await _db.MembershipPayments.AsNoTracking()
-            .Where(payment => payment.TenantId == tenantId && payment.Status == MembershipPaymentStatus.Posted && payment.Currency == currency && payment.PaymentDate >= start && payment.PaymentDate <= end)
-            .GroupBy(payment => payment.PaymentDate)
-            .Select(group => new { Date = group.Key, Amount = group.Sum(payment => payment.Amount) })
+        var membership = await _db.MembershipPayments.AsNoTracking()
+            .Where(payment => payment.TenantId == tenantId && payment.Status == MembershipPaymentStatus.Posted && payment.Currency == currency && payment.PaymentDate >= from && payment.PaymentDate <= to)
+            .Select(payment => new { payment.PaymentDate, payment.Amount })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-        return rows.Select(row => new DateAmount(row.Date, row.Amount)).ToArray();
+        var packages = await _db.MemberPtPayments.AsNoTracking()
+            .Where(payment => payment.TenantId == tenantId && payment.Status == MembershipPaymentStatus.Posted && payment.Currency == currency && payment.PaymentDate >= from && payment.PaymentDate <= to)
+            .Select(payment => new { payment.PaymentDate, payment.Amount })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var openings = await _db.MemberPtAssignments.AsNoTracking()
+            .Where(item => item.TenantId == tenantId
+                && item.AmountPaid > 0
+                && item.Currency == currency
+                && item.PaymentDate >= from
+                && item.PaymentDate <= to
+                && !_db.MemberPtPayments.Any(payment => payment.MemberPtAssignmentId == item.Id))
+            .Select(item => new { PaymentDate = item.PaymentDate!.Value, Amount = item.AmountPaid })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return membership.Concat(packages).Concat(openings)
+            .GroupBy(row => row.PaymentDate)
+            .Select(group => new DateAmount(group.Key, group.Sum(row => row.Amount)))
+            .ToArray();
     }
 
     public Task<int> CountInactiveMembersAsync(Guid tenantId, CancellationToken cancellationToken) =>
