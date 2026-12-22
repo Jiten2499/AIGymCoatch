@@ -23,7 +23,7 @@ public sealed class GrowFitReleaseController : ApiControllerBase
     {
         var result = await Sender.Send(new DownloadPublicGrowFitBuildQuery(platform), cancellationToken);
         return result.IsSuccess
-            ? File(result.Value.Content, result.Value.ContentType, result.Value.FileName, enableRangeProcessing: true)
+            ? File(result.Value.Content, result.Value.ContentType, result.Value.FileName, enableRangeProcessing: result.Value.Content.CanSeek)
             : result.ToActionResult();
     }
 
@@ -31,6 +31,29 @@ public sealed class GrowFitReleaseController : ApiControllerBase
     [Authorize]
     public async Task<IActionResult> List(CancellationToken cancellationToken) =>
         (await Sender.Send(new ListGrowFitBuildsQuery(), cancellationToken)).ToActionResult();
+
+    [HttpPost("platform/growfit/uploads")]
+    [Authorize]
+    public async Task<IActionResult> StartUpload(StartGrowFitUploadBody body, CancellationToken cancellationToken) =>
+        (await Sender.Send(
+            new StartGrowFitUploadCommand(body.Platform, body.VersionName, body.VersionCode, body.FileName, body.FileSize, body.ReleaseNotes),
+            cancellationToken)).ToActionResult();
+
+    [HttpPut("platform/growfit/uploads/{id:guid}/chunks/{index:int}")]
+    [Authorize]
+    [RequestSizeLimit(GrowFitBuildLimits.ChunkBytes + 1024)]
+    public async Task<IActionResult> UploadChunk(Guid id, int index, CancellationToken cancellationToken)
+    {
+        await using var buffer = new MemoryStream();
+        await Request.Body.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        buffer.Position = 0;
+        return (await Sender.Send(new AppendGrowFitChunkCommand(id, index, buffer, buffer.Length), cancellationToken)).ToActionResult();
+    }
+
+    [HttpPost("platform/growfit/uploads/{id:guid}/complete")]
+    [Authorize]
+    public async Task<IActionResult> CompleteUpload(Guid id, CancellationToken cancellationToken) =>
+        (await Sender.Send(new CompleteGrowFitUploadCommand(id), cancellationToken)).ToActionResult();
 
     [HttpPost("platform/growfit/builds")]
     [Authorize]
@@ -72,3 +95,11 @@ public sealed class GrowFitReleaseController : ApiControllerBase
 }
 
 public sealed record GrowFitReleaseSettingsBody(string? IosInstallUrl);
+
+public sealed record StartGrowFitUploadBody(
+    string Platform,
+    string VersionName,
+    int VersionCode,
+    string FileName,
+    long FileSize,
+    string? ReleaseNotes);

@@ -22,6 +22,7 @@ export default function GrowFitBuildsPage() {
   const [file, setFile] = useState<File | null>(null);
   const [iosInstallUrl, setIosInstallUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
   const iosUrl = iosInstallUrl ?? release.data?.iosInstallUrl ?? "";
 
   const upload = useMutation({
@@ -29,20 +30,31 @@ export default function GrowFitBuildsPage() {
       if (!file) {
         throw new ApiError("Choose an app package to upload.", 400);
       }
-      return uploadGrowFitBuild({
-        platform,
-        versionName: versionName.trim(),
-        versionCode: Number(versionCode),
-        releaseNotes: releaseNotes.trim(),
-        file,
-      });
+      if (file.size > 150 * 1024 * 1024) {
+        throw new ApiError("Choose an app package that is 150 MB or smaller.", 400);
+      }
+      setProgress("Starting upload.");
+      return uploadGrowFitBuild(
+        {
+          platform,
+          versionName: versionName.trim(),
+          versionCode: Number(versionCode),
+          releaseNotes: releaseNotes.trim(),
+          file,
+        },
+        (received, total) => setProgress(`Uploaded ${received} of ${total} pieces.`),
+      );
     },
     onSuccess: (saved) => {
+      setProgress(null);
       setNotice(`${saved.platform} ${saved.versionName} is published on the GrowFit download page.`);
       setFile(null);
       void client.invalidateQueries({ queryKey: ["growfit-builds"] });
     },
-    onError: (caught) => setNotice(caught instanceof ApiError ? caught.message : "The build could not be uploaded."),
+    onError: (caught) => {
+      setProgress(null);
+      setNotice(caught instanceof ApiError ? caught.message : "The build could not be uploaded.");
+    },
   });
 
   const saveUrl = useMutation({
@@ -66,7 +78,7 @@ export default function GrowFitBuildsPage() {
       <p className="text-sm text-muted">System Settings &gt; GrowFit builds</p>
       <h1 className="mt-2 text-3xl font-semibold">GrowFit builds</h1>
       <p className="mt-2 max-w-3xl text-sm text-muted">
-        Upload the Android APK and optional iOS IPA that appear on growventur.com/growfit. A new upload becomes the live download for that platform.
+        Upload the Android APK and optional iOS IPA that appear on growventur.com/growfit. The package is stored on the connected Google Drive. The database keeps the Drive file location. A new upload becomes the live download for that platform.
       </p>
       <PageState error={release.error instanceof ApiError ? release.error.message : null} loading={release.isLoading} onRetry={() => void release.refetch()}>
         <form
@@ -118,6 +130,7 @@ export default function GrowFitBuildsPage() {
             Save iOS link
           </button>
         </form>
+        {progress ? <p className="mt-4" role="status">{progress}</p> : null}
         {notice ? <p className="mt-4" role="status">{notice}</p> : null}
         <div className="mt-8 overflow-x-auto">
           <table className="w-full text-left text-sm">

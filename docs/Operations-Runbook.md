@@ -27,6 +27,7 @@
 | 429 | Rate-limit configuration for global, auth, AI, or check-in |
 | AI 503 | Provider key, timeout, or provider outage. Other fitness routes stay available. |
 | 409 | Concurrency row version, unique value, or a repeated idempotency key |
+| 413 on GrowFit build upload | SuperAdmin uploads send 8 MB pieces. If a 413 still appears, nginx `client_max_body_size` is below that piece size. Apply `deploy/nginx/api-upload-limit.conf` or raise the limit to at least `16m`, then `nginx -t` and reload nginx. |
 
 ## Rollback
 
@@ -54,3 +55,7 @@ Confirm AI routes return the controlled unavailable result. Leave workout, nutri
 ## Database outage
 
 Readiness goes unhealthy. Stop sending traffic. Restore or fail over using the backup plan, then run Liquibase status before opening the API.
+
+## GrowFit build upload
+
+The SuperAdmin page uploads a GrowFit package in 8 MB pieces, then the API stores the assembled file on the connected platform Google Drive. SQL Server keeps the Drive file id and the build metadata. nginx sits in front of `api.growventur.com` and must allow each 8 MB piece. A 413 HTML page from nginx means the reverse proxy rejected a piece. Connect Google Drive under System Settings before publishing a build.

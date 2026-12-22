@@ -42,6 +42,15 @@ describe("admin api", () => {
     await expect(login("ada@example.com", "secret")).rejects.toBeInstanceOf(ApiError);
   });
 
+  it("maps an nginx 413 upload rejection to a size error", async () => {
+    setSession(sampleSession());
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>413 Request Entity Too Large</html>", { status: 413 })));
+    await expect(api("/platform/growfit/builds", { method: "POST", body: new FormData() })).rejects.toMatchObject({
+      message: "The app package is larger than the server upload limit.",
+      status: 413,
+    });
+  });
+
   it("shares one refresh when several requests expire together", async () => {
     const memory = new Map<string, string>();
     stubStorage(memory);

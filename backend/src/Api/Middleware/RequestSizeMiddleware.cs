@@ -15,9 +15,11 @@ public sealed class RequestSizeMiddleware
         var feature = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
         if (feature is { IsReadOnly: false })
         {
-            feature.MaxRequestBodySize = IsGrowFitUpload(context.Request)
-                ? GrowFitBuildLimits.MaxUploadBytes + 1024
-                : security.Value.MaxRequestBytes;
+            feature.MaxRequestBodySize = IsGrowFitChunk(context.Request)
+                ? GrowFitBuildLimits.ChunkBytes + 1024
+                : IsGrowFitUpload(context.Request)
+                    ? GrowFitBuildLimits.MaxUploadBytes + 1024
+                    : security.Value.MaxRequestBytes;
         }
 
         await _next(context).ConfigureAwait(false);
@@ -28,4 +30,9 @@ public sealed class RequestSizeMiddleware
         && request.Path.Value?.Contains("/platform/growfit/builds", StringComparison.OrdinalIgnoreCase) == true
         && request.Path.Value?.Contains("/publish", StringComparison.OrdinalIgnoreCase) != true
         && request.Path.Value?.Contains("/unpublish", StringComparison.OrdinalIgnoreCase) != true;
+
+    private static bool IsGrowFitChunk(HttpRequest request) =>
+        HttpMethods.IsPut(request.Method)
+        && request.Path.Value?.Contains("/platform/growfit/uploads/", StringComparison.OrdinalIgnoreCase) == true
+        && request.Path.Value?.Contains("/chunks/", StringComparison.OrdinalIgnoreCase) == true;
 }

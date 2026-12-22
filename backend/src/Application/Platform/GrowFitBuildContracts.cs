@@ -8,6 +8,7 @@ namespace LifeFitAI.Application.Platform;
 public static class GrowFitBuildLimits
 {
     public const long MaxUploadBytes = 150L * 1024 * 1024;
+    public const int ChunkBytes = 8 * 1024 * 1024;
 }
 
 public sealed record GrowFitBuildView(
@@ -36,6 +37,22 @@ public sealed record GrowFitReleaseView(GrowFitPublicBuildView? Android, GrowFit
 public sealed record GrowFitAdminReleaseView(IReadOnlyList<GrowFitBuildView> Builds, string? IosInstallUrl);
 
 public sealed record GrowFitBuildFile(Stream Content, string ContentType, string FileName);
+
+public sealed record GrowFitUploadSessionView(Guid UploadId, int ChunkSize, int ChunkCount);
+
+public sealed record GrowFitChunkReceipt(int Received, int Total);
+
+public sealed record StartGrowFitUploadCommand(
+    string Platform,
+    string VersionName,
+    int VersionCode,
+    string FileName,
+    long FileSize,
+    string? ReleaseNotes) : IRequest<Result<GrowFitUploadSessionView>>;
+
+public sealed record AppendGrowFitChunkCommand(Guid UploadId, int Index, Stream Content, long ContentLength) : IRequest<Result<GrowFitChunkReceipt>>;
+
+public sealed record CompleteGrowFitUploadCommand(Guid UploadId) : IRequest<Result<GrowFitBuildView>>;
 
 public sealed record GetPublicGrowFitReleaseQuery : IRequest<Result<GrowFitReleaseView>>;
 
@@ -79,6 +96,29 @@ public interface IGrowFitBuildFileStore
     Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken);
 }
 
+public interface IGrowFitUploadStore
+{
+    Task<GrowFitUploadSession?> GetAsync(Guid id, CancellationToken cancellationToken);
+
+    Task AddAsync(GrowFitUploadSession session, CancellationToken cancellationToken);
+}
+
+public interface IGrowFitChunkFiles
+{
+    Task WriteAsync(Guid uploadId, int index, Stream content, CancellationToken cancellationToken);
+
+    Task<Stream> OpenAssembledAsync(Guid uploadId, int chunkCount, CancellationToken cancellationToken);
+
+    void Delete(Guid uploadId);
+}
+
+public interface IGrowFitDriveArchive
+{
+    Task<Result<string>> UploadAsync(string platform, string fileName, string contentType, Stream content, long contentLength, CancellationToken cancellationToken);
+
+    Task<Stream?> OpenReadAsync(string driveFileId, CancellationToken cancellationToken);
+}
+
 public sealed class UploadGrowFitBuildValidator : AbstractValidator<UploadGrowFitBuildCommand>
 {
     public UploadGrowFitBuildValidator()
@@ -88,6 +128,19 @@ public sealed class UploadGrowFitBuildValidator : AbstractValidator<UploadGrowFi
         RuleFor(command => command.VersionCode).GreaterThan(0);
         RuleFor(command => command.FileName).NotEmpty().MaximumLength(200);
         RuleFor(command => command.ContentLength).InclusiveBetween(1, GrowFitBuildLimits.MaxUploadBytes);
+        RuleFor(command => command.ReleaseNotes).MaximumLength(2000);
+    }
+}
+
+public sealed class StartGrowFitUploadValidator : AbstractValidator<StartGrowFitUploadCommand>
+{
+    public StartGrowFitUploadValidator()
+    {
+        RuleFor(command => command.Platform).Must(value => GrowFitPlatforms.TryNormalize(value, out _)).WithMessage("Choose Android or iOS.");
+        RuleFor(command => command.VersionName).NotEmpty().MaximumLength(32);
+        RuleFor(command => command.VersionCode).GreaterThan(0);
+        RuleFor(command => command.FileName).NotEmpty().MaximumLength(200);
+        RuleFor(command => command.FileSize).InclusiveBetween(1, GrowFitBuildLimits.MaxUploadBytes);
         RuleFor(command => command.ReleaseNotes).MaximumLength(2000);
     }
 }

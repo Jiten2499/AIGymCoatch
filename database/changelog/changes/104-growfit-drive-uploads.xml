@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0130" author="lifefit-architecture">
+        <comment>Ticket: LF-0130. Maps a published GrowFit package to a Google Drive file and tracks a chunked upload until that file exists. The package bytes are not stored in SQL Server. Index review: PK_GrowFitUploadSessions; IX_GrowFitUploadSessions_CreatedBy for the user foreign key; IX_GrowFitUploadSessions_Status_ExpiresAt finds abandoned open uploads. No extra index on DriveFileId because downloads load the one published build by platform. Performance note: the public page still reads one published row; chunk writes update one session row.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF COL_LENGTH(N'app.GrowFitBuilds', N'DriveFileId') IS NULL
+                ALTER TABLE app.GrowFitBuilds ADD DriveFileId NVARCHAR(128) NULL;
+            IF OBJECT_ID(N'app.GrowFitUploadSessions', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.GrowFitUploadSessions
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    Platform NVARCHAR(16) NOT NULL,
+                    VersionName NVARCHAR(32) NOT NULL,
+                    VersionCode INT NOT NULL,
+                    FileName NVARCHAR(200) NOT NULL,
+                    ContentType NVARCHAR(120) NOT NULL,
+                    FileSize BIGINT NOT NULL,
+                    ReleaseNotes NVARCHAR(2000) NULL,
+                    ChunkSize INT NOT NULL,
+                    ChunkCount INT NOT NULL,
+                    ReceivedIndexes NVARCHAR(400) NOT NULL,
+                    Status NVARCHAR(16) NOT NULL,
+                    ExpiresAt DATETIME2 NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    CONSTRAINT PK_GrowFitUploadSessions PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT CK_GrowFitUploadSessions_Platform CHECK (Platform IN (N'Android', N'Ios')),
+                    CONSTRAINT CK_GrowFitUploadSessions_FileSize CHECK (FileSize > 0),
+                    CONSTRAINT CK_GrowFitUploadSessions_Chunks CHECK (ChunkSize > 0 AND ChunkCount > 0),
+                    CONSTRAINT CK_GrowFitUploadSessions_Status CHECK (Status IN (N'Open', N'Completed', N'Failed')),
+                    CONSTRAINT FK_GrowFitUploadSessions_Users FOREIGN KEY (CreatedBy) REFERENCES app.Users (Id)
+                );
+                CREATE INDEX IX_GrowFitUploadSessions_CreatedBy ON app.GrowFitUploadSessions (CreatedBy);
+                CREATE INDEX IX_GrowFitUploadSessions_Status_ExpiresAt ON app.GrowFitUploadSessions (Status, ExpiresAt);
+            END;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DROP TABLE IF EXISTS app.GrowFitUploadSessions;
+                IF COL_LENGTH(N'app.GrowFitBuilds', N'DriveFileId') IS NOT NULL
+                    ALTER TABLE app.GrowFitBuilds DROP COLUMN DriveFileId;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

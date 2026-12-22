@@ -21,6 +21,7 @@ public sealed class GrowFitBuildHandler :
     private readonly IPermissionService _permissions;
     private readonly IGrowFitBuildStore _store;
     private readonly IGrowFitBuildFileStore _files;
+    private readonly IGrowFitDriveArchive _drive;
     private readonly IAuditLogRepository _audit;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _clock;
@@ -32,6 +33,7 @@ public sealed class GrowFitBuildHandler :
         IPermissionService permissions,
         IGrowFitBuildStore store,
         IGrowFitBuildFileStore files,
+        IGrowFitDriveArchive drive,
         IAuditLogRepository audit,
         IUnitOfWork unitOfWork,
         IDateTimeProvider clock,
@@ -42,6 +44,7 @@ public sealed class GrowFitBuildHandler :
         _permissions = permissions;
         _store = store;
         _files = files;
+        _drive = drive;
         _audit = audit;
         _unitOfWork = unitOfWork;
         _clock = clock;
@@ -69,7 +72,9 @@ public sealed class GrowFitBuildHandler :
             return Result.Failure<GrowFitBuildFile>(Error.NotFound("growfit.build_not_found", "That GrowFit build is not available."));
         }
 
-        var content = await _files.OpenReadAsync(build.StorageKey, cancellationToken).ConfigureAwait(false);
+        var content = string.IsNullOrWhiteSpace(build.DriveFileId)
+            ? await _files.OpenReadAsync(build.StorageKey, cancellationToken).ConfigureAwait(false)
+            : await _drive.OpenReadAsync(build.DriveFileId, cancellationToken).ConfigureAwait(false);
         if (content is null)
         {
             return Result.Failure<GrowFitBuildFile>(Error.NotFound("growfit.build_not_found", "That GrowFit build is not available."));

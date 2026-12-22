@@ -290,7 +290,10 @@ public static class DependencyInjection
         services.AddScoped<LifeFitAI.Application.Platform.IRazorpayStore, RazorpayStore>();
         services.AddScoped<LifeFitAI.Application.Platform.ILogSettingsStore, LogSettingsStore>();
         services.AddScoped<LifeFitAI.Application.Platform.IGrowFitBuildStore, GrowFitBuildStore>();
+        services.AddScoped<LifeFitAI.Application.Platform.IGrowFitUploadStore, GrowFitUploadStore>();
         services.AddSingleton<LifeFitAI.Application.Platform.IGrowFitBuildFileStore, LifeFitAI.Infrastructure.Platform.GrowFitBuildFileStore>();
+        services.AddSingleton<LifeFitAI.Application.Platform.IGrowFitChunkFiles, LifeFitAI.Infrastructure.Platform.GrowFitChunkFileStore>();
+        services.AddScoped<LifeFitAI.Application.Platform.IGrowFitDriveArchive, LifeFitAI.Infrastructure.Platform.GrowFitDriveArchive>();
         services.AddHostedService<LifeFitAI.Infrastructure.Billing.RazorpayWebhookJob>();
         services.AddHostedService<TokenCleanupJob>();
         services.AddHostedService<CommunicationPublishJob>();

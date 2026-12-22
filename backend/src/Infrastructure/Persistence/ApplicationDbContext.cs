@@ -324,6 +324,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<GrowFitReleaseSetting> GrowFitReleaseSettings => Set<GrowFitReleaseSetting>();
 
+    public DbSet<GrowFitUploadSession> GrowFitUploadSessions => Set<GrowFitUploadSession>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);

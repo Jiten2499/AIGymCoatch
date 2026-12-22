@@ -53,6 +53,25 @@ public sealed class GrowFitBuildTests
     }
 
     [Fact]
+    public async Task Download_OpensTheDriveFileWhenTheBuildIsMappedToDrive()
+    {
+        var published = GrowFitBuild.Create(Guid.NewGuid(), GrowFitPlatforms.Android, "1.0.1", 23, "growfit.apk", "application/vnd.android.package-archive", 4, "growfit/android/live.apk", null);
+        published.MapDrive("drive-file-1");
+        var store = new MemoryStore(published);
+        var files = new MemoryFiles();
+        var drive = Substitute.For<IGrowFitDriveArchive>();
+        drive.OpenReadAsync("drive-file-1", Arg.Any<CancellationToken>()).Returns(new MemoryStream([0x50, 0x4B]));
+        var handler = Handler(store, files, superAdmin: false, drive);
+
+        var result = await handler.Handle(new DownloadPublicGrowFitBuildQuery("Android"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.FileName.Should().Be("growfit.apk");
+        files.Opened.Should().BeEmpty();
+        await drive.Received(1).OpenReadAsync("drive-file-1", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task PublicRelease_ReturnsOnlyPublishedBuilds()
     {
         var published = GrowFitBuild.Create(Guid.NewGuid(), GrowFitPlatforms.Android, "1.0.1", 23, "growfit.apk", "application/vnd.android.package-archive", 4, "growfit/android/live.apk", "Workspace switch fix");
@@ -70,7 +89,7 @@ public sealed class GrowFitBuildTests
         result.Value.IosInstallUrl.Should().Be("https://testflight.apple.com/join/example");
     }
 
-    private GrowFitBuildHandler Handler(MemoryStore store, MemoryFiles files, bool superAdmin)
+    private GrowFitBuildHandler Handler(MemoryStore store, MemoryFiles files, bool superAdmin, IGrowFitDriveArchive? drive = null)
     {
         var actor = Substitute.For<ICurrentActor>();
         actor.UserId.Returns(_userId);
@@ -84,7 +103,8 @@ public sealed class GrowFitBuildTests
         var clock = Substitute.For<IDateTimeProvider>();
         clock.UtcNow.Returns(new DateTime(2026, 12, 22, 4, 0, 0, DateTimeKind.Utc));
         var client = Substitute.For<IClientContext>();
-        return new GrowFitBuildHandler(actor, roles, permissions, store, files, audit, unitOfWork, clock, client);
+        drive ??= Substitute.For<IGrowFitDriveArchive>();
+        return new GrowFitBuildHandler(actor, roles, permissions, store, files, drive, audit, unitOfWork, clock, client);
     }
 
     private static UploadGrowFitBuildCommand Upload(string platform, string fileName)
@@ -129,13 +149,18 @@ public sealed class GrowFitBuildTests
     {
         public List<string> Saved { get; } = [];
 
+        public List<string> Opened { get; } = [];
+
         public Task SaveAsync(string key, Stream content, CancellationToken cancellationToken)
         {
             Saved.Add(key);
             return Task.CompletedTask;
         }
 
-        public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken) =>
-            Task.FromResult<Stream?>(new MemoryStream([0x50, 0x4B]));
+        public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken)
+        {
+            Opened.Add(key);
+            return Task.FromResult<Stream?>(new MemoryStream([0x50, 0x4B]));
+        }
     }
 }

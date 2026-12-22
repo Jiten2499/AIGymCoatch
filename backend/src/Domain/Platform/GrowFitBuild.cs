@@ -47,6 +47,8 @@ public sealed class GrowFitBuild : BaseEntity
 
     public string StorageKey { get; private set; } = string.Empty;
 
+    public string? DriveFileId { get; private set; }
+
     public string? ReleaseNotes { get; private set; }
 
     public bool IsPublished { get; private set; }
@@ -74,6 +76,12 @@ public sealed class GrowFitBuild : BaseEntity
             ReleaseNotes = releaseNotes,
             IsPublished = true,
         };
+
+    public void MapDrive(string driveFileId)
+    {
+        DriveFileId = driveFileId;
+        StorageKey = $"drive/{driveFileId}";
+    }
 
     public void Publish() => IsPublished = true;
 

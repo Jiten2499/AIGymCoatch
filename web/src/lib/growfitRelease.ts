@@ -61,20 +61,40 @@ export function publishGrowFitBuild(id: string, publish: boolean): Promise<GrowF
   return api<GrowFitBuild>(`/platform/growfit/builds/${id}/${publish ? "publish" : "unpublish"}`, { method: "POST" });
 }
 
-export function uploadGrowFitBuild(input: {
-  platform: "Android" | "Ios";
-  versionName: string;
-  versionCode: number;
-  releaseNotes: string;
-  file: File;
-}): Promise<GrowFitBuild> {
-  const body = new FormData();
-  body.set("platform", input.platform);
-  body.set("versionName", input.versionName);
-  body.set("versionCode", String(input.versionCode));
-  body.set("releaseNotes", input.releaseNotes);
-  body.set("file", input.file);
-  return api<GrowFitBuild>("/platform/growfit/builds", { method: "POST", body });
+export async function uploadGrowFitBuild(
+  input: {
+    platform: "Android" | "Ios";
+    versionName: string;
+    versionCode: number;
+    releaseNotes: string;
+    file: File;
+  },
+  onProgress?: (received: number, total: number) => void,
+): Promise<GrowFitBuild> {
+  const started = await api<{ uploadId: string; chunkSize: number; chunkCount: number }>("/platform/growfit/uploads", {
+    method: "POST",
+    body: JSON.stringify({
+      platform: input.platform,
+      versionName: input.versionName,
+      versionCode: input.versionCode,
+      fileName: input.file.name,
+      fileSize: input.file.size,
+      releaseNotes: input.releaseNotes,
+    }),
+  });
+
+  for (let index = 0; index < started.chunkCount; index += 1) {
+    const start = index * started.chunkSize;
+    const chunk = input.file.slice(start, Math.min(start + started.chunkSize, input.file.size));
+    await api(`/platform/growfit/uploads/${started.uploadId}/chunks/${index}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: chunk,
+    });
+    onProgress?.(index + 1, started.chunkCount);
+  }
+
+  return api<GrowFitBuild>(`/platform/growfit/uploads/${started.uploadId}/complete`, { method: "POST" });
 }
 
 export function formatBuildSize(bytes: number): string {

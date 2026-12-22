@@ -51,7 +51,7 @@ export async function api<T>(path: string, init: RequestInit = {}, allowRefresh 
 
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
-  if (init.body && !(init.body instanceof FormData)) {
+  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   if (session) {
@@ -133,6 +133,9 @@ async function problemDetail(response: Response): Promise<string> {
   }
   if (response.status === 403) {
     return body?.detail ?? "You do not have access to platform administration.";
+  }
+  if (response.status === 413) {
+    return "The app package is larger than the server upload limit.";
   }
   return body?.detail ?? body?.title ?? "The request could not be completed.";
 }
