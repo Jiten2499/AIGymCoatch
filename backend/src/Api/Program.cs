@@ -15,7 +15,8 @@ try
     builder.WebHost.ConfigureKestrel(options =>
     {
         var bytes = builder.Configuration.GetValue("Security:MaxRequestBytes", 1_048_576);
-        options.Limits.MaxRequestBodySize = Math.Clamp(bytes, 1024, 10_485_760);
+        var generalLimit = Math.Clamp(bytes, 1024, 10_485_760);
+        options.Limits.MaxRequestBodySize = Math.Max(generalLimit, GrowFitBuildLimits.MaxUploadBytes + 1024);
         options.Limits.MaxRequestHeadersTotalSize = 32 * 1024;
         options.Limits.MaxRequestLineSize = 8 * 1024;
     });

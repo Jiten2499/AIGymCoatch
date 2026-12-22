@@ -320,6 +320,10 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<ApprovalRequest> ApprovalRequests => Set<ApprovalRequest>();
 
+    public DbSet<GrowFitBuild> GrowFitBuilds => Set<GrowFitBuild>();
+
+    public DbSet<GrowFitReleaseSetting> GrowFitReleaseSettings => Set<GrowFitReleaseSetting>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);

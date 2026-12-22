@@ -13,7 +13,8 @@
       "bundleIdentifier": "com.growventur.growfit",
       "infoPlist": {
         "NSCameraUsageDescription": "GrowFit uses the camera for profile and progress photos.",
-        "NSPhotoLibraryUsageDescription": "GrowFit accesses your photo library for profile and progress photos."
+        "NSPhotoLibraryUsageDescription": "GrowFit accesses your photo library for profile and progress photos.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {

@@ -13,6 +13,7 @@ describe("admin navigation", () => {
       ["Google Drive", "/admin/integrations"],
       ["Razorpay", "/admin/integrations/razorpay"],
       ["Logging", "/admin/logging"],
+      ["GrowFit builds", "/admin/growfit"],
     ]);
   });
 

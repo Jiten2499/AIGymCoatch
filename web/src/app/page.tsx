@@ -57,6 +57,9 @@ export default function Home() {
           <Link className="text-accent" href="/docs/growventur">
             Growventur
           </Link>
+          <Link className="text-accent" href="/growfit">
+            Download GrowFit
+          </Link>
           <Link className="text-accent" href="/docs/growfit">
             GrowFit
           </Link>

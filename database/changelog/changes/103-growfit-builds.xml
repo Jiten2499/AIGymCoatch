@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0129" author="lifefit-architecture">
+        <comment>Ticket: LF-0129. Stores Super Admin GrowFit Android and iOS builds and the optional iOS install URL used by the public download page. Index review: PK_GrowFitBuilds; IX_GrowFitBuilds_CreatedBy for the user foreign key; UX_GrowFitBuilds_PublishedPlatform keeps one live build per platform; IX_GrowFitBuilds_Platform_CreatedAt serves the admin history list; PK_GrowFitReleaseSettings is the only settings index because the table holds one row. Performance note: the public page reads the published row per platform and the singleton settings row.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF OBJECT_ID(N'app.GrowFitBuilds', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.GrowFitBuilds
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    Platform NVARCHAR(16) NOT NULL,
+                    VersionName NVARCHAR(32) NOT NULL,
+                    VersionCode INT NOT NULL,
+                    FileName NVARCHAR(200) NOT NULL,
+                    ContentType NVARCHAR(120) NOT NULL,
+                    FileSize BIGINT NOT NULL,
+                    StorageKey NVARCHAR(200) NOT NULL,
+                    ReleaseNotes NVARCHAR(2000) NULL,
+                    IsPublished BIT NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    DeletedAt DATETIME2 NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_GrowFitBuilds PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT CK_GrowFitBuilds_Platform CHECK (Platform IN (N'Android', N'Ios')),
+                    CONSTRAINT CK_GrowFitBuilds_VersionCode CHECK (VersionCode > 0),
+                    CONSTRAINT CK_GrowFitBuilds_FileSize CHECK (FileSize > 0),
+                    CONSTRAINT FK_GrowFitBuilds_Users FOREIGN KEY (CreatedBy) REFERENCES app.Users (Id)
+                );
+                CREATE INDEX IX_GrowFitBuilds_CreatedBy ON app.GrowFitBuilds (CreatedBy);
+                CREATE UNIQUE INDEX UX_GrowFitBuilds_PublishedPlatform ON app.GrowFitBuilds (Platform) WHERE DeletedAt IS NULL AND IsPublished = 1;
+                CREATE INDEX IX_GrowFitBuilds_Platform_CreatedAt ON app.GrowFitBuilds (Platform, CreatedAt DESC) WHERE DeletedAt IS NULL;
+            END;
+            IF OBJECT_ID(N'app.GrowFitReleaseSettings', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.GrowFitReleaseSettings
+                (
+                    Id INT NOT NULL,
+                    IosInstallUrl NVARCHAR(500) NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    CONSTRAINT PK_GrowFitReleaseSettings PRIMARY KEY CLUSTERED (Id)
+                );
+            END;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DROP TABLE IF EXISTS app.GrowFitBuilds;
+                DROP TABLE IF EXISTS app.GrowFitReleaseSettings;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

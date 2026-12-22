@@ -310,4 +310,7 @@ databaseChangeLog:
   - include:
       file: changes/102-log-settings.xml
       relativeToChangelogFile: true
+  - include:
+      file: changes/103-growfit-builds.xml
+      relativeToChangelogFile: true
 

@@ -19,6 +19,7 @@ public static class ApplicationBuilderExtensions
         forwardedHeaders.KnownProxies.Add(IPAddress.Loopback);
         app.UseForwardedHeaders(forwardedHeaders);
 
+        app.UseMiddleware<Middleware.RequestSizeMiddleware>();
         app.UseMiddleware<Middleware.SecurityHeadersMiddleware>();
         app.UseMiddleware<Middleware.CorrelationIdMiddleware>();
         app.UseMiddleware<Middleware.MaintenanceMiddleware>();

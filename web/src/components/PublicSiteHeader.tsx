@@ -8,6 +8,9 @@ export function PublicSiteHeader() {
           GrowFit AI
         </Link>
         <nav className="flex flex-wrap gap-4 text-sm" aria-label="Site">
+          <Link className="text-accent" href="/growfit">
+            GrowFit app
+          </Link>
           <Link className="text-accent" href="/pricing">
             Pricing
           </Link>

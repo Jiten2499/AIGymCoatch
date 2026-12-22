@@ -25,6 +25,9 @@ export default function GrowFitPrivacyPage() {
             Growventur
           </Link>
           <nav aria-label="Site" className="flex gap-4 text-sm">
+            <Link className="text-accent" href="/growfit">
+              Download
+            </Link>
             <Link className="text-accent" href="/growfit/terms">
               Terms
             </Link>
