@@ -40,14 +40,17 @@ describe("public business plans", () => {
     expect(signupHref(paid, "Monthly")).toBe("/signup?plan=pro&period=Monthly");
     expect(signupHref(paid, "Yearly")).toBe("/signup?plan=pro&period=Yearly");
     expect(priceLabel(paid, "Monthly")).toContain("999");
-    expect(priceLabel(paid, "Yearly")).toContain("9,990");
+    expect(priceLabel(paid, "Monthly")).toContain("/ month");
+    expect(priceLabel(paid, "Yearly")).toContain("832.50");
+    expect(priceLabel(paid, "Yearly")).toContain("/ month");
   });
 
-  it("prices a monthly plan for its whole duration", () => {
+  it("shows only the monthly amount for a longer term", () => {
     const quarter = { ...paid, monthlyPrice: 199, termMonths: 3, termPrice: 597, periods: ["Monthly"] };
-    expect(priceLabel(quarter, "Monthly")).toContain("597");
-    expect(priceLabel(quarter, "Monthly")).toContain("3 months");
-    expect(priceLabel({ ...quarter, termMonths: 12, termPrice: 2388 }, "Monthly")).toContain("/ year");
+    expect(priceLabel(quarter, "Monthly")).toContain("199");
+    expect(priceLabel(quarter, "Monthly")).toContain("/ month");
+    expect(priceLabel(quarter, "Monthly")).not.toContain("597");
+    expect(priceLabel({ ...quarter, termMonths: 12, termPrice: 2388 }, "Monthly")).toContain("/ month");
   });
 
   it("does not start signup for contact sales", () => {

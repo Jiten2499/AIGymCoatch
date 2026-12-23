@@ -50,6 +50,21 @@ export function periodAmount(plan: PublicPlan, period: string) {
   return 0;
 }
 
+export function monthlyAmount(plan: PublicPlan, period: string) {
+  if (period === "Yearly") {
+    return plan.yearlyPrice == null ? null : plan.yearlyPrice / 12;
+  }
+  if (period === "Monthly") {
+    return plan.monthlyPrice;
+  }
+  return 0;
+}
+
+export function formatPlanMoney(amount: number, currency: string | null) {
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  return new Intl.NumberFormat(undefined, { style: "currency", currency: currency ?? "INR", maximumFractionDigits: digits, minimumFractionDigits: digits }).format(amount);
+}
+
 export function priceLabel(plan: PublicPlan, period: BillingPeriod) {
   if (plan.availability === "Free") {
     return "Free";
@@ -57,12 +72,11 @@ export function priceLabel(plan: PublicPlan, period: BillingPeriod) {
   if (plan.availability === "ContactSales") {
     return "Contact sales";
   }
-  const amount = periodAmount(plan, period);
+  const amount = monthlyAmount(plan, period);
   if (amount == null || !plan.periods.includes(period)) {
     return null;
   }
-  const formatted = new Intl.NumberFormat(undefined, { style: "currency", currency: plan.currency ?? "INR", maximumFractionDigits: 0 }).format(amount);
-  return `${formatted} / ${termLabel(plan, period)}`;
+  return `${formatPlanMoney(amount, plan.currency)} / month`;
 }
 
 export function signupHref(plan: PublicPlan, period: BillingPeriod) {

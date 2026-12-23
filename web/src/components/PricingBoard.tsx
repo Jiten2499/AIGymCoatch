@@ -84,7 +84,6 @@ function PlanCard({ plan, period }: { plan: PublicPlan; period: BillingPeriod })
         {plan.recommended ? <span className="rounded-full bg-accent px-3 py-1 text-sm font-semibold text-background">{plan.badgeText?.trim() || "Most recommended"}</span> : null}
       </div>
       {price ? <p className="mt-3 text-lg font-semibold">{price}</p> : <p className="mt-3 text-muted">Not offered {period.toLowerCase()}</p>}
-      {plan.duration ? <p className="mt-2 text-sm text-muted">{plan.duration}</p> : null}
       {plan.seats > 0 ? <p className="mt-2 text-accent">{plan.seats.toLocaleString()} member seats</p> : null}
       {plan.description ? <p className="mt-3 leading-7 text-muted">{plan.description}</p> : null}
       {plan.features.length > 0 ? (
