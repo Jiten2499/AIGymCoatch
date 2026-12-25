@@ -134,7 +134,7 @@ export function EditStaffWizard({
   }
 
   function next() {
-    const error = stepError(step, draft, activeBranches.length > 0, { requireSeat: false });
+    const error = stepError(step, draft, activeBranches.length > 0);
     if (error) {
       setMessage(error);
       return;
@@ -223,9 +223,9 @@ export function EditStaffWizard({
                 className="min-h-11 rounded-full bg-accent px-4 font-semibold text-background disabled:opacity-60"
                 disabled={save.isPending || Boolean(photoError)}
                 onClick={() => {
-                  const error = stepError(3, draft, activeBranches.length > 0, { requireSeat: false })
-                    ?? stepError(2, draft, activeBranches.length > 0, { requireSeat: false })
-                    ?? stepError(1, draft, false, { requireSeat: false });
+                  const error = stepError(3, draft, activeBranches.length > 0)
+                    ?? stepError(2, draft, activeBranches.length > 0)
+                    ?? stepError(1, draft, false);
                   if (error) {
                     setMessage(error);
                     return;

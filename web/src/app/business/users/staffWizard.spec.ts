@@ -13,7 +13,7 @@ describe("staff wizard", () => {
     expect(stepError(1, draft, false)).toBeNull();
   });
 
-  it("requires employment and seat fields later", () => {
+  it("requires employment fields and leaves the seat optional", () => {
     const draft = emptyStaffDraft("2026-11-01");
     draft.fullName = "Staff Two";
     draft.email = "staff2@gym.test";
@@ -24,10 +24,11 @@ describe("staff wizard", () => {
     expect(stepError(2, draft, true)).toBe("Choose a branch.");
     draft.branchId = "branch-1";
     expect(stepError(2, draft, true)).toBeNull();
-    expect(stepError(3, draft, false)).toBe("Assign an available business seat.");
-    expect(stepError(3, draft, false, { requireSeat: false })).toBeNull();
+    expect(stepError(3, draft, false)).toBeNull();
     draft.subscriptionId = "seat-1";
     expect(stepError(3, draft, false)).toBeNull();
+    draft.roleName = "";
+    expect(stepError(3, draft, false)).toBe("Choose a role.");
   });
 
   it("classifies conditional role fields", () => {

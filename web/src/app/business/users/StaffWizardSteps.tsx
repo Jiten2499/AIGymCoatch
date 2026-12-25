@@ -192,9 +192,9 @@ export function AccessStep({
   return (
     <>
       <p className="text-sm text-muted">Seat allocation is separate from role permissions. Changing role does not consume an extra seat when the current seat is kept.</p>
-      <FormField label="Business seat">
+      <FormField label="Business seat (optional)">
         <select aria-label="Business seat" className="field" onChange={(event) => update({ subscriptionId: event.target.value })} value={draft.subscriptionId}>
-          <option value="">{seatRequired === false ? "Keep current seat / none" : seatChoices.length ? "Select a seat plan" : "No seats available"}</option>
+          <option value="">{seatRequired === false ? "Keep current seat / none" : "No seat"}</option>
           {seatChoices.map((plan) => <option key={plan.subscriptionId} value={plan.subscriptionId}>{plan.planName} · {plan.available} seats available</option>)}
         </select>
       </FormField>
@@ -264,7 +264,7 @@ export function ReviewStep({
       <p><span className="text-muted">Job:</span> {draft.designation} · {employmentTypeLabel(draft.employmentType)} · joins {draft.joiningDate}</p>
       {mode === "edit" ? <p><span className="text-muted">Employment status:</span> {draft.employmentStatus}</p> : null}
       <p><span className="text-muted">Role:</span> {roleLabel}</p>
-      <p><span className="text-muted">Seat:</span> {seat ? `${seat.planName} (${seat.available} left)` : currentPlanName ? `Keep ${currentPlanName}` : "None selected"}</p>
+      <p><span className="text-muted">Seat:</span> {seat ? `${seat.planName} (${seat.available} left)` : currentPlanName ? `Keep ${currentPlanName}` : "No seat"}</p>
       <p><span className="text-muted">Permissions:</span> {selectedRole?.permissionSummary || "Inherited from the selected role"}</p>
       {kind === "trainer" ? <p><span className="text-muted">Coach profile:</span> {draft.specialization || "General"} · {draft.experienceYears || "0"} yrs</p> : null}
       {mode === "create" ? (

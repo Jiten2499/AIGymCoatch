@@ -86,8 +86,7 @@ export function roleKind(roleName: string) {
   return "other";
 }
 
-export function stepError(step: number, draft: StaffDraft, requireBranch: boolean, options?: { requireSeat?: boolean }) {
-  const requireSeat = options?.requireSeat !== false;
+export function stepError(step: number, draft: StaffDraft, requireBranch: boolean) {
   if (step === 1) {
     if (!splitFullName(draft.fullName)) return "Enter a first and last name.";
     if (!draft.email.trim() || !draft.email.includes("@")) return "Enter a valid email address.";
@@ -102,7 +101,6 @@ export function stepError(step: number, draft: StaffDraft, requireBranch: boolea
   }
   if (step === 3) {
     if (!draft.roleName) return "Choose a role.";
-    if (requireSeat && !draft.subscriptionId) return "Assign an available business seat.";
     return null;
   }
   return null;
