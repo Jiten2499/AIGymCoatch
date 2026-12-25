@@ -51,6 +51,12 @@ public static class EmailTemplateKeys
     public const string AccountReady = "Account.Ready";
 
     public const string TestEmail = "System.TestEmail";
+
+    public const string ContactNotification = "Contact.Notification";
+
+    public const string ContactAcknowledgement = "Contact.Acknowledgement";
+
+    public const string ContactTest = "Contact.Test";
 }
 
 public sealed record EmailConfigurationResponse(

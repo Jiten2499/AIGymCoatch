@@ -19,4 +19,6 @@ public sealed class PublicAppLinks : IPublicAppLinks
     public string SetupUrl(string token) => $"{_baseUrl}/account/setup?token={Uri.EscapeDataString(token)}";
 
     public string VerificationUrl(string token) => $"{_baseUrl}/verify-email?token={Uri.EscapeDataString(token)}";
+
+    public string PageUrl(string path) => $"{_baseUrl}/{path.TrimStart('/')}";
 }

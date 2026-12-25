@@ -32,7 +32,7 @@ function ActivateForm() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
-      <p className="text-sm font-semibold tracking-[0.16em] text-accent uppercase">GrowFit AI</p>
+      <p className="text-sm font-semibold tracking-[0.16em] text-accent uppercase">Growventur</p>
       <h1 className="mt-3 text-3xl font-semibold">Activate your account</h1>
       <p className="mt-2 text-muted">Set a password for this invitation. The link works once and then expires.</p>
       {!token ? <p className="mt-6" role="alert">This activation link is missing a token.</p> : null}

@@ -35,7 +35,7 @@ export default function GrowFitDownloadPage() {
         <p className="text-sm font-semibold tracking-[0.16em] text-accent uppercase">GrowFit</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Download GrowFit</h1>
         <p className="mt-4 text-lg leading-8 text-muted">
-          Install the GrowFit app from this page. Android uses the APK download. iPhone can use the website now, or a TestFlight link when one is published.
+          Install the GrowFit app from this page using the Android APK download.
         </p>
         {error ? <p className="mt-6 text-sm">{error}</p> : null}
         <section className="mt-10 grid gap-4">
@@ -59,33 +59,6 @@ export default function GrowFitDownloadPage() {
               <li>Tap Download Android APK.</li>
               <li>Allow the browser to install apps if Android asks.</li>
               <li>Open the downloaded file and tap Install. If Play Protect warns that the app is not from the Play Store, choose Install anyway.</li>
-            </ol>
-          </article>
-          <article className="rounded-3xl border border-line bg-surface p-6">
-            <h2 className="text-2xl font-semibold">iPhone</h2>
-            <Link className="mt-5 inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-semibold text-background" href="/growfit">
-              Open GrowFit in Safari
-            </Link>
-            {release?.iosInstallUrl ? (
-              <a className="mt-5 inline-flex min-h-11 items-center rounded-full bg-accent px-5 font-semibold text-background" href={release.iosInstallUrl} rel="noopener noreferrer">
-                Install with TestFlight
-              </a>
-            ) : null}
-            {release?.ios ? (
-              <>
-                <p className="mt-3 text-sm text-muted">
-                  Version {release.ios.versionName} ({release.ios.versionCode}) · {formatBuildSize(release.ios.fileSize)}
-                </p>
-                <a className="mt-5 inline-flex min-h-11 items-center rounded-full border border-line px-5 font-semibold" href={growFitDownloadUrl(release.ios.downloadPath)}>
-                  Download iOS package
-                </a>
-              </>
-            ) : null}
-            <ol className="mt-5 list-decimal space-y-2 pl-5 leading-7">
-              <li>Open https://growventur.com/growfit in Safari.</li>
-              <li>Use GrowFit in the browser, or tap Share, then Add to Home Screen.</li>
-              <li>If a TestFlight button is shown, install the TestFlight app first, then open that link.</li>
-              <li>An IPA file cannot be installed from Safari on a normal iPhone. Use the website or TestFlight.</li>
             </ol>
           </article>
         </section>

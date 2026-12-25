@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0131" author="lifefit-architecture">
+        <comment>Ticket: LF-0131. Stores public Contact Us enquiries, Super Admin internal notes, and the singleton Contact and Enquiries notification settings. Enquiries are platform records with no TenantId and are read only by Super Admin handlers. Index review: PK_ContactEnquiries; UX_ContactEnquiries_EnquiryNumber for lookup and search by reference; IX_ContactEnquiries_Status_CreatedAt serves the status filter and newest or oldest sort; IX_ContactEnquiries_CreatedAt serves the unfiltered list and date range; IX_ContactEnquiries_Email serves email search and the duplicate check; IX_ContactEnquiries_SubmissionHash_CreatedAt serves the duplicate submission window; IX_ContactEnquiries_AssignedAdminUserId covers the assignee foreign key. PK_ContactEnquiryNotes; IX_ContactEnquiryNotes_ContactEnquiryId_CreatedAt serves the detail timeline and the enquiry foreign key; IX_ContactEnquiryNotes_AuthorUserId covers the author foreign key. PK_ContactEnquirySettings is the only settings index because the table holds one row. Performance note: list queries page at most 100 rows over the CreatedAt indexes; the public insert performs one indexed duplicate lookup.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF OBJECT_ID(N'app.ContactEnquiries', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.ContactEnquiries
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    EnquiryNumber NVARCHAR(24) NOT NULL,
+                    FullName NVARCHAR(120) NOT NULL,
+                    Email NVARCHAR(320) NOT NULL,
+                    PhoneNumber NVARCHAR(20) NOT NULL,
+                    BusinessName NVARCHAR(160) NULL,
+                    EnquiryType NVARCHAR(32) NOT NULL,
+                    Message NVARCHAR(4000) NOT NULL,
+                    Status NVARCHAR(16) NOT NULL,
+                    AssignedAdminUserId UNIQUEIDENTIFIER NULL,
+                    EmailNotificationStatus NVARCHAR(24) NOT NULL,
+                    NotificationDeliveryLogId UNIQUEIDENTIFIER NULL,
+                    EmailSentAt DATETIME2 NULL,
+                    SubmissionHash NVARCHAR(64) NOT NULL,
+                    ResolvedAt DATETIME2 NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    DeletedAt DATETIME2 NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_ContactEnquiries PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT CK_ContactEnquiries_Status CHECK (Status IN (N'New', N'InProgress', N'Resolved', N'Closed')),
+                    CONSTRAINT CK_ContactEnquiries_EnquiryType CHECK (EnquiryType IN (N'General', N'ProductDemo', N'Pricing', N'Onboarding', N'TechnicalSupport', N'Partnership', N'Other')),
+                    CONSTRAINT FK_ContactEnquiries_Users FOREIGN KEY (AssignedAdminUserId) REFERENCES app.Users (Id)
+                );
+                CREATE UNIQUE INDEX UX_ContactEnquiries_EnquiryNumber ON app.ContactEnquiries (EnquiryNumber);
+                CREATE INDEX IX_ContactEnquiries_Status_CreatedAt ON app.ContactEnquiries (Status, CreatedAt DESC) WHERE DeletedAt IS NULL;
+                CREATE INDEX IX_ContactEnquiries_CreatedAt ON app.ContactEnquiries (CreatedAt DESC) WHERE DeletedAt IS NULL;
+                CREATE INDEX IX_ContactEnquiries_Email ON app.ContactEnquiries (Email) WHERE DeletedAt IS NULL;
+                CREATE INDEX IX_ContactEnquiries_SubmissionHash_CreatedAt ON app.ContactEnquiries (SubmissionHash, CreatedAt DESC);
+                CREATE INDEX IX_ContactEnquiries_AssignedAdminUserId ON app.ContactEnquiries (AssignedAdminUserId) WHERE AssignedAdminUserId IS NOT NULL;
+            END;
+            IF OBJECT_ID(N'app.ContactEnquiryNotes', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.ContactEnquiryNotes
+                (
+                    Id UNIQUEIDENTIFIER NOT NULL,
+                    ContactEnquiryId UNIQUEIDENTIFIER NOT NULL,
+                    AuthorUserId UNIQUEIDENTIFIER NOT NULL,
+                    Body NVARCHAR(2000) NOT NULL,
+                    CreatedAt DATETIME2 NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    CreatedBy UNIQUEIDENTIFIER NULL,
+                    UpdatedBy UNIQUEIDENTIFIER NULL,
+                    DeletedAt DATETIME2 NULL,
+                    RowVersion ROWVERSION NOT NULL,
+                    CONSTRAINT PK_ContactEnquiryNotes PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT FK_ContactEnquiryNotes_ContactEnquiries FOREIGN KEY (ContactEnquiryId) REFERENCES app.ContactEnquiries (Id),
+                    CONSTRAINT FK_ContactEnquiryNotes_Users FOREIGN KEY (AuthorUserId) REFERENCES app.Users (Id)
+                );
+                CREATE INDEX IX_ContactEnquiryNotes_ContactEnquiryId_CreatedAt ON app.ContactEnquiryNotes (ContactEnquiryId, CreatedAt) WHERE DeletedAt IS NULL;
+                CREATE INDEX IX_ContactEnquiryNotes_AuthorUserId ON app.ContactEnquiryNotes (AuthorUserId);
+            END;
+            IF OBJECT_ID(N'app.ContactEnquirySettings', N'U') IS NULL
+            BEGIN
+                CREATE TABLE app.ContactEnquirySettings
+                (
+                    Id INT NOT NULL,
+                    NotificationsEnabled BIT NOT NULL,
+                    RecipientEmail NVARCHAR(320) NULL,
+                    CcRecipients NVARCHAR(1000) NULL,
+                    SubjectPrefix NVARCHAR(80) NOT NULL,
+                    AcknowledgementEnabled BIT NOT NULL,
+                    AcknowledgementSubject NVARCHAR(200) NOT NULL,
+                    AcknowledgementBody NVARCHAR(4000) NOT NULL,
+                    UpdatedAt DATETIME2 NOT NULL,
+                    CONSTRAINT PK_ContactEnquirySettings PRIMARY KEY CLUSTERED (Id),
+                    CONSTRAINT CK_ContactEnquirySettings_Singleton CHECK (Id = 1)
+                );
+            END;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DROP TABLE IF EXISTS app.ContactEnquiryNotes;
+                DROP TABLE IF EXISTS app.ContactEnquiries;
+                DROP TABLE IF EXISTS app.ContactEnquirySettings;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

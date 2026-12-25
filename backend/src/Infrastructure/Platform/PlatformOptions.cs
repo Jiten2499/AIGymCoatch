@@ -32,6 +32,10 @@ public sealed class RateLimitOptions
     public int CheckInPermitLimit { get; set; } = 30;
 
     public int CheckInWindowSeconds { get; set; } = 60;
+
+    public int ContactPermitLimit { get; set; } = 5;
+
+    public int ContactWindowSeconds { get; set; } = 600;
 }
 
 public sealed class RedisOptions

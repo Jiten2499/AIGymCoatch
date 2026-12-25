@@ -419,6 +419,11 @@ public sealed class EmailTemplateRenderer : IEmailTemplateRenderer
             return AccountEmailLayout.Render(templateKey, values);
         }
 
+        if (ContactEmailLayout.Handles(templateKey))
+        {
+            return ContactEmailLayout.Render(templateKey, values);
+        }
+
         return templateKey switch
         {
             EmailTemplateKeys.TestEmail => (

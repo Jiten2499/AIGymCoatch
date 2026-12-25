@@ -14,7 +14,13 @@ describe("admin navigation", () => {
       ["Razorpay", "/admin/integrations/razorpay"],
       ["Logging", "/admin/logging"],
       ["GrowFit builds", "/admin/growfit"],
+      ["Contact & Enquiries", "/admin/settings/contact"],
     ]);
+  });
+
+  it("lists contact enquiries for Super Admins", () => {
+    const enquiries = adminGroups(false).find((group) => group.title === "Enquiries");
+    expect(enquiries?.links).toEqual([["Contact Enquiries", "/admin/contact-enquiries"]]);
   });
 
   it("exposes the exercise media library under Exercise Library", () => {

@@ -316,4 +316,7 @@ databaseChangeLog:
   - include:
       file: changes/104-growfit-drive-uploads.xml
       relativeToChangelogFile: true
+  - include:
+      file: changes/105-contact-enquiries.xml
+      relativeToChangelogFile: true
 

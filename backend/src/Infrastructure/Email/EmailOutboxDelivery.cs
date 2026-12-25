@@ -105,6 +105,7 @@ public static class EmailOutboxDelivery
             log.MarkAccepted(result.ProviderMessageId, utcNow);
             configuration.RecordEmailSent(true, utcNow);
             message.MarkDispatched(message.Payload, utcNow);
+            await ContactEnquiryDeliverySync.ApplyAsync(db, log, utcNow, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -121,5 +122,6 @@ public static class EmailOutboxDelivery
         log.MarkFailed(reason);
         message.Fail(reason);
         message.Cancel(utcNow);
+        await ContactEnquiryDeliverySync.ApplyAsync(db, log, utcNow, cancellationToken).ConfigureAwait(false);
     }
 }

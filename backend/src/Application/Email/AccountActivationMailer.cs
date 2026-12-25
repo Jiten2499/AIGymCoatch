@@ -29,6 +29,8 @@ public interface IPublicAppLinks
     string SetupUrl(string token) => ActivationUrl(token);
 
     string VerificationUrl(string token) => ActivationUrl(token);
+
+    string PageUrl(string path) => $"{LoginUrl[..^"/login".Length]}/{path.TrimStart('/')}";
 }
 
 public interface IAccountActivationMailer

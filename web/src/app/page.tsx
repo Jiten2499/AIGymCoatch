@@ -31,7 +31,7 @@ export default function Home() {
             The operating system for modern fitness businesses.
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-8 text-muted">
-            GrowFit AI is the platform shell for gyms, studios, and coaches. SuperAdmin platform
+            Growventur is the platform shell for gyms, studios, and coaches. SuperAdmin platform
             administration is separate from the member application.
           </p>
         </section>
@@ -50,9 +50,12 @@ export default function Home() {
 
       <footer className="border-t border-line px-6 py-6 text-sm text-muted">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap gap-4">
-          <span>GrowFit AI</span>
+          <span>Growventur</span>
           <Link className="text-accent" href="/docs">
             Documentation
+          </Link>
+          <Link className="text-accent" href="/contact">
+            Contact us
           </Link>
           <Link className="text-accent" href="/docs/growventur">
             Growventur
