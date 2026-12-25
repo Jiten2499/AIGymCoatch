@@ -94,7 +94,7 @@ export function ContactForm() {
         </Field>
       </div>
       <Field error={errors.phone} id={`${formId}-phone`} label="Phone number *">
-        <div className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] gap-2">
+        <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
           <select aria-label="Country code" autoComplete="tel-country-code" className="field" onChange={(event) => update({ countryCode: event.target.value })} value={draft.countryCode}>
             {countryCodes.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
           </select>

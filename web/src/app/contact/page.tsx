@@ -42,7 +42,7 @@ export default function ContactPage() {
               ))}
             </ul>
           </section>
-          <section aria-label="Contact form" className="self-start rounded-3xl border border-line bg-surface p-6 shadow-[0_30px_80px_-40px_rgba(200,245,78,0.25)] sm:p-8">
+          <section aria-label="Contact form" className="self-start rounded-3xl border border-line bg-surface p-5 shadow-[0_30px_80px_-40px_rgba(200,245,78,0.25)] sm:p-8">
             <ContactForm />
           </section>
         </div>

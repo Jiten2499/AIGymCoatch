@@ -256,5 +256,63 @@
 
   .docs-menu {
     display: block;
+    border: 1px solid var(--docs-line);
+    border-radius: 0.9rem;
+    background: var(--docs-panel);
+    padding: 0 1rem;
+  }
+
+  .docs-menu summary {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .docs-menu[open] summary {
+    border-bottom: 1px solid var(--docs-line);
+  }
+
+  .docs-menu .docs-side {
+    max-height: 60vh;
+    overflow-y: auto;
+    padding-bottom: 0.75rem;
+  }
+
+  .docs-side-desktop {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .docs-top {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding: 0.85rem 1rem;
+  }
+
+  .docs-nav {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+
+  .docs-nav a {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+  }
+
+  .docs-wrap {
+    padding: 2rem 0 3rem;
+  }
+
+  .docs-content {
+    overflow-wrap: anywhere;
+  }
+
+  .docs-fields {
+    display: block;
+    overflow-x: auto;
   }
 }

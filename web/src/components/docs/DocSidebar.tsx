@@ -4,9 +4,26 @@ import type { DocProduct } from "../../content/docs/types";
 import { productMeta } from "../../content/docs/types";
 
 export function DocSidebar({ product, current }: { product: DocProduct; current?: string }) {
+  const label = `${productMeta[product].name} guides`;
+  return (
+    <>
+      <nav aria-label={label} className="docs-side docs-side-desktop">
+        <SidebarLinks current={current} product={product} />
+      </nav>
+      <details className="docs-menu">
+        <summary>Browse {productMeta[product].name} guides</summary>
+        <nav aria-label={`${label} (menu)`} className="docs-side">
+          <SidebarLinks current={current} product={product} />
+        </nav>
+      </details>
+    </>
+  );
+}
+
+function SidebarLinks({ product, current }: { product: DocProduct; current?: string }) {
   const groups = categoriesFor(product);
   return (
-    <nav aria-label={`${productMeta[product].name} guides`} className="docs-side">
+    <>
       <Link href={`/docs/${product}`}>{productMeta[product].name}</Link>
       {groups.map((group) => (
         <div key={group.category}>
@@ -18,6 +35,6 @@ export function DocSidebar({ product, current }: { product: DocProduct; current?
           ))}
         </div>
       ))}
-    </nav>
+    </>
   );
 }

@@ -23,14 +23,14 @@ export default function Home() {
       <PublicSiteHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 pb-20">
-        <section className="max-w-3xl pt-16 pb-20">
+        <section className="max-w-3xl pt-10 pb-14 sm:pt-16 sm:pb-20">
           <p className="text-sm font-semibold tracking-[0.16em] text-accent uppercase">
             Fitness operations
           </p>
-          <h1 className="mt-4 text-5xl leading-tight font-semibold tracking-tight sm:text-6xl">
+          <h1 className="mt-4 text-4xl leading-tight font-semibold tracking-tight sm:text-5xl lg:text-6xl">
             The operating system for modern fitness businesses.
           </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-muted">
+          <p className="mt-6 max-w-2xl text-base leading-7 text-muted sm:text-lg sm:leading-8">
             Growventur is the platform shell for gyms, studios, and coaches. SuperAdmin platform
             administration is separate from the member application.
           </p>
@@ -49,7 +49,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-line px-6 py-6 text-sm text-muted">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap gap-4">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-5 gap-y-3">
           <span>Growventur</span>
           <Link className="text-accent" href="/docs">
             Documentation

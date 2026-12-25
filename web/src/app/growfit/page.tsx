@@ -17,11 +17,11 @@ export default function GrowFitDownloadPage() {
   return (
     <div className="scroll-smooth bg-background text-foreground">
       <header className="border-b border-line">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-5">
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-4 sm:py-5">
           <Link className="text-sm font-semibold tracking-[0.18em] text-accent uppercase" href="/">
             Growventur
           </Link>
-          <nav aria-label="Site" className="flex gap-4 text-sm">
+          <nav aria-label="Site" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <Link className="text-accent" href="/docs/growfit">
               Guides
             </Link>
