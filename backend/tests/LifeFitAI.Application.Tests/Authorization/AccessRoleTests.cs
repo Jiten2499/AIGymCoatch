@@ -34,6 +34,17 @@ public sealed class AccessRoleTests
     }
 
     [Fact]
+    public void Catalog_ListsLedgerAsItsOwnModule()
+    {
+        var ledger = AccessRoleCatalog.Modules.Single(module => module.Key == "ledger");
+
+        ledger.Actions.Select(action => action.Code).Should().BeEquivalentTo(
+            [PermissionCodes.LedgerRead, PermissionCodes.LedgerCreate, PermissionCodes.LedgerAccountManage, PermissionCodes.LedgerVoid]);
+        AccessRoleCatalog.Modules.Single(module => module.Key == "payments").Actions
+            .Should().NotContain(action => action.Code.StartsWith("LEDGER_", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task InactiveAndForeignRoles_DoNotGrantPermissions()
     {
         await using var db = CreateDb();
