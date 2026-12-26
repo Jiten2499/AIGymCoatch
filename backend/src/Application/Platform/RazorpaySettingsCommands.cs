@@ -42,7 +42,7 @@ public sealed class RazorpaySettingsHandler :
     IRequestHandler<ListRazorpayMappingsQuery, Result<IReadOnlyList<RazorpayPlanMapping>>>,
     IRequestHandler<SyncRazorpayPlanCommand, Result>
 {
-    public static readonly string[] WebhookEvents = ["subscription.authenticated", "subscription.activated", "subscription.charged", "subscription.pending", "subscription.halted", "subscription.cancelled", "subscription.completed", "subscription.paused", "subscription.resumed", "payment.failed"];
+    public static readonly string[] WebhookEvents = ["payment.captured", "payment.failed", "order.paid", "subscription.authenticated", "subscription.activated", "subscription.charged", "subscription.pending", "subscription.halted", "subscription.cancelled", "subscription.completed", "subscription.paused", "subscription.resumed"];
 
     private readonly ICurrentActor _actor;
     private readonly IRoleRepository _roles;

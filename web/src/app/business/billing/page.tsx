@@ -17,7 +17,7 @@ export default function BusinessBillingPage() {
           <h2 className="text-lg font-semibold">{row.planName}</h2>
           <p className="text-muted">{row.billingPeriod} · {row.currency} {row.price}</p>
           <p className="mt-2">Status: {row.status}</p>
-          <p className="text-muted">Next billing: {row.nextBillingAt ? new Date(row.nextBillingAt).toLocaleDateString() : "Not scheduled"}</p>
+          <p className="text-muted">{row.nextBillingAt ? `Next billing: ${new Date(row.nextBillingAt).toLocaleDateString()}` : "One-time payment. Nothing is charged automatically."}</p>
           <p className="text-muted">Last payment: {row.lastPaymentStatus ?? "None yet"}</p>
         </article>
       ))}

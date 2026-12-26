@@ -139,6 +139,11 @@ public sealed class RazorpayReconcileHandler :
             return Result.Failure(SignupErrors.PaymentNotVerified);
         }
 
+        if (RazorpayOrders.IsOrder(local.RazorpaySubscriptionId))
+        {
+            return await ReconcileOrderAsync(signup, local, setting.KeyId, secret, cancellationToken).ConfigureAwait(false);
+        }
+
         var fetched = await _gateway.GetSubscriptionAsync(setting.KeyId, secret, local.RazorpaySubscriptionId, cancellationToken).ConfigureAwait(false);
         if (fetched.IsFailure)
         {
@@ -165,6 +170,41 @@ public sealed class RazorpayReconcileHandler :
         }
 
         var completed = await _sender.Send(new CompletePaidTenantSignupCommand(signup.Id, new VerifiedPaymentContext("Razorpay", local.RazorpaySubscriptionId, signup.PriceSnapshot.Value, signup.CurrencySnapshot, false, true)), cancellationToken).ConfigureAwait(false);
+        if (completed.IsFailure)
+        {
+            return Result.Failure(completed.Error);
+        }
+
+        if (signup.CreatedTenantId is Guid tenantId)
+        {
+            local.LinkTenant(tenantId, _clock.UtcNow);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return Result.Success();
+    }
+
+    private async Task<Result> ReconcileOrderAsync(TenantSignup signup, SaasSubscription local, string keyId, string secret, CancellationToken cancellationToken)
+    {
+        var paid = await RazorpayOrderSettlement.CapturedAsync(_gateway, keyId, secret, local, signup, cancellationToken).ConfigureAwait(false);
+        if (paid.IsFailure)
+        {
+            return Result.Failure(paid.Error);
+        }
+
+        if (paid.Value is null)
+        {
+            return Result.Failure(new Error("signup.payment_pending", "Razorpay has not recorded a captured payment for this order yet."));
+        }
+
+        local.NotePayment(paid.Value.Id, "captured", _clock.UtcNow);
+        if (RazorpaySubscriptionState.CanMove(local.Status, "Active"))
+        {
+            local.Move("Active", null, null, null, _clock.UtcNow);
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        var completed = await _sender.Send(new CompletePaidTenantSignupCommand(signup.Id, new VerifiedPaymentContext("Razorpay", paid.Value.Id, signup.PriceSnapshot!.Value, signup.CurrencySnapshot!, true, false)), cancellationToken).ConfigureAwait(false);
         if (completed.IsFailure)
         {
             return Result.Failure(completed.Error);

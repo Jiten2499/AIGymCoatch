@@ -52,7 +52,7 @@ public static class RazorpaySubscriptionState
         "subscription.cancelled" => "Cancelled",
         "subscription.completed" => "Completed",
         "subscription.paused" => "Paused",
-        "payment.failed" => "PastDue",
+        "payment.failed" or "order.payment_failed" => "PastDue",
         _ => string.Empty,
     };
 
@@ -67,6 +67,7 @@ public static class RazorpaySubscriptionState
         {
             ("Created", "PendingAuthorization" or "Authenticated" or "Active" or "Failed" or "Cancelled") => true,
             ("PendingAuthorization", "Authenticated" or "Active" or "Failed" or "Cancelled") => true,
+            ("Failed", "Active") => true,
             ("Authenticated", "Active" or "Pending" or "PastDue" or "Halted" or "Cancelled" or "Paused") => true,
             ("Active", "Pending" or "PastDue" or "Halted" or "Paused" or "Cancelled" or "Completed") => true,
             ("Pending", "Active" or "Halted" or "Cancelled") => true,
@@ -105,7 +106,12 @@ public sealed record RazorpaySettingView(string Environment, bool Enabled, bool 
 
 public sealed record RazorpayWebhookInfo(string Environment, string Url, bool SecretConfigured, IReadOnlyList<string> Events);
 
-public sealed record RazorpayCheckoutSession(string KeyId, string SubscriptionId, string Name, string Description, decimal Amount, string Currency, string BusinessName, string Email);
+public sealed record RazorpayCheckoutSession(string KeyId, string? SubscriptionId, string Name, string Description, decimal Amount, string Currency, string BusinessName, string Email, string? OrderId = null, int AmountMinor = 0);
+
+public sealed record RazorpayRemoteOrder(string Id, string Status, int AmountMinor, string Currency)
+{
+    public bool Paid => Status == "paid";
+}
 
 public sealed record RazorpayRemoteSubscription(string Id, string Status, string PlanId, DateTime? NextBillingAt, DateTime? PeriodStart, DateTime? PeriodEnd, int PaidCount = 0)
 {
@@ -137,6 +143,22 @@ public interface IRazorpayGateway
     Task<Result<RazorpayRemoteSubscription>> CreateSubscriptionAsync(string keyId, string keySecret, string planId, int totalCount, string signupId, string reference, CancellationToken cancellationToken);
 
     Task<Result<RazorpayRemoteSubscription>> GetSubscriptionAsync(string keyId, string keySecret, string subscriptionId, CancellationToken cancellationToken);
+
+    Task<Result<RazorpayRemoteOrder>> CreateOrderAsync(string keyId, string keySecret, int amountMinor, string currency, string receipt, string signupId, string reference, CancellationToken cancellationToken);
+
+    Task<Result<RazorpayRemoteOrder>> GetOrderAsync(string keyId, string keySecret, string orderId, CancellationToken cancellationToken);
+
+    Task<Result<RazorpayRemotePayment?>> FindCapturedPaymentAsync(string keyId, string keySecret, string orderId, CancellationToken cancellationToken);
+}
+
+public sealed record RazorpayRemotePayment(string Id, string Status, int AmountMinor, string Currency);
+
+/// <summary>One-time order checkout. Fixed-term plans are paid once per term; nothing is charged automatically.</summary>
+public static class RazorpayOrders
+{
+    public const string OneTimePlan = "one-time";
+
+    public static bool IsOrder(string? remoteId) => remoteId?.StartsWith("order_", StringComparison.Ordinal) == true;
 }
 
 public interface IRazorpayStore

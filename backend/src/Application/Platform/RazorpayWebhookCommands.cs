@@ -99,6 +99,16 @@ public sealed class RazorpayWebhookHandler :
         using var document = JsonDocument.Parse(webhook.Payload);
         var payload = document.RootElement.GetProperty("payload");
         var subscriptionId = Read(payload, "subscription", "id");
+        if (string.IsNullOrWhiteSpace(subscriptionId) && RazorpayOrders.IsOrder(Read(payload, "payment", "order_id")))
+        {
+            subscriptionId = Read(payload, "payment", "order_id");
+        }
+
+        if (string.IsNullOrWhiteSpace(subscriptionId) && RazorpayOrders.IsOrder(Read(payload, "order", "id")))
+        {
+            subscriptionId = Read(payload, "order", "id");
+        }
+
         if (string.IsNullOrWhiteSpace(subscriptionId))
         {
             return;
@@ -110,7 +120,8 @@ public sealed class RazorpayWebhookHandler :
             return;
         }
 
-        var next = RazorpaySubscriptionState.FromEvent(webhook.EventType);
+        var oneTime = RazorpayOrders.IsOrder(local.RazorpaySubscriptionId);
+        var next = oneTime ? OneTimeState(webhook.EventType) : RazorpaySubscriptionState.FromEvent(webhook.EventType);
         if (next.Length > 0 && RazorpaySubscriptionState.CanMove(local.Status, next))
         {
             local.Move(next, Unix(Read(payload, "subscription", "charge_at")), Unix(Read(payload, "subscription", "current_start")), Unix(Read(payload, "subscription", "current_end")), _clock.UtcNow);
@@ -126,7 +137,10 @@ public sealed class RazorpayWebhookHandler :
             await _store.AddPaymentAsync(SaasPayment.Record(Guid.NewGuid(), local.Id, local.TenantId, paymentId, amount, Read(payload, "payment", "currency") ?? local.Currency, status, status == "captured" ? _clock.UtcNow : null, Read(payload, "payment", "invoice_id"), Read(payload, "payment", "error_code"), Read(payload, "payment", "error_description"), webhook.Environment), cancellationToken).ConfigureAwait(false);
         }
 
-        if (!RazorpaySubscriptionState.GrantsAccess(local.Status))
+        var paidAmount = Read(payload, "payment", "amount") ?? Read(payload, "order", "amount");
+        var paidCurrency = Read(payload, "payment", "currency") ?? Read(payload, "order", "currency");
+        var captured = webhook.EventType is "payment.captured" or "order.paid";
+        if (oneTime ? local.Status != "Active" || !captured : !RazorpaySubscriptionState.GrantsAccess(local.Status))
         {
             return;
         }
@@ -139,7 +153,15 @@ public sealed class RazorpayWebhookHandler :
 
         if (signup.Status is TenantSignupStatus.AwaitingPayment or TenantSignupStatus.ProvisioningFailed && signup.PriceSnapshot is not null && signup.CurrencySnapshot is not null)
         {
-            var completed = await _sender.Send(new CompletePaidTenantSignupCommand(signup.Id, new VerifiedPaymentContext("Razorpay", local.RazorpaySubscriptionId, signup.PriceSnapshot.Value, signup.CurrencySnapshot, false, true)), cancellationToken).ConfigureAwait(false);
+            if (oneTime && !AmountMatches(paidAmount, signup.PriceSnapshot.Value, signup.CurrencySnapshot, paidCurrency))
+            {
+                throw new InvalidOperationException("The Razorpay payment amount does not match the signup price.");
+            }
+
+            var payment = oneTime
+                ? new VerifiedPaymentContext("Razorpay", Read(payload, "payment", "id") ?? local.RazorpaySubscriptionId, signup.PriceSnapshot.Value, signup.CurrencySnapshot, true, false)
+                : new VerifiedPaymentContext("Razorpay", local.RazorpaySubscriptionId, signup.PriceSnapshot.Value, signup.CurrencySnapshot, false, true);
+            var completed = await _sender.Send(new CompletePaidTenantSignupCommand(signup.Id, payment), cancellationToken).ConfigureAwait(false);
             if (completed.IsFailure)
             {
                 throw new InvalidOperationException(completed.Error.Description);
@@ -151,6 +173,19 @@ public sealed class RazorpayWebhookHandler :
             local.LinkTenant(tenantId, _clock.UtcNow);
         }
     }
+
+    private static string OneTimeState(string eventType) => eventType switch
+    {
+        "payment.captured" or "order.paid" => "Active",
+        "payment.failed" => "Failed",
+        _ => string.Empty,
+    };
+
+    private static bool AmountMatches(string? amountMinor, decimal price, string currency, string? paidCurrency) =>
+        RazorpayMoney.TryMinor(price, currency, out var minor, out var expected)
+        && int.TryParse(amountMinor, NumberStyles.Integer, CultureInfo.InvariantCulture, out var paid)
+        && paid == minor
+        && string.Equals(paidCurrency ?? expected, expected, StringComparison.OrdinalIgnoreCase);
 
     private static string? Read(JsonElement payload, string container, string property)
     {

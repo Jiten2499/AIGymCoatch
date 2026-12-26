@@ -6,7 +6,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../../../lib/api";
 
 type Status = { status: string; paymentStatus: string; planName: string; billingPeriod: string; maskedEmail: string; setupPath?: string | null };
-type Checkout = { keyId: string; subscriptionId: string; name: string; description: string; amount: number; currency: string; businessName: string; email: string };
+type Checkout = { keyId: string; subscriptionId: string | null; orderId: string | null; amountMinor: number; name: string; description: string; amount: number; currency: string; businessName: string; email: string };
 
 const pollAttempts = 20;
 const pollDelayMs = 3000;
@@ -179,9 +179,10 @@ function openCheckout(session: Checkout, onPaid: () => void, onDismiss: () => vo
     onDismiss();
     return;
   }
+  const oneTime = session.orderId ? { order_id: session.orderId, amount: session.amountMinor, currency: session.currency } : { subscription_id: session.subscriptionId };
   const checkout = new Razorpay({
     key: session.keyId,
-    subscription_id: session.subscriptionId,
+    ...oneTime,
     name: session.name,
     description: session.description,
     prefill: { email: session.email, name: session.businessName },

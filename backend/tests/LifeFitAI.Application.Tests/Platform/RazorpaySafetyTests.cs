@@ -54,6 +54,17 @@ public sealed class RazorpaySafetyTests
     }
 
     [Fact]
+    public void One_time_orders_are_told_apart_from_legacy_subscriptions()
+    {
+        RazorpayOrders.IsOrder("order_Nx123").Should().BeTrue();
+        RazorpayOrders.IsOrder("sub_Nx123").Should().BeFalse();
+        RazorpayOrders.IsOrder(null).Should().BeFalse();
+        RazorpaySubscriptionState.CanMove("Created", "Active").Should().BeTrue();
+        RazorpaySubscriptionState.CanMove("Failed", "Active").Should().BeTrue();
+        RazorpaySubscriptionState.FromEvent("payment.captured").Should().BeEmpty();
+    }
+
+    [Fact]
     public void Price_converts_to_minor_units_without_inventing_a_currency()
     {
         RazorpayMoney.TryMinor(499m, "inr", out var minor, out var currency).Should().BeTrue();

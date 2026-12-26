@@ -105,6 +105,64 @@ public sealed class RazorpayGateway : IRazorpayGateway
     public Task<Result<RazorpayRemoteSubscription>> GetSubscriptionAsync(string keyId, string keySecret, string subscriptionId, CancellationToken cancellationToken) =>
         SubscriptionAsync(keyId, keySecret, HttpMethod.Get, $"/v1/subscriptions/{subscriptionId}", null, cancellationToken);
 
+    public async Task<Result<RazorpayRemoteOrder>> CreateOrderAsync(string keyId, string keySecret, int amountMinor, string currency, string receipt, string signupId, string reference, CancellationToken cancellationToken)
+    {
+        var body = JsonSerializer.Serialize(new
+        {
+            amount = amountMinor,
+            currency,
+            receipt = receipt.Length <= 40 ? receipt : receipt[..40],
+            notes = new { signup_id = signupId, signup_reference = reference },
+        });
+        var response = await SendAsync(keyId, keySecret, HttpMethod.Post, "/v1/orders", body, cancellationToken).ConfigureAwait(false);
+        return response.IsSuccess ? Order(response.Value) : Result.Failure<RazorpayRemoteOrder>(response.Error);
+    }
+
+    public async Task<Result<RazorpayRemoteOrder>> GetOrderAsync(string keyId, string keySecret, string orderId, CancellationToken cancellationToken)
+    {
+        var response = await SendAsync(keyId, keySecret, HttpMethod.Get, $"/v1/orders/{Uri.EscapeDataString(orderId)}", null, cancellationToken).ConfigureAwait(false);
+        return response.IsSuccess ? Order(response.Value) : Result.Failure<RazorpayRemoteOrder>(response.Error);
+    }
+
+    public async Task<Result<RazorpayRemotePayment?>> FindCapturedPaymentAsync(string keyId, string keySecret, string orderId, CancellationToken cancellationToken)
+    {
+        var response = await SendAsync(keyId, keySecret, HttpMethod.Get, $"/v1/orders/{Uri.EscapeDataString(orderId)}/payments", null, cancellationToken).ConfigureAwait(false);
+        if (response.IsFailure)
+        {
+            return Result.Failure<RazorpayRemotePayment?>(response.Error);
+        }
+
+        using var document = JsonDocument.Parse(response.Value);
+        if (document.RootElement.TryGetProperty("items", out var items))
+        {
+            foreach (var item in items.EnumerateArray())
+            {
+                if (Text(item, "status") == "captured" && Text(item, "id") is string id)
+                {
+                    return Result.Success<RazorpayRemotePayment?>(new RazorpayRemotePayment(id, "captured", item.TryGetProperty("amount", out var amount) && amount.TryGetInt32(out var minor) ? minor : 0, Text(item, "currency") ?? string.Empty));
+                }
+            }
+        }
+
+        return Result.Success<RazorpayRemotePayment?>(null);
+    }
+
+    private static Result<RazorpayRemoteOrder> Order(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        var id = Text(root, "id");
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return Result.Failure<RazorpayRemoteOrder>(new Error("razorpay.invalid", "Razorpay returned an unexpected response."));
+        }
+
+        return Result.Success(new RazorpayRemoteOrder(id, Text(root, "status") ?? "created", root.TryGetProperty("amount", out var amount) && amount.TryGetInt32(out var minor) ? minor : 0, Text(root, "currency") ?? string.Empty));
+    }
+
+    private static string? Text(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
     private async Task<Result<RazorpayRemoteSubscription>> SubscriptionAsync(string keyId, string keySecret, HttpMethod method, string path, string? body, CancellationToken cancellationToken)
     {
         var response = await SendAsync(keyId, keySecret, method, path, body, cancellationToken).ConfigureAwait(false);

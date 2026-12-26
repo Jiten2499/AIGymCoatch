@@ -87,10 +87,11 @@ public sealed partial class RazorpayCheckoutHandler :
             return Result.Failure<RazorpayCheckoutSession>(ready.Error);
         }
 
+        var (setting, secret, minor, currency) = ready.Value;
         var existing = await _store.SubscriptionForSignupAsync(signup.Value.Id, cancellationToken).ConfigureAwait(false);
-        if (existing is not null && existing.MatchesOffer(signup.Value.PriceSnapshot!.Value, signup.Value.CurrencySnapshot!, ready.Value.Mapping.RazorpayPlanId!))
+        if (existing is not null && RazorpayOrders.IsOrder(existing.RazorpaySubscriptionId) && existing.Environment == setting.Environment && existing.MatchesOffer(signup.Value.PriceSnapshot!.Value, signup.Value.CurrencySnapshot!, RazorpayOrders.OneTimePlan))
         {
-            return Result.Success(Session(ready.Value.Setting, signup.Value, ready.Value.Mapping, existing.RazorpaySubscriptionId));
+            return Result.Success(Session(setting, signup.Value, existing.RazorpaySubscriptionId, minor));
         }
 
         if (existing is not null && !existing.CanReplace())
@@ -98,25 +99,29 @@ public sealed partial class RazorpayCheckoutHandler :
             return Result.Failure<RazorpayCheckoutSession>(SignupErrors.Conflict);
         }
 
-        var cycles = signup.Value.BillingPeriod == SignupBillingPeriod.Yearly ? 5 : 12;
-        var created = await _gateway.CreateSubscriptionAsync(ready.Value.Setting.KeyId!, ready.Value.Secret, ready.Value.Mapping.RazorpayPlanId!, cycles, signup.Value.Id.ToString("D"), signup.Value.SignupReference, cancellationToken).ConfigureAwait(false);
+        var created = await _gateway.CreateOrderAsync(setting.KeyId!, secret, minor, currency, signup.Value.SignupReference, signup.Value.Id.ToString("D"), signup.Value.SignupReference, cancellationToken).ConfigureAwait(false);
         if (created.IsFailure)
         {
             return Result.Failure<RazorpayCheckoutSession>(created.Error);
         }
 
+        if (created.Value.AmountMinor != minor || !string.Equals(created.Value.Currency, currency, StringComparison.OrdinalIgnoreCase))
+        {
+            return Result.Failure<RazorpayCheckoutSession>(SignupErrors.PaymentNotVerified);
+        }
+
         if (existing is null)
         {
-            await _store.AddSubscriptionAsync(SaasSubscription.Open(Guid.NewGuid(), signup.Value.Id, signup.Value.SelectedPlanId, signup.Value.BillingPeriod.ToString(), signup.Value.PriceSnapshot!.Value, signup.Value.CurrencySnapshot!, ready.Value.Setting.Environment, ready.Value.Mapping.RazorpayPlanId!, created.Value.Id, _clock.UtcNow), cancellationToken).ConfigureAwait(false);
+            await _store.AddSubscriptionAsync(SaasSubscription.Open(Guid.NewGuid(), signup.Value.Id, signup.Value.SelectedPlanId, signup.Value.BillingPeriod.ToString(), signup.Value.PriceSnapshot!.Value, signup.Value.CurrencySnapshot!, setting.Environment, RazorpayOrders.OneTimePlan, created.Value.Id, _clock.UtcNow), cancellationToken).ConfigureAwait(false);
         }
         else
         {
-            existing.Retarget(signup.Value.SelectedPlanId, signup.Value.BillingPeriod.ToString(), signup.Value.PriceSnapshot!.Value, signup.Value.CurrencySnapshot!, ready.Value.Setting.Environment, ready.Value.Mapping.RazorpayPlanId!, created.Value.Id, _clock.UtcNow);
+            existing.Retarget(signup.Value.SelectedPlanId, signup.Value.BillingPeriod.ToString(), signup.Value.PriceSnapshot!.Value, signup.Value.CurrencySnapshot!, setting.Environment, RazorpayOrders.OneTimePlan, created.Value.Id, _clock.UtcNow);
         }
 
-        signup.Value.RememberRazorpay(ready.Value.Mapping.RazorpayPlanId!, created.Value.Id);
+        signup.Value.RememberRazorpay(RazorpayOrders.OneTimePlan, created.Value.Id);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Result.Success(Session(ready.Value.Setting, signup.Value, ready.Value.Mapping, created.Value.Id));
+        return Result.Success(Session(setting, signup.Value, created.Value.Id, minor));
     }
 
     public async Task<Result<IReadOnlyList<SaasSubscriptionView>>> Handle(ListSaasSubscriptionsQuery request, CancellationToken cancellationToken)
@@ -161,26 +166,20 @@ public sealed partial class RazorpayCheckoutHandler :
         return Result.Success(signup);
     }
 
-    private async Task<Result<(RazorpayEnvironmentSetting Setting, string Secret, RazorpayPlanMapping Mapping)>> ReadyGatewayAsync(TenantSignup signup, CancellationToken cancellationToken)
+    private async Task<Result<(RazorpayEnvironmentSetting Setting, string Secret, int Minor, string Currency)>> ReadyGatewayAsync(TenantSignup signup, CancellationToken cancellationToken)
     {
         var setting = await _store.CheckoutSettingAsync(cancellationToken).ConfigureAwait(false);
         var secret = setting?.ProtectedKeySecret is string protectedSecret ? _secrets.Unprotect(protectedSecret) : null;
         if (setting is null || !setting.Enabled || string.IsNullOrWhiteSpace(setting.KeyId) || string.IsNullOrWhiteSpace(secret))
         {
-            return Result.Failure<(RazorpayEnvironmentSetting, string, RazorpayPlanMapping)>(SignupErrors.RazorpayNotReady);
+            return Result.Failure<(RazorpayEnvironmentSetting, string, int, string)>(SignupErrors.RazorpayNotReady);
         }
 
-        if (!RazorpayMoney.TryMinor(signup.PriceSnapshot!.Value, signup.CurrencySnapshot, out var minor, out var currency))
-        {
-            return Result.Failure<(RazorpayEnvironmentSetting, string, RazorpayPlanMapping)>(SignupErrors.PlanUnavailable);
-        }
-
-        var mapping = await _store.MappingForAmountAsync(signup.SelectedPlanId, signup.BillingPeriod.ToString(), setting.Environment, minor, currency, cancellationToken).ConfigureAwait(false);
-        return mapping?.RazorpayPlanId is null
-            ? Result.Failure<(RazorpayEnvironmentSetting, string, RazorpayPlanMapping)>(SignupErrors.RazorpayNotReady)
-            : Result.Success((setting, secret, mapping));
+        return RazorpayMoney.TryMinor(signup.PriceSnapshot!.Value, signup.CurrencySnapshot, out var minor, out var currency)
+            ? Result.Success((setting, secret, minor, currency))
+            : Result.Failure<(RazorpayEnvironmentSetting, string, int, string)>(SignupErrors.PlanUnavailable);
     }
 
-    private static RazorpayCheckoutSession Session(RazorpayEnvironmentSetting setting, TenantSignup signup, RazorpayPlanMapping mapping, string subscriptionId) =>
-        new(setting.KeyId!, subscriptionId, "Growventur", $"{signup.PlanNameSnapshot} · {BusinessPlanLabels.TermLabel(RazorpayPlanTerm.Months(mapping))}", signup.PriceSnapshot!.Value, signup.CurrencySnapshot!, signup.BusinessName, signup.OwnerEmail);
+    private static RazorpayCheckoutSession Session(RazorpayEnvironmentSetting setting, TenantSignup signup, string orderId, int minor) =>
+        new(setting.KeyId!, null, "Growventur", $"{signup.PlanNameSnapshot} · {signup.BillingPeriod} · one-time payment", signup.PriceSnapshot!.Value, signup.CurrencySnapshot!, signup.BusinessName, signup.OwnerEmail, orderId, minor);
 }

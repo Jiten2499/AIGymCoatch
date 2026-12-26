@@ -13,9 +13,15 @@ public sealed partial class RazorpayCheckoutHandler
         var local = signup is null ? null : await _store.SubscriptionForSignupAsync(signup.Id, cancellationToken).ConfigureAwait(false);
         var setting = local is null ? null : await _store.SettingAsync(local.Environment, cancellationToken).ConfigureAwait(false);
         var secret = setting?.ProtectedKeySecret is string protectedSecret ? _secrets.Unprotect(protectedSecret) : null;
-        if (signup is null || local is null || local.RazorpaySubscriptionId != request.SubscriptionId || string.IsNullOrWhiteSpace(secret) || !RazorpaySignatures.Matches(secret, $"{request.PaymentId}|{request.SubscriptionId}", request.Signature))
+        var signed = local is not null && RazorpayOrders.IsOrder(local.RazorpaySubscriptionId) ? $"{request.SubscriptionId}|{request.PaymentId}" : $"{request.PaymentId}|{request.SubscriptionId}";
+        if (signup is null || local is null || local.RazorpaySubscriptionId != request.SubscriptionId || string.IsNullOrWhiteSpace(secret) || !RazorpaySignatures.Matches(secret, signed, request.Signature))
         {
             return Result.Failure<TenantSignupStatusResponse>(SignupErrors.PaymentNotVerified);
+        }
+
+        if (RazorpayOrders.IsOrder(local.RazorpaySubscriptionId))
+        {
+            return await ConfirmOrderAsync(signup, local, setting!.KeyId!, secret, cancellationToken).ConfigureAwait(false);
         }
 
         var remote = await ReadSubscriptionAsync(setting!.KeyId!, secret, local, cancellationToken).ConfigureAwait(false);
@@ -84,6 +90,40 @@ public sealed partial class RazorpayCheckoutHandler
         var names = SignupDisplay.SplitName(signup.OwnerName);
         var issued = await _activation.IssueSetupPathAsync(new AccountActivationNotice(userId, signup.OwnerEmail, names.First, names.Last, RoleNames.GymOwner, tenantId, signup.BusinessName, false, signup.PlanNameSnapshot), cancellationToken).ConfigureAwait(false);
         return SignupDisplay.From(signup) with { SetupPath = string.IsNullOrWhiteSpace(issued) ? null : issued };
+    }
+
+    private async Task<Result<TenantSignupStatusResponse>> ConfirmOrderAsync(TenantSignup signup, SaasSubscription local, string keyId, string secret, CancellationToken cancellationToken)
+    {
+        if (signup.Status == TenantSignupStatus.Completed)
+        {
+            return Result.Success(await WithSetupPathAsync(signup, null, cancellationToken).ConfigureAwait(false));
+        }
+
+        var paid = await RazorpayOrderSettlement.CapturedAsync(_gateway, keyId, secret, local, signup, cancellationToken).ConfigureAwait(false);
+        if (paid.IsFailure)
+        {
+            return Result.Failure<TenantSignupStatusResponse>(paid.Error);
+        }
+
+        if (paid.Value is null || signup.Status is not (TenantSignupStatus.AwaitingPayment or TenantSignupStatus.ProvisioningFailed) || signup.PriceSnapshot is null || signup.CurrencySnapshot is null)
+        {
+            return Result.Success(SignupDisplay.From(signup));
+        }
+
+        local.NotePayment(paid.Value.Id, "captured", _clock.UtcNow);
+        local.Move("Active", null, null, null, _clock.UtcNow);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        var completed = await _sender.Send(new CompletePaidTenantSignupCommand(signup.Id, new VerifiedPaymentContext("Razorpay", paid.Value.Id, signup.PriceSnapshot.Value, signup.CurrencySnapshot, true, false)), cancellationToken).ConfigureAwait(false);
+        var provisioned = await _signups.FindByReferenceAsync(signup.SignupReference, cancellationToken).ConfigureAwait(false);
+        if (completed.IsSuccess && provisioned?.CreatedTenantId is Guid tenantId)
+        {
+            local.LinkTenant(tenantId, _clock.UtcNow);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return completed.IsFailure || provisioned is null
+            ? completed
+            : Result.Success(await WithSetupPathAsync(provisioned, completed.Value.SetupPath, cancellationToken).ConfigureAwait(false));
     }
 
     private async Task<RazorpayRemoteSubscription?> ReadSubscriptionAsync(string keyId, string secret, SaasSubscription local, CancellationToken cancellationToken)

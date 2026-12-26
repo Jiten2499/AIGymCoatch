@@ -26,7 +26,7 @@ type Plan = { id: string; name: string; monthlyPrice: number | null; yearlyPrice
 
 function billingLabel(plan: Plan, period: string) {
   const months = period === "Monthly" ? plan.termMonths ?? 1 : 12;
-  const every = months === 1 ? "Every month" : months === 12 ? "Every year" : `Every ${months} months`;
+  const every = months === 1 ? "1 month" : months === 12 ? "1 year" : `${months} months`;
   const amount = period === "Monthly" ? plan.termPrice ?? plan.monthlyPrice : plan.yearlyPrice;
   return amount == null ? every : `${every} · ${amount} ${plan.currency ?? ""}`.trim();
 }
@@ -42,7 +42,7 @@ export default function RazorpaySettingsPage() {
     <section>
       <p className="text-sm text-muted">System Settings &gt; Razorpay</p>
       <h1 className="mt-2 text-3xl font-semibold">Razorpay</h1>
-      <p className="mt-2 max-w-3xl text-sm text-muted">Growventur collects SaaS subscriptions with its own Razorpay account. Key secrets and webhook secrets are stored protected and are not shown again. Leave a secret blank to keep the saved value. The API key secret calls Razorpay. The webhook secret only checks incoming events.</p>
+      <p className="mt-2 max-w-3xl text-sm text-muted">Growventur collects one-time payments for fixed-term plans with its own Razorpay account. A customer pays once for the plan term, and nothing is charged automatically afterwards. Key secrets and webhook secrets are stored protected and are not shown again. Leave a secret blank to keep the saved value. The API key secret calls Razorpay. The webhook secret only checks incoming events.</p>
       {notice ? <p className="mt-4" role="status">{notice}</p> : null}
       <PageState error={settings.error instanceof ApiError ? settings.error.message : null} loading={settings.isLoading} onRetry={() => void settings.refetch()}>{null}</PageState>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -51,7 +51,7 @@ export default function RazorpaySettingsPage() {
         ))}
       </div>
       <h2 className="mt-10 text-xl font-semibold">Plan mapping</h2>
-      <p className="mt-2 text-sm text-muted">Synchronize a published business price. Monthly prices are charged for the plan duration, for example a 3-month plan bills 3 × the monthly price every 3 months. A price or duration change creates a new Razorpay plan and keeps the previous mapping for existing subscriptions.</p>
+      <p className="mt-2 text-sm text-muted">New checkouts create a one-time Razorpay order for the price saved at signup, so syncing is optional. Monthly prices are charged once for the plan duration, for example a 3-month plan charges 3 × the monthly price. Mappings are kept for subscriptions created before this change.</p>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr className="text-left text-muted"><th className="py-2">Plan</th><th>Period</th><th>Environment</th><th>Razorpay plan</th><th>Status</th></tr></thead>
