@@ -19,7 +19,11 @@ public sealed record PublicBusinessPlan(
     decimal? YearlyPrice,
     IReadOnlyList<string> Periods,
     int TermMonths = 1,
-    decimal? TermPrice = null);
+    decimal? TermPrice = null,
+    decimal? MonthlyListPrice = null,
+    decimal? YearlyListPrice = null,
+    int? MonthlyDiscountPercent = null,
+    int? YearlyDiscountPercent = null);
 
 public sealed record ListPublicBusinessPlansQuery : IRequest<IReadOnlyList<PublicBusinessPlan>>;
 
@@ -80,16 +84,26 @@ public static class BusinessPlanLabels
         _ => $"{months} months",
     };
 
-    public static Error? OfferError(string appliesTo, decimal? monthlyPrice, decimal? yearlyPrice, string? currency)
+    public static Error? OfferError(string appliesTo, decimal? monthlyPrice, decimal? yearlyPrice, string? currency, decimal? monthlyListPrice = null, decimal? yearlyListPrice = null)
     {
         if (appliesTo == "Personal")
         {
             return null;
         }
 
-        if (monthlyPrice is < 0 || yearlyPrice is < 0)
+        if (monthlyPrice is < 0 || yearlyPrice is < 0 || monthlyListPrice is < 0 || yearlyListPrice is < 0)
         {
             return new Error("license.price_invalid", "Plan prices cannot be negative.");
+        }
+
+        if (ListPriceError(monthlyListPrice, monthlyPrice) is Error monthlyError)
+        {
+            return monthlyError;
+        }
+
+        if (ListPriceError(yearlyListPrice, yearlyPrice) is Error yearlyError)
+        {
+            return yearlyError;
         }
 
         if ((monthlyPrice is > 0 || yearlyPrice is > 0) && (string.IsNullOrWhiteSpace(currency) || currency.Trim().Length != 3))
@@ -98,6 +112,21 @@ public static class BusinessPlanLabels
         }
 
         return null;
+    }
+
+    private static Error? ListPriceError(decimal? listPrice, decimal? price)
+    {
+        if (listPrice is not > 0)
+        {
+            return null;
+        }
+
+        if (price is not > 0)
+        {
+            return new Error("license.list_price_invalid", "Set the price customers pay before adding an actual price.");
+        }
+
+        return listPrice < price ? new Error("license.list_price_invalid", "The actual price cannot be lower than the price after discount.") : null;
     }
 
     public static string Availability(Domain.Identity.PlanDefinition plan)

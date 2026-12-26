@@ -231,6 +231,8 @@ async function savePlan(current: Plan | null, values: PlanFormValues) {
     showOnWebsite: values.appliesTo !== "Personal" && values.showOnWebsite === true,
     monthlyPrice: values.appliesTo === "Personal" ? null : values.monthlyPrice,
     yearlyPrice: values.appliesTo === "Personal" ? null : values.yearlyPrice,
+    monthlyListPrice: values.appliesTo === "Personal" ? null : values.monthlyListPrice,
+    yearlyListPrice: values.appliesTo === "Personal" ? null : values.yearlyListPrice,
     publicCurrency: values.appliesTo !== "Personal" && (values.monthlyPrice != null || values.yearlyPrice != null) ? values.publicCurrency.trim().toUpperCase() || null : null,
     freeSelfService: values.appliesTo !== "Personal" && values.freeSelfService === true,
   };

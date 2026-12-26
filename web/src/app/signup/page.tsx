@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api, ApiError } from "../../lib/api";
-import { formatPlanMoney, monthlyAmount, periodAmount, termLabel, type PublicPlan } from "../../lib/publicPlans";
+import { formatPlanMoney, monthlyAmount, periodAmount, periodOffer, termLabel, type PublicPlan } from "../../lib/publicPlans";
 
 type Draft = {
   businessName: string;
@@ -114,6 +114,8 @@ function SignupForm() {
   const total = plan ? periodAmount(plan, period) : null;
   const monthly = plan ? monthlyAmount(plan, period) : null;
   const months = period === "Yearly" ? 12 : plan?.termMonths ?? 1;
+  const offer = plan ? periodOffer(plan, period) : null;
+  const discounted = offer?.percent != null && offer.listPrice != null && total != null;
   const duration = period === "Yearly" ? "1 year" : plan?.duration;
 
   return (
@@ -165,7 +167,14 @@ function SignupForm() {
               {period === "Monthly" && monthly != null && months > 1 ? <div className="flex justify-between gap-4"><dt className="text-muted">Calculation</dt><dd>{formatPlanMoney(monthly, plan.currency)} × {months} months</dd></div> : null}
               {period === "Yearly" && total != null ? <div className="flex justify-between gap-4"><dt className="text-muted">Calculation</dt><dd>{formatPlanMoney(total, plan.currency)} / year</dd></div> : null}
             </dl>
-            <p className="mt-4 text-lg font-semibold">{period === "Free" ? "Free" : total == null ? "—" : formatPlanMoney(total, plan.currency)}</p>
+            {discounted ? (
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+                <s className="text-muted">{formatPlanMoney(offer.listPrice!, plan.currency)}</s>
+                <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-background">Save {offer.percent}%</span>
+              </div>
+            ) : null}
+            <p className={`${discounted ? "mt-1" : "mt-4"} text-lg font-semibold`}>{period === "Free" ? "Free" : total == null ? "—" : formatPlanMoney(total, plan.currency)}</p>
+            {discounted ? <p className="mt-1 text-sm text-accent">You save {formatPlanMoney(offer.listPrice! - total!, plan.currency)}</p> : null}
             <p className="mt-1 text-sm text-muted">{period === "Free" ? "No payment is due." : `Total for ${termLabel(plan, period)}`}</p>
             <ul className="mt-4 grid gap-2 text-sm">{plan.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>
           </>

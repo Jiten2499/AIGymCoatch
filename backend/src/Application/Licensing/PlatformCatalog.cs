@@ -39,7 +39,9 @@ public sealed record PlanDetailResponse(
     decimal? MonthlyPrice = null,
     decimal? YearlyPrice = null,
     string? PublicCurrency = null,
-    bool FreeSelfService = false);
+    bool FreeSelfService = false,
+    decimal? MonthlyListPrice = null,
+    decimal? YearlyListPrice = null);
 
 public sealed record TenantLicenseAdminResponse(Guid LicenseId, Guid TenantId, string TenantName, string PlanCode, string Status, DateTime StartsAt, DateTime? ExpiresAt, int BaseCapacity, int ExtraCapacity, int Assigned, int Available, bool Usable, DateTime? RevokedAt);
 

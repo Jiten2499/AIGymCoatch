@@ -242,6 +242,8 @@ export type Plan = {
   yearlyPrice?: number | null;
   publicCurrency?: string | null;
   freeSelfService?: boolean;
+  monthlyListPrice?: number | null;
+  yearlyListPrice?: number | null;
 };
 
 export type PlanDetail = Plan & {

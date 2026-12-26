@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import type { FeatureRow, Plan } from "../../../lib/types";
+import { listPriceError, PlanPriceFields } from "./PlanPriceFields";
 
 const schema = z.object({
   code: z.string().min(1).max(64).regex(/^[A-Za-z0-9_]+$/, "Use letters, numbers, or underscores"),
@@ -28,6 +29,8 @@ const schema = z.object({
   freeSelfService: z.boolean(),
   monthlyPrice: z.number().min(0).nullable(),
   yearlyPrice: z.number().min(0).nullable(),
+  monthlyListPrice: z.number().min(0).nullable(),
+  yearlyListPrice: z.number().min(0).nullable(),
   publicCurrency: z.string().max(3),
   activateNow: z.boolean(),
   features: z.array(z.string()),
@@ -37,6 +40,14 @@ const schema = z.object({
   }
   if (values.appliesTo !== "Personal" && ((values.monthlyPrice ?? 0) > 0 || (values.yearlyPrice ?? 0) > 0) && values.publicCurrency.trim().length !== 3) {
     context.addIssue({ code: "custom", message: "Use a 3-letter currency code", path: ["publicCurrency"] });
+  }
+  if (values.appliesTo !== "Personal") {
+    for (const [listField, price] of [["monthlyListPrice", values.monthlyPrice], ["yearlyListPrice", values.yearlyPrice]] as const) {
+      const message = listPriceError(values[listField], price);
+      if (message) {
+        context.addIssue({ code: "custom", message, path: [listField] });
+      }
+    }
   }
 });
 
@@ -127,10 +138,7 @@ export function PlanForm({
                 <input aria-label="Free self-service" checked={form.watch("freeSelfService")} onChange={(event) => form.setValue("freeSelfService", event.target.checked, { shouldDirty: true })} type="checkbox" />
                 Activate free signups without payment
               </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="grid gap-1">Monthly price<input aria-label="Monthly price" className="field" inputMode="decimal" step="0.01" type="number" {...form.register("monthlyPrice", { setValueAs: (value) => value === "" || Number.isNaN(Number(value)) ? null : Number(value) })} /></label>
-                <label className="grid gap-1">Yearly price<input aria-label="Yearly price" className="field" inputMode="decimal" step="0.01" type="number" {...form.register("yearlyPrice", { setValueAs: (value) => value === "" || Number.isNaN(Number(value)) ? null : Number(value) })} /></label>
-              </div>
+              <PlanPriceFields form={form} />
               <label className="grid gap-1">Public currency<input aria-label="Public currency" className="field" maxLength={3} {...form.register("publicCurrency")} /></label>
               {form.formState.errors.publicCurrency ? <p role="alert">{form.formState.errors.publicCurrency.message}</p> : null}
             </>
@@ -256,6 +264,8 @@ function valuesFrom(plan: Plan | null): PlanFormValues {
     freeSelfService: plan?.freeSelfService ?? false,
     monthlyPrice: plan?.monthlyPrice ?? null,
     yearlyPrice: plan?.yearlyPrice ?? null,
+    monthlyListPrice: plan?.monthlyListPrice ?? null,
+    yearlyListPrice: plan?.yearlyListPrice ?? null,
     publicCurrency: plan?.publicCurrency ?? "INR",
     activateNow: true,
     features: plan?.featureCodes ?? [],

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0132" author="lifefit-architecture">
+        <comment>Ticket: LF-0132. Adds the optional actual (pre-discount) Monthly and Yearly prices for business plans. MonthlyPrice and YearlyPrice stay the amounts customers pay, and the discount percentage is calculated from the two values. Index review: no new index; the public catalogue reads a short active-plan list and never filters on these columns. Performance note: two nullable columns on Plans, read only with the plan row.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            IF COL_LENGTH(N'app.Plans', N'MonthlyListPrice') IS NULL
+                ALTER TABLE app.Plans ADD MonthlyListPrice DECIMAL(18,2) NULL, YearlyListPrice DECIMAL(18,2) NULL;
+            IF OBJECT_ID(N'app.CK_Plans_ListPrices', N'C') IS NULL
+                EXEC(N'ALTER TABLE app.Plans ADD CONSTRAINT CK_Plans_ListPrices CHECK ((MonthlyListPrice IS NULL OR (MonthlyPrice IS NOT NULL AND MonthlyListPrice >= MonthlyPrice)) AND (YearlyListPrice IS NULL OR (YearlyPrice IS NOT NULL AND YearlyListPrice >= YearlyPrice)))');
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                IF OBJECT_ID(N'app.CK_Plans_ListPrices', N'C') IS NOT NULL ALTER TABLE app.Plans DROP CONSTRAINT CK_Plans_ListPrices;
+                IF COL_LENGTH(N'app.Plans', N'MonthlyListPrice') IS NOT NULL ALTER TABLE app.Plans DROP COLUMN MonthlyListPrice, YearlyListPrice;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

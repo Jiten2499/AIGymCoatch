@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offeredPeriod, priceLabel, signupHref, type PublicPlan } from "./publicPlans";
+import { discountPercent, offeredPeriod, periodOffer, priceLabel, signupHref, type PublicPlan } from "./publicPlans";
 
 const free: PublicPlan = {
   id: "free",
@@ -51,6 +51,21 @@ describe("public business plans", () => {
     expect(priceLabel(quarter, "Monthly")).toContain("/ month");
     expect(priceLabel(quarter, "Monthly")).not.toContain("597");
     expect(priceLabel({ ...quarter, termMonths: 12, termPrice: 2388 }, "Monthly")).toContain("/ month");
+  });
+
+  it("calculates the discount from the actual price and the price customers pay", () => {
+    expect(discountPercent(199, 149)).toBe(25);
+    expect(discountPercent(999, 832.5)).toBe(17);
+    expect(discountPercent(149, 149)).toBeNull();
+    expect(discountPercent(null, 149)).toBeNull();
+    expect(discountPercent(199, 0)).toBeNull();
+  });
+
+  it("scales the actual monthly price to the plan term", () => {
+    const quarter = { ...paid, monthlyPrice: 149, monthlyListPrice: 199, termMonths: 3, termPrice: 447, periods: ["Monthly"] };
+    expect(periodOffer(quarter, "Monthly")).toEqual({ price: 447, listPrice: 597, percent: 25 });
+    expect(periodOffer({ ...paid, yearlyListPrice: 11988 }, "Yearly")).toEqual({ price: 9990, listPrice: 11988, percent: 17 });
+    expect(periodOffer(paid, "Monthly").percent).toBeNull();
   });
 
   it("does not start signup for contact sales", () => {

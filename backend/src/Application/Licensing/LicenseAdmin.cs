@@ -40,7 +40,9 @@ public sealed record PlanResponse(
     decimal? MonthlyPrice = null,
     decimal? YearlyPrice = null,
     string? PublicCurrency = null,
-    bool FreeSelfService = false);
+    bool FreeSelfService = false,
+    decimal? MonthlyListPrice = null,
+    decimal? YearlyListPrice = null);
 
 public sealed record ExpiringLicenseResponse(Guid LicenseId, Guid TenantId, string PlanCode, DateTime? ExpiresAt);
 
@@ -146,7 +148,9 @@ public sealed record CreatePlanCommand(
     decimal? MonthlyPrice = null,
     decimal? YearlyPrice = null,
     string? PublicCurrency = null,
-    bool FreeSelfService = false) : IRequest<Result<PlanResponse>>;
+    bool FreeSelfService = false,
+    decimal? MonthlyListPrice = null,
+    decimal? YearlyListPrice = null) : IRequest<Result<PlanResponse>>;
 
 public sealed class CreatePlanCommandValidator : AbstractValidator<CreatePlanCommand>
 {
@@ -237,12 +241,12 @@ public sealed class LicenseAdminHandler :
 
         var plan = PlanDefinition.Create(Guid.NewGuid(), request.Code, request.Name, request.Description, request.AppliesTo, request.SortOrder, request.BaseCapacity);
         plan.ConfigureCatalogue(request.ShowInGrowFit, request.DisplayName, request.ShortDescription, request.BadgeText, request.HighlightRecommended, request.PurchaseType, request.GooglePlayProductId, request.GooglePlayBasePlanId, request.ValidityDays, request.Price, request.Currency, request.IsConsumable);
-        if (BusinessPlanLabels.OfferError(request.AppliesTo, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency) is Error offerError)
+        if (BusinessPlanLabels.OfferError(request.AppliesTo, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency, request.MonthlyListPrice, request.YearlyListPrice) is Error offerError)
         {
             return Result.Failure<PlanResponse>(offerError);
         }
 
-        plan.ConfigureBusinessOffer(request.ShowOnWebsite, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency, request.FreeSelfService);
+        plan.ConfigureBusinessOffer(request.ShowOnWebsite, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency, request.FreeSelfService, request.MonthlyListPrice, request.YearlyListPrice);
         if (request.ActivateNow)
         {
             plan.Activate();
@@ -250,7 +254,7 @@ public sealed class LicenseAdminHandler :
         await _store.AddPlanAsync(plan, cancellationToken).ConfigureAwait(false);
         await AuditAsync(null, "PlanCreated", "Plan", plan.Id, plan.Code, cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Result.Success(new PlanResponse(plan.Id, plan.Code, plan.Name, plan.Status.ToString(), plan.AppliesTo, plan.BaseCapacity, plan.Description, plan.SortOrder, plan.ShowInGrowFit, 0, plan.PurchaseType, plan.HighlightRecommended, plan.BadgeText, plan.DisplayName, plan.ShortDescription, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays, plan.Price, plan.Currency, plan.IsConsumable, plan.ShowOnWebsite, plan.MonthlyPrice, plan.YearlyPrice, plan.PublicCurrency, plan.FreeSelfService));
+        return Result.Success(new PlanResponse(plan.Id, plan.Code, plan.Name, plan.Status.ToString(), plan.AppliesTo, plan.BaseCapacity, plan.Description, plan.SortOrder, plan.ShowInGrowFit, 0, plan.PurchaseType, plan.HighlightRecommended, plan.BadgeText, plan.DisplayName, plan.ShortDescription, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays, plan.Price, plan.Currency, plan.IsConsumable, plan.ShowOnWebsite, plan.MonthlyPrice, plan.YearlyPrice, plan.PublicCurrency, plan.FreeSelfService, plan.MonthlyListPrice, plan.YearlyListPrice));
     }
 
     public async Task<Result> Handle(SetPlanFeatureCommand request, CancellationToken cancellationToken)

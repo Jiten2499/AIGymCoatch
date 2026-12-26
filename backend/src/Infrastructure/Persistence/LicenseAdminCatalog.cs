@@ -23,7 +23,7 @@ public sealed partial class LicenseAdminStore
 
         var features = await _db.PlanFeatures.Where(feature => feature.PlanId == id).OrderBy(feature => feature.FeatureCode)
             .Select(feature => new PlanFeatureState(feature.FeatureCode, feature.Enabled)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return new PlanDetailResponse(plan.Id, plan.Code, plan.Name, plan.Description, plan.Status.ToString(), plan.AppliesTo, plan.SortOrder, plan.BaseCapacity, features, plan.ShowInGrowFit, plan.DisplayName, plan.ShortDescription, plan.BadgeText, plan.HighlightRecommended, plan.PurchaseType, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays, plan.Price, plan.Currency, plan.IsConsumable, plan.ShowOnWebsite, plan.MonthlyPrice, plan.YearlyPrice, plan.PublicCurrency, plan.FreeSelfService);
+        return new PlanDetailResponse(plan.Id, plan.Code, plan.Name, plan.Description, plan.Status.ToString(), plan.AppliesTo, plan.SortOrder, plan.BaseCapacity, features, plan.ShowInGrowFit, plan.DisplayName, plan.ShortDescription, plan.BadgeText, plan.HighlightRecommended, plan.PurchaseType, plan.GooglePlayProductId, plan.GooglePlayBasePlanId, plan.ValidityDays, plan.Price, plan.Currency, plan.IsConsumable, plan.ShowOnWebsite, plan.MonthlyPrice, plan.YearlyPrice, plan.PublicCurrency, plan.FreeSelfService, plan.MonthlyListPrice, plan.YearlyListPrice);
     }
 
     public async Task<PageResult<TenantLicenseAdminResponse>> ListLicensesAsync(PageQuery page, DateTime utcNow, CancellationToken cancellationToken)
@@ -251,7 +251,11 @@ public sealed partial class LicenseAdminStore
             plan.YearlyPrice,
             BusinessPlanLabels.Periods(plan),
             BusinessPlanLabels.TermMonths(plan.ValidityDays),
-            BusinessPlanLabels.MonthlyTermPrice(plan))).ToArray();
+            BusinessPlanLabels.MonthlyTermPrice(plan),
+            plan.MonthlyListPrice,
+            plan.YearlyListPrice,
+            PlanDefinition.DiscountPercent(plan.MonthlyListPrice, plan.MonthlyPrice),
+            PlanDefinition.DiscountPercent(plan.YearlyListPrice, plan.YearlyPrice))).ToArray();
     }
 
     public async Task<IReadOnlyList<TenantMemberOption>> ListMembersAsync(Guid tenantId, CancellationToken cancellationToken) =>

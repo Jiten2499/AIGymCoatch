@@ -31,7 +31,9 @@ public sealed record UpdatePlanCommand(
     decimal? MonthlyPrice = null,
     decimal? YearlyPrice = null,
     string? PublicCurrency = null,
-    bool FreeSelfService = false) : IRequest<Result>;
+    bool FreeSelfService = false,
+    decimal? MonthlyListPrice = null,
+    decimal? YearlyListPrice = null) : IRequest<Result>;
 
 public sealed record ActivatePlanCommand(Guid PlanId) : IRequest<Result>;
 
@@ -94,7 +96,7 @@ public sealed class PlanLifecycleHandler :
 
     public Task<Result> Handle(UpdatePlanCommand request, CancellationToken cancellationToken)
     {
-        if (BusinessPlanLabels.OfferError(request.AppliesTo, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency) is Error offerError)
+        if (BusinessPlanLabels.OfferError(request.AppliesTo, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency, request.MonthlyListPrice, request.YearlyListPrice) is Error offerError)
         {
             return Task.FromResult(Result.Failure(offerError));
         }
@@ -103,7 +105,7 @@ public sealed class PlanLifecycleHandler :
         {
             plan.Update(request.Name, request.Description, request.AppliesTo, request.SortOrder, request.BaseCapacity);
             plan.ConfigureCatalogue(request.ShowInGrowFit, request.DisplayName, request.ShortDescription, request.BadgeText, request.HighlightRecommended, request.PurchaseType, request.GooglePlayProductId, request.GooglePlayBasePlanId, request.ValidityDays, request.Price, request.Currency, request.IsConsumable);
-            plan.ConfigureBusinessOffer(request.ShowOnWebsite, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency, request.FreeSelfService);
+            plan.ConfigureBusinessOffer(request.ShowOnWebsite, request.MonthlyPrice, request.YearlyPrice, request.PublicCurrency, request.FreeSelfService, request.MonthlyListPrice, request.YearlyListPrice);
             return true;
         }, cancellationToken);
     }

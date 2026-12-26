@@ -26,6 +26,8 @@ public sealed class PlanDefinitionConfiguration : IEntityTypeConfiguration<PlanD
         builder.Property(entity => entity.Currency).HasMaxLength(3);
         builder.Property(entity => entity.MonthlyPrice).HasPrecision(18, 2);
         builder.Property(entity => entity.YearlyPrice).HasPrecision(18, 2);
+        builder.Property(entity => entity.MonthlyListPrice).HasPrecision(18, 2);
+        builder.Property(entity => entity.YearlyListPrice).HasPrecision(18, 2);
         builder.Property(entity => entity.PublicCurrency).HasMaxLength(3);
         builder.Property(entity => entity.RowVersion).IsRowVersion();
         builder.HasQueryFilter(entity => entity.DeletedAt == null);

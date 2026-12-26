@@ -15,6 +15,10 @@ export type PublicPlan = {
   periods: string[];
   termMonths?: number;
   termPrice?: number | null;
+  monthlyListPrice?: number | null;
+  yearlyListPrice?: number | null;
+  monthlyDiscountPercent?: number | null;
+  yearlyDiscountPercent?: number | null;
 };
 
 export type BillingPeriod = "Monthly" | "Yearly";
@@ -63,6 +67,26 @@ export function monthlyAmount(plan: PublicPlan, period: string) {
 export function formatPlanMoney(amount: number, currency: string | null) {
   const digits = Number.isInteger(amount) ? 0 : 2;
   return new Intl.NumberFormat(undefined, { style: "currency", currency: currency ?? "INR", maximumFractionDigits: digits, minimumFractionDigits: digits }).format(amount);
+}
+
+export function discountPercent(listPrice: number | null | undefined, price: number | null | undefined) {
+  if (listPrice == null || price == null || price <= 0 || listPrice <= price) {
+    return null;
+  }
+  return Math.round(((listPrice - price) / listPrice) * 100);
+}
+
+/** Prices for the selected period: what the customer pays, the actual price before discount, and the whole-number discount. */
+export function periodOffer(plan: PublicPlan, period: string) {
+  if (period === "Yearly") {
+    return { price: plan.yearlyPrice, listPrice: plan.yearlyListPrice ?? null, percent: discountPercent(plan.yearlyListPrice, plan.yearlyPrice) };
+  }
+  if (period === "Monthly") {
+    const months = plan.termMonths ?? 1;
+    const listPrice = plan.monthlyListPrice == null ? null : plan.monthlyListPrice * months;
+    return { price: periodAmount(plan, period), listPrice, percent: discountPercent(plan.monthlyListPrice, plan.monthlyPrice) };
+  }
+  return { price: 0, listPrice: null, percent: null };
 }
 
 export function priceLabel(plan: PublicPlan, period: BillingPeriod) {

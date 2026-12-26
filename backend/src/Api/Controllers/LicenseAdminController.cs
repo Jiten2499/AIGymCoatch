@@ -55,11 +55,11 @@ public sealed class LicenseAdminController : ApiControllerBase
 
     [HttpPost("platform/plans")]
     public async Task<IActionResult> CreatePlan([FromBody] CreatePlanBody body, CancellationToken cancellationToken) =>
-        (await Sender.Send(new CreatePlanCommand(body.Code, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.ActivateNow, body.Price, body.Currency, body.IsConsumable, body.ShowOnWebsite, body.MonthlyPrice, body.YearlyPrice, body.PublicCurrency, body.FreeSelfService), cancellationToken)).ToActionResult();
+        (await Sender.Send(new CreatePlanCommand(body.Code, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.ActivateNow, body.Price, body.Currency, body.IsConsumable, body.ShowOnWebsite, body.MonthlyPrice, body.YearlyPrice, body.PublicCurrency, body.FreeSelfService, body.MonthlyListPrice, body.YearlyListPrice), cancellationToken)).ToActionResult();
 
     [HttpPut("platform/plans/{id:guid}")]
     public async Task<IActionResult> UpdatePlan(Guid id, [FromBody] UpdatePlanBody body, CancellationToken cancellationToken) =>
-        (await Sender.Send(new UpdatePlanCommand(id, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.Price, body.Currency, body.IsConsumable, body.ShowOnWebsite, body.MonthlyPrice, body.YearlyPrice, body.PublicCurrency, body.FreeSelfService), cancellationToken)).ToActionResult();
+        (await Sender.Send(new UpdatePlanCommand(id, body.Name, body.Description, body.AppliesTo, body.SortOrder, body.BaseCapacity, body.ShowInGrowFit, body.DisplayName, body.ShortDescription, body.BadgeText, body.HighlightRecommended, body.PurchaseType ?? "Free", body.GooglePlayProductId, body.GooglePlayBasePlanId, body.ValidityDays, body.Price, body.Currency, body.IsConsumable, body.ShowOnWebsite, body.MonthlyPrice, body.YearlyPrice, body.PublicCurrency, body.FreeSelfService, body.MonthlyListPrice, body.YearlyListPrice), cancellationToken)).ToActionResult();
 
     [HttpPost("platform/plans/{id:guid}/activate")]
     public async Task<IActionResult> ActivatePlan(Guid id, CancellationToken cancellationToken) =>
@@ -180,6 +180,8 @@ public sealed class CreatePlanBody
     public decimal? YearlyPrice { get; set; }
     public string? PublicCurrency { get; set; }
     public bool FreeSelfService { get; set; }
+    public decimal? MonthlyListPrice { get; set; }
+    public decimal? YearlyListPrice { get; set; }
 }
 
 public sealed class UpdatePlanBody
@@ -206,6 +208,8 @@ public sealed class UpdatePlanBody
     public decimal? YearlyPrice { get; set; }
     public string? PublicCurrency { get; set; }
     public bool FreeSelfService { get; set; }
+    public decimal? MonthlyListPrice { get; set; }
+    public decimal? YearlyListPrice { get; set; }
 }
 
 public sealed record PlanFeatureBody(string FeatureCode, bool Enabled);

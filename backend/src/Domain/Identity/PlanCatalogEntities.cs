@@ -52,6 +52,10 @@ public sealed class PlanDefinition : BaseEntity
 
     public decimal? YearlyPrice { get; private set; }
 
+    public decimal? MonthlyListPrice { get; private set; }
+
+    public decimal? YearlyListPrice { get; private set; }
+
     public string? PublicCurrency { get; private set; }
 
     public bool FreeSelfService { get; private set; }
@@ -105,13 +109,15 @@ public sealed class PlanDefinition : BaseEntity
         }
     }
 
-    public void ConfigureBusinessOffer(bool showOnWebsite, decimal? monthlyPrice, decimal? yearlyPrice, string? currency, bool freeSelfService)
+    public void ConfigureBusinessOffer(bool showOnWebsite, decimal? monthlyPrice, decimal? yearlyPrice, string? currency, bool freeSelfService, decimal? monthlyListPrice = null, decimal? yearlyListPrice = null)
     {
         if (string.Equals(AppliesTo, "Personal", StringComparison.Ordinal))
         {
             ShowOnWebsite = false;
             MonthlyPrice = null;
             YearlyPrice = null;
+            MonthlyListPrice = null;
+            YearlyListPrice = null;
             PublicCurrency = null;
             FreeSelfService = false;
             return;
@@ -119,6 +125,8 @@ public sealed class PlanDefinition : BaseEntity
 
         MonthlyPrice = monthlyPrice is >= 0 ? monthlyPrice : null;
         YearlyPrice = yearlyPrice is >= 0 ? yearlyPrice : null;
+        MonthlyListPrice = ListPrice(monthlyListPrice, MonthlyPrice);
+        YearlyListPrice = ListPrice(yearlyListPrice, YearlyPrice);
         var priced = MonthlyPrice is > 0 || YearlyPrice is > 0;
         PublicCurrency = priced && !string.IsNullOrWhiteSpace(currency) && currency.Trim().Length == 3
             ? currency.Trim().ToUpperInvariant()
@@ -126,6 +134,14 @@ public sealed class PlanDefinition : BaseEntity
         FreeSelfService = freeSelfService && !priced;
         ShowOnWebsite = showOnWebsite;
     }
+
+    public static int? DiscountPercent(decimal? listPrice, decimal? price) =>
+        listPrice is decimal list && price is decimal paid && paid > 0 && list > paid
+            ? (int)decimal.Round((list - paid) / list * 100m, 0, MidpointRounding.AwayFromZero)
+            : null;
+
+    private static decimal? ListPrice(decimal? listPrice, decimal? price) =>
+        listPrice is > 0 && price is > 0 && listPrice > price ? listPrice : null;
 
     public bool Activate()
     {
