@@ -322,4 +322,7 @@ databaseChangeLog:
   - include:
       file: changes/106-plan-list-prices.xml
       relativeToChangelogFile: true
+  - include:
+      file: changes/107-remove-business-only-platform-members.xml
+      relativeToChangelogFile: true
 

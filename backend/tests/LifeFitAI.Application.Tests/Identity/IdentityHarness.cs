@@ -94,7 +94,7 @@ internal sealed class IdentityHarness
         new(Users, Tenants, Members, Roles, Audit, UnitOfWork, Passwords, Sessions, Store.Clock, Store.Client);
 
     public LoginCommandHandler Login() =>
-        new(Users, Tenants, Passwords, Sessions, Audit, UnitOfWork, Store.Clock, Store.Client);
+        new(Users, Tenants, Passwords, Sessions, Audit, UnitOfWork, Store.Clock, Store.Client, Members);
 
     public RefreshCommandHandler Refresh() =>
         new(RefreshTokens, Secrets, Users, Tenants, Members, Sessions, UnitOfWork, Store.Clock, Store.Client, Store.Actor);
@@ -120,7 +120,7 @@ internal sealed class IdentityHarness
 
     public TenantDirectoryHandler BusinessTenants()
     {
-        var linker = new AccountLinker(Users, Members, Roles, Passwords, Policy, UnitOfWork, Store.Clock);
+        var linker = new AccountLinker(Users, Passwords, Policy, UnitOfWork);
         var provisioning = new TenantProvisioningService(Users, linker, Tenants, Members, Roles, Subscriptions, new DiscardProfiles(), Audit, UnitOfWork, Store.Clock, Store.Actor, Store.Client);
         return new(Store.Actor, Roles, Permissions, Tenants, Users, Members, Plans, Audit, UnitOfWork, Store.Clock, Store.Client, provisioning);
     }

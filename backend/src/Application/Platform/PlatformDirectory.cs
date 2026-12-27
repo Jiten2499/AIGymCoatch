@@ -9,7 +9,7 @@ namespace LifeFitAI.Application.Platform;
 
 public sealed record PlatformUserResponse(Guid Id, string Email, string FirstName, string LastName, string Status, Guid PersonalTenantId, string PersonalTenantName, DateTime CreatedAt, string Plan, bool HasPhoto = false);
 
-public sealed record DirectoryScope(bool PlatformWide, Guid? TenantId, bool StaffOnly = false);
+public sealed record DirectoryScope(bool PlatformWide, Guid? TenantId, bool StaffOnly = false, bool PlatformMembersOnly = false);
 
 public static class DirectoryRules
 {
@@ -45,7 +45,7 @@ public sealed class PlatformDirectoryHandler : IRequestHandler<ListPlatformUsers
 
         var platform = await PlatformAccess.RequireSuperAdminAsync(_actor, _roles, _permissions, cancellationToken).ConfigureAwait(false);
         var scope = platform.IsSuccess
-            ? new DirectoryScope(true, null)
+            ? new DirectoryScope(true, null, PlatformMembersOnly: true)
             : await _permissions.HasPermissionAsync(userId, tenantId, PermissionCodes.TenantMemberRead, cancellationToken).ConfigureAwait(false)
                 ? new DirectoryScope(false, tenantId)
                 : null;

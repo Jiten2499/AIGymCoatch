@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="LF-0133" author="lifefit-architecture">
+        <comment>Ticket: LF-0133. Remove business-only users from the platform workspace. GrowFit registrations, platform administrators, and legacy platform-only accounts remain. User accounts, business memberships, and subscriptions are preserved. Index review: no new index; PK_Users, PK_Tenants, PK_Roles, UX_TenantMembers_TenantId_UserId, IX_TenantMembers_UserId, UX_UserRoles_UserId_RoleId_TenantId, and IX_UserRoles_TenantId serve the cleanup. Performance note: one-time soft delete of platform memberships and PersonalMember roles, recorded in AuditLogs for rollback.</comment>
+        <sql splitStatements="false"><![CDATA[
+            SET QUOTED_IDENTIFIER ON;
+            SET ANSI_NULLS ON;
+            SET XACT_ABORT ON;
+
+            DECLARE @Platform uniqueidentifier = '33333333-3333-4333-8333-333333333001';
+            DECLARE @Now datetime2 = SYSUTCDATETIME();
+            DECLARE @Affected TABLE (UserId uniqueidentifier PRIMARY KEY);
+
+            INSERT INTO @Affected (UserId)
+            SELECT u.Id
+            FROM app.Users u
+            WHERE u.GrowFitRegistered = 0
+              AND (
+                    EXISTS (SELECT 1 FROM app.TenantMembers m
+                            WHERE m.UserId = u.Id AND m.TenantId = @Platform AND m.DeletedAt IS NULL)
+                 OR EXISTS (SELECT 1 FROM app.UserRoles ur
+                            INNER JOIN app.Roles r ON r.Id = ur.RoleId
+                            WHERE ur.UserId = u.Id AND ur.TenantId = @Platform AND ur.DeletedAt IS NULL
+                              AND r.Name = N'PersonalMember'))
+              AND (
+                    EXISTS (SELECT 1 FROM app.TenantMembers b
+                            INNER JOIN app.Tenants t ON t.Id = b.TenantId
+                            WHERE b.UserId = u.Id AND b.TenantId <> @Platform AND t.TenantType <> N'Platform')
+                 OR EXISTS (SELECT 1 FROM app.Tenants owned
+                            WHERE owned.OwnerUserId = u.Id AND owned.Id <> @Platform AND owned.TenantType <> N'Platform'))
+              AND NOT EXISTS (
+                    SELECT 1 FROM app.AuditLogs a
+                    WHERE a.Action = N'Register' AND a.Entity = N'User' AND a.EntityId = u.Id)
+              AND NOT EXISTS (
+                    SELECT 1 FROM app.UserRoles ur
+                    INNER JOIN app.Roles r ON r.Id = ur.RoleId
+                    WHERE ur.UserId = u.Id AND ur.TenantId = @Platform AND ur.DeletedAt IS NULL
+                      AND r.Name <> N'PersonalMember');
+
+            INSERT INTO app.AuditLogs (Id, TenantId, UserId, Action, Entity, EntityId, OldValues, NewValues, CreatedAt, CorrelationId)
+            SELECT NEWID(), @Platform, m.UserId, N'RemoveBusinessOnlyPlatformMembership', N'TenantMember', m.Id, m.Status, N'Removed', @Now, N'LF-0133'
+            FROM app.TenantMembers m
+            INNER JOIN @Affected a ON a.UserId = m.UserId
+            WHERE m.TenantId = @Platform AND m.DeletedAt IS NULL;
+
+            INSERT INTO app.AuditLogs (Id, TenantId, UserId, Action, Entity, EntityId, OldValues, NewValues, CreatedAt, CorrelationId)
+            SELECT NEWID(), @Platform, ur.UserId, N'RemoveBusinessOnlyPlatformMembership', N'UserRole', ur.Id, N'PersonalMember', N'Removed', @Now, N'LF-0133'
+            FROM app.UserRoles ur
+            INNER JOIN app.Roles r ON r.Id = ur.RoleId
+            INNER JOIN @Affected a ON a.UserId = ur.UserId
+            WHERE ur.TenantId = @Platform AND ur.DeletedAt IS NULL AND r.Name = N'PersonalMember';
+
+            UPDATE m
+            SET Status = N'Removed', DeletedAt = @Now, UpdatedAt = @Now
+            FROM app.TenantMembers m
+            INNER JOIN @Affected a ON a.UserId = m.UserId
+            WHERE m.TenantId = @Platform AND m.DeletedAt IS NULL;
+
+            UPDATE ur
+            SET DeletedAt = @Now, UpdatedAt = @Now
+            FROM app.UserRoles ur
+            INNER JOIN app.Roles r ON r.Id = ur.RoleId
+            INNER JOIN @Affected a ON a.UserId = ur.UserId
+            WHERE ur.TenantId = @Platform AND ur.DeletedAt IS NULL AND r.Name = N'PersonalMember';
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                SET QUOTED_IDENTIFIER ON;
+                SET ANSI_NULLS ON;
+                SET XACT_ABORT ON;
+
+                UPDATE m
+                SET Status = a.OldValues, DeletedAt = NULL, UpdatedAt = SYSUTCDATETIME()
+                FROM app.TenantMembers m
+                INNER JOIN app.AuditLogs a ON a.EntityId = m.Id AND a.Entity = N'TenantMember'
+                WHERE a.Action = N'RemoveBusinessOnlyPlatformMembership' AND a.CorrelationId = N'LF-0133'
+                  AND m.DeletedAt = a.CreatedAt
+                  AND NOT EXISTS (
+                      SELECT 1 FROM app.TenantMembers currentMember
+                      WHERE currentMember.TenantId = m.TenantId AND currentMember.UserId = m.UserId
+                        AND currentMember.DeletedAt IS NULL);
+
+                UPDATE ur
+                SET DeletedAt = NULL, UpdatedAt = SYSUTCDATETIME()
+                FROM app.UserRoles ur
+                INNER JOIN app.AuditLogs a ON a.EntityId = ur.Id AND a.Entity = N'UserRole'
+                WHERE a.Action = N'RemoveBusinessOnlyPlatformMembership' AND a.CorrelationId = N'LF-0133'
+                  AND ur.DeletedAt = a.CreatedAt
+                  AND NOT EXISTS (
+                      SELECT 1 FROM app.UserRoles currentRole
+                      WHERE currentRole.TenantId = ur.TenantId AND currentRole.UserId = ur.UserId
+                        AND currentRole.RoleId = ur.RoleId AND currentRole.DeletedAt IS NULL);
+
+                DELETE FROM app.AuditLogs
+                WHERE Action = N'RemoveBusinessOnlyPlatformMembership' AND CorrelationId = N'LF-0133';
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

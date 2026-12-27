@@ -63,6 +63,13 @@ internal sealed class FakeUsers : IUserAccountRepository
     private IEnumerable<UserAccount> VisibleDirectoryUsers(DirectoryScope scope)
     {
         var users = _store.VisibleUsers.Where(user => user.DeletedAt == null && DirectoryRules.IsRealAccount(user.Email));
+        if (scope.PlatformMembersOnly || (!scope.PlatformWide && scope.TenantId == PlatformConstants.PlatformTenantId))
+        {
+            return users.Where(user => _store.VisibleMembers.Any(member =>
+                member.DeletedAt == null && member.UserId == user.Id
+                && member.TenantId == PlatformConstants.PlatformTenantId && member.Status == MembershipStatus.Active));
+        }
+
         if (scope.PlatformWide || scope.TenantId is not Guid tenantId)
         {
             return users;

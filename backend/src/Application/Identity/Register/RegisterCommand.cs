@@ -69,12 +69,38 @@ public sealed class RegisterCommandHandler : IRequestHandler<RegisterCommand, Re
         var email = request.Email.Trim().ToLowerInvariant();
         var phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
 
-        if (await _users.GetByEmailAsync(email, cancellationToken).ConfigureAwait(false) is not null)
+        var existing = await _users.GetByEmailAsync(email, cancellationToken).ConfigureAwait(false);
+        if (existing is not null)
         {
-            return Result.Failure<AuthResponse>(IdentityErrors.EmailConflict);
+            if (existing.GrowFitRegistered)
+            {
+                return Result.Failure<AuthResponse>(IdentityErrors.EmailConflict);
+            }
+
+            var platformRoles = await _roles.GetRoleNamesAsync(existing.Id, PlatformConstants.PlatformTenantId, cancellationToken).ConfigureAwait(false);
+            if (platformRoles.Contains(RoleNames.SuperAdmin, StringComparer.Ordinal))
+            {
+                return Result.Failure<AuthResponse>(IdentityErrors.EmailConflict);
+            }
+
+            if (!_passwordHasher.Verify(request.Password, existing.PasswordHash, existing.PasswordSalt))
+            {
+                return Result.Failure<AuthResponse>(new Error(
+                    "identity.email_conflict",
+                    "An account with this email already exists. Enter the password of your existing account to create your GrowFit account."));
+            }
+
+            if (existing.Status != UserStatus.Active)
+            {
+                return Result.Failure<AuthResponse>(existing.Status == UserStatus.PendingSetup
+                    ? new Error("identity.email_conflict", "Activate your existing account using the email sent to you, then create your GrowFit account.")
+                    : IdentityErrors.UserDisabled);
+            }
         }
 
-        if (phone is not null && await _users.PhoneExistsAsync(phone, cancellationToken).ConfigureAwait(false))
+        if (phone is not null
+            && (existing is null || !string.Equals(existing.Phone, phone, StringComparison.Ordinal))
+            && await _users.PhoneExistsAsync(phone, cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure<AuthResponse>(IdentityErrors.PhoneConflict);
         }
@@ -82,6 +108,11 @@ public sealed class RegisterCommandHandler : IRequestHandler<RegisterCommand, Re
         // A self-registered user is a normal user of the single platform tenant.
         // They inherit the platform tenant's personal license; no per-user tenant or license is created.
         var tenant = await _tenants.GetAsync(PlatformConstants.PlatformTenantId, cancellationToken).ConfigureAwait(false);
+        if (tenant is not null && existing is not null && tenant.Status != TenantStatus.Active)
+        {
+            return Result.Failure<AuthResponse>(IdentityErrors.TenantUnavailable);
+        }
+
         if (tenant is null)
         {
             return Result.Failure<AuthResponse>(IdentityErrors.TenantNotFound);
@@ -97,15 +128,37 @@ public sealed class RegisterCommandHandler : IRequestHandler<RegisterCommand, Re
         await _unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
             var now = _clock.UtcNow;
-            var userId = Guid.NewGuid();
-            var (hash, salt) = _passwordHasher.HashPassword(request.Password);
-            var user = UserAccount.Create(userId, PlatformConstants.PlatformTenantId, email, phone, hash, salt, request.FirstName.Trim(), request.LastName.Trim());
-            user.RegisterOnGrowFit();
-            await _users.AddAsync(user, ct).ConfigureAwait(false);
+            UserAccount user;
+            if (existing is not null)
+            {
+                // Reuse the business account's identity and credentials.
+                user = existing;
+                user.RegisterOnGrowFit();
+                if (user.Phone is null && phone is not null)
+                {
+                    user.ChangePhone(phone);
+                }
+            }
+            else
+            {
+                var (hash, salt) = _passwordHasher.HashPassword(request.Password);
+                user = UserAccount.Create(Guid.NewGuid(), PlatformConstants.PlatformTenantId, email, phone, hash, salt, request.FirstName.Trim(), request.LastName.Trim());
+                user.RegisterOnGrowFit();
+                await _users.AddAsync(user, ct).ConfigureAwait(false);
+            }
+
+            var userId = user.Id;
             await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
 
-            await _members.AddAsync(TenantMember.Create(Guid.NewGuid(), PlatformConstants.PlatformTenantId, userId, now), ct).ConfigureAwait(false);
-            await _roles.AddAsync(UserRole.Create(Guid.NewGuid(), userId, role.Id, PlatformConstants.PlatformTenantId), ct).ConfigureAwait(false);
+            if (existing is null || await _members.GetActiveAsync(PlatformConstants.PlatformTenantId, userId, ct).ConfigureAwait(false) is null)
+            {
+                await _members.AddAsync(TenantMember.Create(Guid.NewGuid(), PlatformConstants.PlatformTenantId, userId, now), ct).ConfigureAwait(false);
+            }
+
+            if (existing is null || !(await _roles.GetRoleNamesAsync(userId, PlatformConstants.PlatformTenantId, ct).ConfigureAwait(false)).Contains(RoleNames.PersonalMember, StringComparer.Ordinal))
+            {
+                await _roles.AddAsync(UserRole.Create(Guid.NewGuid(), userId, role.Id, PlatformConstants.PlatformTenantId), ct).ConfigureAwait(false);
+            }
 
             await _audit.AddAsync(
                 AuditLog.Create(Guid.NewGuid(), PlatformConstants.PlatformTenantId, userId, "Register", "User", userId, null, null, _client.IpAddress, _client.UserAgent, now),

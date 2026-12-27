@@ -151,6 +151,13 @@ public sealed class UserAccountRepository : IUserAccountRepository
     private IQueryable<UserAccount> DirectoryUsers(DirectoryScope scope)
     {
         var users = _db.Users.AsNoTracking().Where(user => !user.Email.ToLower().EndsWith(DirectoryRules.ReservedTestDomain));
+        var platformId = PlatformConstants.PlatformTenantId;
+        if (scope.PlatformMembersOnly || (!scope.PlatformWide && scope.TenantId == platformId))
+        {
+            return users.Where(user => _db.TenantMembers.Any(member =>
+                member.UserId == user.Id && member.TenantId == platformId && member.Status == MembershipStatus.Active));
+        }
+
         if (scope.PlatformWide || scope.TenantId is not Guid tenantId)
         {
             return users;

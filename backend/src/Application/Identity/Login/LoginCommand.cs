@@ -27,6 +27,7 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, Result<A
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _clock;
     private readonly IClientContext _client;
+    private readonly ITenantMembershipRepository _members;
 
     public LoginCommandHandler(
         IUserAccountRepository users,
@@ -36,8 +37,10 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, Result<A
         IAuditLogRepository audit,
         IUnitOfWork unitOfWork,
         IDateTimeProvider clock,
-        IClientContext client)
+        IClientContext client,
+        ITenantMembershipRepository members)
     {
+        _members = members;
         _users = users;
         _tenants = tenants;
         _passwords = passwords;
@@ -63,6 +66,11 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, Result<A
         }
 
         var tenant = await _tenants.GetAsync(user.TenantId, cancellationToken).ConfigureAwait(false);
+        if (await _members.GetActiveAsync(user.TenantId, user.Id, cancellationToken).ConfigureAwait(false) is null)
+        {
+            tenant = await BusinessWorkspaceSelection.FindAsync(user.Id, _members, _tenants, cancellationToken).ConfigureAwait(false);
+        }
+
         if (tenant is null || tenant.Status != TenantStatus.Active)
         {
             return Result.Failure<AuthResponse>(IdentityErrors.TenantUnavailable);

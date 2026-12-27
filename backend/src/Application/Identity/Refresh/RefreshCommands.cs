@@ -101,9 +101,16 @@ public sealed class RefreshCommandHandler : IRequestHandler<RefreshCommand, Resu
             return selected;
         }
 
-        return preferred == user.TenantId
-            ? null
-            : await UsableTenantAsync(user.Id, user.TenantId, cancellationToken).ConfigureAwait(false);
+        if (preferred != user.TenantId)
+        {
+            var home = await UsableTenantAsync(user.Id, user.TenantId, cancellationToken).ConfigureAwait(false);
+            if (home is not null)
+            {
+                return home;
+            }
+        }
+
+        return await BusinessWorkspaceSelection.FindAsync(user.Id, _members, _tenants, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Tenant?> UsableTenantAsync(Guid userId, Guid tenantId, CancellationToken cancellationToken)

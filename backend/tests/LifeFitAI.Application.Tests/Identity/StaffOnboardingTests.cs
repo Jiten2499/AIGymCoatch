@@ -129,7 +129,7 @@ public sealed class StaffOnboardingTests
             harness.Permissions,
             harness.Tenants,
             harness.Users,
-            new AccountLinker(harness.Users, harness.Members, harness.Roles, harness.Passwords, harness.Policy, harness.UnitOfWork, harness.Store.Clock),
+            new AccountLinker(harness.Users, harness.Passwords, harness.Policy, harness.UnitOfWork),
             harness.Members,
             harness.Roles,
             people ?? Substitute.For<IPeopleRepository>(),

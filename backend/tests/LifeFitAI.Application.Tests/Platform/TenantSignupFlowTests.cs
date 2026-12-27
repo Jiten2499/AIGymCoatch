@@ -198,7 +198,7 @@ public sealed class TenantSignupFlowTests
             world.Roles = new RoleRepository(world.Db, cache);
             var passwords = new Pbkdf2PasswordHasher(Options.Create(new PasswordOptions { Iterations = 1000 }));
             var policy = new PasswordPolicy(Options.Create(new PasswordOptions { MinimumLength = 8 }));
-            var linker = new AccountLinker(users, members, world.Roles, passwords, policy, unit, clock);
+            var linker = new AccountLinker(users, passwords, policy, unit);
             var provisioning = new TenantProvisioningService(users, linker, tenants, members, world.Roles, new SubscriptionRepository(world.Db), new BusinessProfileRepository(world.Db), new AuditLogRepository(world.Db), unit, clock, actor, client);
             var store = new TenantSignupStore(world.Db);
             var plans = new LicenseAdminStore(world.Db);
@@ -207,7 +207,7 @@ public sealed class TenantSignupFlowTests
             world.Reset = new ResetPasswordCommandHandler(new PasswordResetRepository(world.Db, clock), users, world.Tokens, passwords, new RefreshTokenRepository(world.Db), new AuditLogRepository(world.Db), unit, clock, client);
             var sessions = Substitute.For<ISessionIssuer>();
             sessions.IssueAsync(Arg.Any<UserAccount>(), Arg.Any<Tenant>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>()).Returns(new AuthResponse("access", "refresh", DateTime.UtcNow.AddMinutes(5), new UserProfile(Guid.Empty, "free@gym.test", "Gym", "Owner"), new TenantSummary(PlatformConstants.PlatformTenantId, "Platform", TenantType.Platform, TenantStatus.Active)));
-            world.Login = new LoginCommandHandler(users, tenants, passwords, sessions, new AuditLogRepository(world.Db), unit, clock, client);
+            world.Login = new LoginCommandHandler(users, tenants, passwords, sessions, new AuditLogRepository(world.Db), unit, clock, client, members);
             world.Db.Tenants.Add(Tenant.Create(PlatformConstants.PlatformTenantId, "Platform", TenantType.Platform));
             world.Db.Roles.Add(Role.Create(Guid.NewGuid(), RoleNames.PersonalMember, "Person"));
             world.Db.Roles.Add(Role.Create(Guid.NewGuid(), RoleNames.GymOwner, "Owner"));
