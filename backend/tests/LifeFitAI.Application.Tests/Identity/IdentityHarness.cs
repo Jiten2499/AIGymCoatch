@@ -31,7 +31,7 @@ internal sealed class IdentityHarness
         Audit = new FakeAudit(Store);
         UnitOfWork = new FakeUnitOfWork(Store);
         Passwords = new Pbkdf2PasswordHasher(Options.Create(new PasswordOptions { Iterations = 1_000 }));
-        Policy = new PasswordPolicy(Options.Create(new PasswordOptions { MinimumLength = 12 }));
+        Policy = new PasswordPolicy(Options.Create(new PasswordOptions { MinimumLength = 8 }));
         Secrets = new Sha256SecretTokenFactory();
         AccessTokens = new JwtAccessTokenFactory(
             Options.Create(new JwtOptions

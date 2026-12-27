@@ -113,7 +113,7 @@ Implemented against the existing contract:
 
 Login returns `AuthResponse`: access token, refresh token, expiry, user profile, and current tenant. Switch replaces both tokens. Forgot password shows the same confirmation whether or not the email exists, matching the API.
 
-Registration password checks mirror the current policy: 12 characters with uppercase, lowercase, a number, and a symbol. The server still decides.
+Registration password checks mirror the current policy: 8 characters with uppercase, lowercase, a number, and a symbol. The server still decides.
 
 ## Tenant context
 

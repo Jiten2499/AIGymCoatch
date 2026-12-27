@@ -23,7 +23,7 @@ public sealed class RegisterCommandValidator : AbstractValidator<RegisterCommand
         RuleFor(command => command.Phone).MaximumLength(32);
         RuleFor(command => command.Password)
             .Must(passwords.IsValid)
-            .WithMessage(_ => passwords.Description);
+            .WithMessage(command => passwords.ErrorFor(command.Password));
     }
 }
 

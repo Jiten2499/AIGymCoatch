@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { ScreenState } from '../../../components/feedback/ScreenState';
 import { AppButton } from '../../../components/ui/AppButton';
@@ -25,12 +25,7 @@ import {
 } from '../../../services/billing';
 import { useSessionStore } from '../../../store/sessionStore';
 import { listPersonalPlans, selectPersonalPlan } from '../api/licenses.api';
-import {
-  availableSubscriptionPeriods,
-  enrichPlansWithPlayPrices,
-  type BillingPeriodFilter,
-  type PricedPersonalPlan,
-} from '../api/personalPlanPricing';
+import { enrichPlansWithPlayPrices, type PricedPersonalPlan } from '../api/personalPlanPricing';
 
 export function PersonalPlansScreen() {
   const theme = useTheme();
@@ -38,7 +33,6 @@ export function PersonalPlansScreen() {
   const tenantId = useSessionStore((state) => state.currentTenant?.id ?? '');
   const userId = useSessionStore((state) => state.user?.id ?? '');
   const client = useQueryClient();
-  const [period, setPeriod] = useState<BillingPeriodFilter>('monthly');
   const [checkout, setCheckout] = useState<PurchaseCoordinatorSnapshot>(() => getPurchaseCoordinatorSnapshot());
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
@@ -87,24 +81,9 @@ export function PersonalPlansScreen() {
   }, [checkout.phase, client, tenantId]);
 
   const priced = enrichPlansWithPlayPrices(plans.data ?? [], playCatalog.data ?? []);
-  const subscriptionPeriods = availableSubscriptionPeriods(priced);
-  useEffect(() => {
-    if (subscriptionPeriods.length > 0 && !subscriptionPeriods.includes(period)) {
-      setPeriod(subscriptionPeriods[0]);
-    }
-  }, [period, subscriptionPeriods]);
-
   const freePlans = priced.filter((plan) => plan.purchaseType === 'Free');
   const oneTimePlans = priced.filter((plan) => plan.purchaseType === 'OneTime');
-  const subscriptionPlans = priced.filter((plan) => {
-    if (plan.purchaseType !== 'Subscription') {
-      return false;
-    }
-    if (subscriptionPeriods.length <= 1) {
-      return true;
-    }
-    return plan.billingPeriod === period || plan.billingPeriod === 'other';
-  });
+  const subscriptionPlans = priced.filter((plan) => plan.purchaseType === 'Subscription');
   const currentSubscription = priced.find((plan) => plan.current && plan.purchaseType === 'Subscription');
   const busy = isPurchaseBusy(checkout.phase) || isCheckoutLaunchInProgress() || selectFree.isPending || restore.isPending;
   const billingReady = Platform.OS === 'android' && isBillingAvailable();
@@ -168,19 +147,6 @@ export function PersonalPlansScreen() {
           >
             {statusMessage}
           </AppText>
-        ) : null}
-
-        {subscriptionPeriods.length > 1 ? (
-          <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-            {subscriptionPeriods.map((item) => (
-              <PeriodChip
-                key={item}
-                active={period === item}
-                label={item === 'yearly' ? t('licensing.yearly') : t('licensing.monthly')}
-                onPress={() => setPeriod(item)}
-              />
-            ))}
-          </View>
         ) : null}
 
         {[...freePlans, ...subscriptionPlans, ...oneTimePlans].map((plan) => (
@@ -289,6 +255,9 @@ function PlanCard({
           ) : null}
         </View>
         {priceLabel ? <AppText>{priceLabel}</AppText> : null}
+        {plan.purchaseType === 'Subscription' && (!priceLabel || !plan.playPeriodLabel) && plan.billingPeriod !== 'other' ? (
+          <AppText tone="muted" variant="caption">{t(plan.billingPeriod === 'yearly' ? 'licensing.yearly' : 'licensing.monthly')}</AppText>
+        ) : null}
         {!isFree && playLoading ? <AppText tone="muted">{t('licensing.loadingPlayProducts')}</AppText> : null}
         {!isFree && !playLoading && plan.offerMismatch ? <AppText tone="danger">{t('licensing.offerMismatch')}</AppText> : null}
         {!isFree && !playLoading && plan.playUnavailable && !plan.offerMismatch ? (
@@ -299,27 +268,6 @@ function PlanCard({
         ) : null}
       </View>
     </AppCard>
-  );
-}
-
-function PeriodChip({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      style={{
-        backgroundColor: active ? theme.colors.accent : theme.colors.surface,
-        borderColor: theme.colors.border,
-        borderRadius: theme.radius.pill,
-        borderWidth: 1,
-        paddingHorizontal: theme.spacing.md,
-        paddingVertical: theme.spacing.sm,
-      }}
-    >
-      <AppText style={active ? { color: theme.colors.onAccent } : undefined} variant="caption">
-        {label}
-      </AppText>
-    </Pressable>
   );
 }
 

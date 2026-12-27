@@ -197,7 +197,7 @@ public sealed class TenantSignupFlowTests
             var members = new TenantMembershipRepository(world.Db);
             world.Roles = new RoleRepository(world.Db, cache);
             var passwords = new Pbkdf2PasswordHasher(Options.Create(new PasswordOptions { Iterations = 1000 }));
-            var policy = new PasswordPolicy(Options.Create(new PasswordOptions { MinimumLength = 12 }));
+            var policy = new PasswordPolicy(Options.Create(new PasswordOptions { MinimumLength = 8 }));
             var linker = new AccountLinker(users, members, world.Roles, passwords, policy, unit, clock);
             var provisioning = new TenantProvisioningService(users, linker, tenants, members, world.Roles, new SubscriptionRepository(world.Db), new BusinessProfileRepository(world.Db), new AuditLogRepository(world.Db), unit, clock, actor, client);
             var store = new TenantSignupStore(world.Db);

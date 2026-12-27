@@ -126,8 +126,25 @@ function tokenExpiring(session: AdminSession): boolean {
   return !Number.isNaN(expires) && expires - Date.now() < renewLeadMs;
 }
 
+export function validationMessage(errors: unknown): string | null {
+  if (!errors || typeof errors !== "object") {
+    return null;
+  }
+  const messages = Object.values(errors as Record<string, unknown>)
+    .flatMap((value) => (Array.isArray(value) ? value : [value]))
+    .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+    .map((value) => value.trim());
+  return messages.length > 0 ? [...new Set(messages)].join(" ") : null;
+}
+
 async function problemDetail(response: Response): Promise<string> {
-  const body = (await response.json().catch(() => null)) as { detail?: string; title?: string } | null;
+  const body = (await response.json().catch(() => null)) as { detail?: string; title?: string; errors?: unknown } | null;
+  if (response.status === 400 || response.status === 422) {
+    const validation = validationMessage(body?.errors);
+    if (validation) {
+      return validation;
+    }
+  }
   if (response.status === 409) {
     return body?.detail ?? "No licenses are currently available.";
   }
@@ -187,7 +204,7 @@ function sendProfilePhoto(method: "POST" | "DELETE", file?: File, onProgress?: (
         resolve(body as AdminUser);
         return;
       }
-      reject(new ApiError(body?.detail ?? body?.title ?? "The profile picture could not be saved.", xhr.status));
+      reject(new ApiError(validationMessage(body?.errors) ?? body?.detail ?? body?.title ?? "The profile picture could not be saved.", xhr.status));
     };
     xhr.onerror = () => reject(new ApiError("The profile picture could not be saved.", 0));
     if (file) {
@@ -200,12 +217,12 @@ function sendProfilePhoto(method: "POST" | "DELETE", file?: File, onProgress?: (
   });
 }
 
-function parseBody(raw: string): { detail?: string; title?: string } | null {
+function parseBody(raw: string): { detail?: string; title?: string; errors?: unknown } | null {
   if (!raw) {
     return null;
   }
   try {
-    return JSON.parse(raw) as { detail?: string; title?: string };
+    return JSON.parse(raw) as { detail?: string; title?: string; errors?: unknown };
   } catch {
     return null;
   }

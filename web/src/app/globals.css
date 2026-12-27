@@ -44,3 +44,52 @@ select.field option {
   background: var(--surface);
   color: var(--foreground);
 }
+
+.pricing-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--plan-count, 1), minmax(min(16.5rem, 80vw), 1fr));
+  column-gap: 1rem;
+  row-gap: 0;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 2px 2px 12px;
+}
+
+.pricing-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+@supports (grid-template-rows: subgrid) {
+  .pricing-card {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 6;
+    row-gap: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pricing-row {
+    grid-template-columns: repeat(var(--plan-count, 1), minmax(0, 1fr));
+    column-gap: 0.75rem;
+  }
+
+  .pricing-wide {
+    --pricing-width: max(100%, min(100rem, calc(100vw - 4rem)));
+    width: var(--pricing-width);
+    margin-left: calc((100% - var(--pricing-width)) / 2);
+  }
+}
+
+@media (min-width: 1536px) {
+  .pricing-row {
+    column-gap: 1rem;
+  }
+}

@@ -13,8 +13,8 @@ public sealed class ChangePasswordCommandValidator : AbstractValidator<ChangePas
 {
     public ChangePasswordCommandValidator(IPasswordPolicy passwords)
     {
-        RuleFor(command => command.CurrentPassword).NotEmpty();
-        RuleFor(command => command.NewPassword).Must(passwords.IsValid).WithMessage(_ => passwords.Description);
+        RuleFor(command => command.CurrentPassword).NotEmpty().WithMessage("Enter your current password.");
+        RuleFor(command => command.NewPassword).Must(passwords.IsValid).WithMessage(command => passwords.ErrorFor(command.NewPassword));
     }
 }
 
@@ -67,7 +67,7 @@ public sealed class ChangePasswordCommandHandler : IRequestHandler<ChangePasswor
 
         if (!_policy.IsValid(request.NewPassword))
         {
-            return Result.Failure(IdentityErrors.PasswordRejected);
+            return Result.Failure(new Error(IdentityErrors.PasswordRejected.Code, _policy.ErrorFor(request.NewPassword)));
         }
 
         var now = _clock.UtcNow;
@@ -144,8 +144,8 @@ public sealed class ResetPasswordCommandValidator : AbstractValidator<ResetPassw
 {
     public ResetPasswordCommandValidator(IPasswordPolicy passwords)
     {
-        RuleFor(command => command.Token).NotEmpty();
-        RuleFor(command => command.NewPassword).Must(passwords.IsValid).WithMessage(_ => passwords.Description);
+        RuleFor(command => command.Token).NotEmpty().WithMessage("This password link is missing a token. Open the link from your email again.");
+        RuleFor(command => command.NewPassword).Must(passwords.IsValid).WithMessage(command => passwords.ErrorFor(command.NewPassword));
     }
 }
 

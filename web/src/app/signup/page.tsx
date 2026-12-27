@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api, ApiError } from "../../lib/api";
-import { formatPlanMoney, monthlyAmount, periodAmount, periodOffer, termLabel, type PublicPlan } from "../../lib/publicPlans";
+import { defaultPeriod, formatPlanMoney, monthlyAmount, periodAmount, periodOffer, termLabel, type PublicPlan } from "../../lib/publicPlans";
 
 type Draft = {
   businessName: string;
@@ -48,7 +48,7 @@ function SignupForm() {
   const router = useRouter();
   const params = useSearchParams();
   const [planId, setPlanId] = useState(params.get("plan") ?? "");
-  const [period, setPeriod] = useState(params.get("period") ?? "Free");
+  const [requestedPeriod, setPeriod] = useState(params.get("period") ?? "Free");
   const [draft, setDraft] = useState<Draft>(empty);
   const [plan, setPlan] = useState<PublicPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +87,10 @@ function SignupForm() {
   useEffect(() => {
     void api<PublicPlan[]>("/public/plans/business").then((plans) => setPlan(plans.find((item) => item.id === planId) ?? null)).catch(() => setPlan(null));
   }, [planId]);
+
+  const period = plan && plan.id === planId
+    ? plan.availability === "Free" ? "Free" : defaultPeriod(plan)
+    : requestedPeriod;
 
   function update(field: keyof Draft, value: string) {
     const next = { ...draft, [field]: value };
@@ -149,7 +153,7 @@ function SignupForm() {
           <Field label="Designation" value={draft.designation} onChange={(value) => update("designation", value)} />
         </fieldset>
         {error ? <p role="alert">{error}</p> : null}
-        <button className="min-h-11 rounded-full bg-accent font-semibold text-background disabled:opacity-60" disabled={pending || !planId} type="submit">
+        <button className="min-h-11 rounded-full bg-accent font-semibold text-background disabled:opacity-60" disabled={pending || !planId || !plan || plan.id !== planId} type="submit">
           {pending ? "Submitting..." : "Create registration"}
         </button>
       </form>
@@ -160,7 +164,7 @@ function SignupForm() {
             <p className="mt-3 text-lg font-semibold">{plan.name}</p>
             {plan.description ? <p className="mt-2 text-sm leading-6 text-muted">{plan.description}</p> : null}
             <dl className="mt-4 grid gap-2 text-sm">
-              <div className="flex justify-between gap-4"><dt className="text-muted">Billing</dt><dd>{period === "Free" ? "Free" : period}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-muted">Billing</dt><dd>{period === "Free" ? "Free" : "One-time payment"}</dd></div>
               {duration ? <div className="flex justify-between gap-4"><dt className="text-muted">Duration</dt><dd>{duration}</dd></div> : null}
               {plan.seats > 0 ? <div className="flex justify-between gap-4"><dt className="text-muted">Member seats</dt><dd>{plan.seats.toLocaleString()}</dd></div> : null}
               {period !== "Free" && monthly != null ? <div className="flex justify-between gap-4"><dt className="text-muted">Amount per month</dt><dd>{formatPlanMoney(monthly, plan.currency)}</dd></div> : null}

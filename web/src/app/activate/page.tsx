@@ -4,6 +4,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { api, ApiError } from "../../lib/api";
+import { newPasswordErrors } from "../../lib/passwordRules";
+import { PasswordErrors, PasswordRequirements } from "../../components/PasswordRequirements";
 
 type Preview = { fullName: string; email: string; expiresAt: string };
 
@@ -14,6 +16,8 @@ function ActivateForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const errors = newPasswordErrors(password, confirm);
 
   const preview = useMutation({
     mutationFn: () => api<Preview>("/auth/activation/preview", { method: "POST", body: JSON.stringify({ token }) }),
@@ -51,26 +55,29 @@ function ActivateForm() {
       {preview.data ? (
         <form
           className="mt-6 grid gap-4"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (!mismatch) activate.mutate();
+            setSubmitted(true);
+            if (errors.length === 0 && !activate.isPending) activate.mutate();
           }}
         >
           <label className="grid gap-2">
             Password
-            <input className="field" onChange={(event) => setPassword(event.target.value)} type="password" value={password} />
+            <input aria-describedby="activate-password-requirements" autoComplete="new-password" className="field" onChange={(event) => { setPassword(event.target.value); activate.reset(); }} type="password" value={password} />
           </label>
+          <PasswordRequirements id="activate-password-requirements" password={password} submitted={submitted} />
           <label className="grid gap-2">
             Confirm password
-            <input className="field" onChange={(event) => setConfirm(event.target.value)} type="password" value={confirm} />
+            <input autoComplete="new-password" className="field" onChange={(event) => setConfirm(event.target.value)} type="password" value={confirm} />
           </label>
-          {mismatch ? <p role="alert">Passwords do not match.</p> : null}
-          <button className="min-h-11 rounded-full bg-accent font-semibold text-background disabled:opacity-60" disabled={activate.isPending || mismatch || password.length === 0} type="submit">
+          <PasswordErrors errors={submitted ? errors : mismatch ? ["Passwords do not match."] : []} />
+          <button className="min-h-11 rounded-full bg-accent font-semibold text-background disabled:opacity-60" disabled={activate.isPending} type="submit">
             {activate.isPending ? "Saving..." : "Activate account"}
           </button>
         </form>
       ) : null}
-      {error instanceof ApiError ? <p className="mt-4" role="alert">{error.message}</p> : null}
+      {error ? <p className="mt-4 text-sm text-red-300" role="alert">{error instanceof ApiError ? error.message : "The request could not be completed. Check your connection and try again."}</p> : null}
       {notice ? <p className="mt-4" role="status">{notice}</p> : null}
     </main>
   );

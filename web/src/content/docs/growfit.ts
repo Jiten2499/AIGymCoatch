@@ -36,7 +36,7 @@ export const growfitArticles: DocArticle[] = [
       },
       {
         heading: "Common issues",
-        paragraphs: ["Passwords need at least 12 characters with uppercase, lowercase, a number, and a symbol when you create or reset one. You do not have access to this area means the screen is for a different role."],
+        paragraphs: ["Passwords need at least 8 characters with uppercase, lowercase, a number, and a symbol when you create or reset one. You do not have access to this area means the screen is for a different role."],
       },
     ],
   },

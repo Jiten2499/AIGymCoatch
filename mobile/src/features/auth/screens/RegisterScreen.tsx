@@ -7,6 +7,7 @@ import { Pressable, ScrollView } from 'react-native';
 import type { AuthStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { FormField } from '../../../components/forms/FormField';
+import { PasswordRequirements } from '../../../components/forms/PasswordRequirements';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
 import { AppTextInput } from '../../../components/ui/AppTextInput';
@@ -53,8 +54,9 @@ export function RegisterScreen({ navigation }: Props) {
         control={control}
         name="password"
         render={({ field, fieldState }) => (
-          <FormField error={fieldState.error?.message} hint={t('auth.passwordHint')} label={t('auth.password')}>
-            <AppTextInput accessibilityLabel={t('auth.password')} onBlur={field.onBlur} onChangeText={field.onChange} secureTextEntry value={field.value} invalid={Boolean(fieldState.error)} />
+          <FormField error={fieldState.error?.message} label={t('auth.password')}>
+            <AppTextInput accessibilityLabel={t('auth.password')} autoCapitalize="none" autoComplete="new-password" onBlur={field.onBlur} onChangeText={field.onChange} secureTextEntry value={field.value} invalid={Boolean(fieldState.error)} />
+            <PasswordRequirements password={field.value} submitted={formState.isSubmitted} />
           </FormField>
         )}
       />

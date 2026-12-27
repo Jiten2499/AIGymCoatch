@@ -27,7 +27,7 @@ public sealed class PasswordOptions
 
     public int HashSize { get; set; } = 32;
 
-    public int MinimumLength { get; set; } = 12;
+    public int MinimumLength { get; set; } = 8;
 
     public bool RequireUppercase { get; set; } = true;
 

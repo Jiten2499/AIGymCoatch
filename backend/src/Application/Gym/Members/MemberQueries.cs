@@ -120,19 +120,19 @@ public sealed class UpdateMemberCommandValidator : AbstractValidator<UpdateMembe
     {
         RuleFor(command => command.FirstName).MaximumLength(100);
         RuleFor(command => command.LastName).MaximumLength(100);
-        RuleFor(command => command.Phone).Must(MemberFieldRules.Phone);
-        RuleFor(command => command.Gender).Must(MemberFieldRules.Gender);
+        RuleFor(command => command.Phone).Must(MemberFieldRules.Phone).WithMessage("Enter a valid mobile number.");
+        RuleFor(command => command.Gender).Must(MemberFieldRules.Gender).WithMessage("Select a valid gender.");
         RuleFor(command => command.EmergencyContactName).MaximumLength(200);
-        RuleFor(command => command.EmergencyContactPhone).Must(MemberFieldRules.Phone);
+        RuleFor(command => command.EmergencyContactPhone).Must(MemberFieldRules.Phone).WithMessage("Enter a valid emergency contact mobile number.");
         RuleFor(command => command.EmergencyContactRelationship).MaximumLength(64);
         RuleFor(command => command.Address).MaximumLength(300);
         RuleFor(command => command.City).MaximumLength(100);
         RuleFor(command => command.State).MaximumLength(100);
         RuleFor(command => command.PostalCode).MaximumLength(20);
-        RuleFor(command => command.FitnessGoal).Must(goal => MemberMaps.TryGoal(goal, out _));
-        RuleFor(command => command.DateOfBirth).Must(date => date is null || date <= DateOnly.FromDateTime(DateTime.UtcNow));
-        RuleFor(command => command.JoinDate).Must(date => date is null || date <= DateOnly.FromDateTime(DateTime.UtcNow));
-        RuleFor(command => command.Status).IsInEnum();
+        RuleFor(command => command.FitnessGoal).Must(goal => MemberMaps.TryGoal(goal, out _)).WithMessage("Select a valid fitness goal.");
+        RuleFor(command => command.DateOfBirth).Must(date => date is null || date <= DateOnly.FromDateTime(DateTime.UtcNow)).WithMessage("Date of birth cannot be in the future.");
+        RuleFor(command => command.JoinDate).Must(date => date is null || date <= DateOnly.FromDateTime(DateTime.UtcNow)).WithMessage("Join date cannot be in the future.");
+        RuleFor(command => command.Status).IsInEnum().WithMessage("Select a valid member status.");
     }
 }
 

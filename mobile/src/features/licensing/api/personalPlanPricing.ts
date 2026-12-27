@@ -78,13 +78,3 @@ export function enrichPlansWithPlayPrices(
     };
   });
 }
-
-export function availableSubscriptionPeriods(plans: readonly PricedPersonalPlan[]): BillingPeriodFilter[] {
-  const periods = new Set<BillingPeriodFilter>();
-  for (const plan of plans) {
-    if (plan.purchaseType === 'Subscription') {
-      periods.add(plan.billingPeriod === 'other' ? 'monthly' : plan.billingPeriod);
-    }
-  }
-  return (['monthly', 'yearly'] as const).filter((period) => periods.has(period));
-}

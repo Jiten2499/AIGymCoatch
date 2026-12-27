@@ -59,9 +59,14 @@ public sealed class AccountLinker : IAccountLinker
             return Result.Success(existing);
         }
 
-        if (string.IsNullOrWhiteSpace(password) || !_policy.IsValid(password))
+        if (string.IsNullOrWhiteSpace(password))
         {
             return Result.Failure<UserAccount>(GymErrors.PasswordRequired);
+        }
+
+        if (!_policy.IsValid(password))
+        {
+            return Result.Failure<UserAccount>(new Error(GymErrors.PasswordRequired.Code, _policy.ErrorFor(password)));
         }
 
         if (phone is not null && await _users.PhoneExistsAsync(phone, cancellationToken).ConfigureAwait(false))

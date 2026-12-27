@@ -11,7 +11,18 @@
     "forgot": "Forgot password",
     "forgotSent": "If an account exists for that email, password instructions will be sent.",
     "backToSignIn": "Back to sign in",
-    "passwordHint": "Use at least 12 characters with uppercase, lowercase, a number, and a symbol.",
+    "passwordHint": "Use at least 8 characters with uppercase, lowercase, a number, and a symbol.",
+    "passwordRequirements": "Your password must have:",
+    "passwordRules": {
+      "length": "At least 8 characters",
+      "uppercase": "One uppercase letter (A-Z)",
+      "lowercase": "One lowercase letter (a-z)",
+      "number": "One number (0-9)",
+      "special": "One special character (for example ! @ # $)"
+    },
+    "passwordRuleMet": "met",
+    "passwordRuleNotMet": "not met",
+    "optionalMemberPassword": "Leave blank to generate a temporary password for a new member.",
     "submit": "Continue"
   },
   "common": {

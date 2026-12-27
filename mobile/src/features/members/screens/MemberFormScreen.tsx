@@ -6,6 +6,8 @@ import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { FeatureGate } from '../../../components/access/FeatureGate';
 import { ScreenState } from '../../../components/feedback/ScreenState';
+import { PasswordRequirements } from '../../../components/forms/PasswordRequirements';
+import { passwordErrors } from '../../auth/passwordRules';
 import { AppButton } from '../../../components/ui/AppButton';
 import { MemberPhoto } from '../../../components/ui/MemberPhoto';
 import { AppText } from '../../../components/ui/AppText';
@@ -40,6 +42,9 @@ export function MemberForm({ memberId, onSaved }: { memberId?: string; onSaved: 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [address, setAddress] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const passwordValidation = !memberId && password.length > 0 ? passwordErrors(password) : [];
   const [goal, setGoal] = useState('');
   const [emergencyName, setEmergencyName] = useState('');
   const [emergencyPhone, setEmergencyPhone] = useState('');
@@ -60,6 +65,20 @@ export function MemberForm({ memberId, onSaved }: { memberId?: string; onSaved: 
   }, [existing.data]);
 
   async function submit() {
+    setSubmitted(true);
+    setSubmitError(null);
+    if (passwordValidation.length > 0) {
+      save.reset();
+      return;
+    }
+    try {
+      await saveMember();
+    } catch (error) {
+      setSubmitError(errorText(error, t('common.offline')));
+    }
+  }
+
+  async function saveMember() {
     const saved = await save.mutateAsync({
       address,
       email: memberId ? undefined : email,
@@ -90,14 +109,21 @@ export function MemberForm({ memberId, onSaved }: { memberId?: string; onSaved: 
         <Field label={t('members.firstName')} onChangeText={setFirstName} value={firstName} />
         <Field label={t('members.lastName')} onChangeText={setLastName} value={lastName} />
         {memberId ? null : <Field autoCapitalize="none" label={t('members.email')} onChangeText={setEmail} value={email} />}
-        {memberId ? null : <Field autoCapitalize="none" label={t('auth.password')} onChangeText={setPassword} secure value={password} />}
+        {memberId ? null : (
+          <>
+            <Field autoCapitalize="none" label={t('auth.password')} onChangeText={setPassword} secure value={password} />
+            <AppText tone="muted" variant="caption">{t('auth.optionalMemberPassword')}</AppText>
+            <PasswordRequirements password={password} submitted={submitted && passwordValidation.length > 0} />
+            {submitted && passwordValidation.length > 0 ? <AppText accessibilityRole="alert" tone="danger" variant="caption">{passwordValidation.join('\n')}</AppText> : null}
+          </>
+        )}
         <Field keyboardType="phone-pad" label={t('members.mobile')} onChangeText={setPhone} value={phone} />
         <Field label={t('members.goal')} onChangeText={setGoal} value={goal} />
         <Field label={t('members.address')} onChangeText={setAddress} value={address} />
         <Field label={t('members.emergencyName')} onChangeText={setEmergencyName} value={emergencyName} />
         <Field keyboardType="phone-pad" label={t('members.emergencyMobile')} onChangeText={setEmergencyPhone} value={emergencyPhone} />
         <Field label={t('members.emergencyRelationship')} onChangeText={setRelationship} value={relationship} />
-        {save.isError ? <AppText tone="danger">{errorText(save.error, t('common.offline'))}</AppText> : null}
+        {submitError ? <AppText accessibilityRole="alert" tone="danger">{submitError}</AppText> : null}
         <AppButton label={t('members.save')} loading={save.isPending} onPress={() => void submit()} />
       </ScrollView>
     </ScreenState>

@@ -82,6 +82,42 @@ public sealed class PasswordPolicy : IPasswordPolicy
 
         return true;
     }
+
+    public string ErrorFor(string? password)
+    {
+        if (string.IsNullOrEmpty(password))
+        {
+            return "Enter a password.";
+        }
+
+        var errors = new List<string>();
+        if (password.Length < _options.MinimumLength)
+        {
+            errors.Add($"Password must be at least {_options.MinimumLength} characters.");
+        }
+
+        if (_options.RequireUppercase && !password.Any(char.IsUpper))
+        {
+            errors.Add("Password must include an uppercase letter.");
+        }
+
+        if (_options.RequireLowercase && !password.Any(char.IsLower))
+        {
+            errors.Add("Password must include a lowercase letter.");
+        }
+
+        if (_options.RequireDigit && !password.Any(char.IsDigit))
+        {
+            errors.Add("Password must include a number.");
+        }
+
+        if (_options.RequireSpecial && password.All(char.IsLetterOrDigit))
+        {
+            errors.Add("Password must include a special character.");
+        }
+
+        return errors.Count == 0 ? Description : string.Join(" ", errors);
+    }
 }
 
 public sealed class Sha256SecretTokenFactory : ISecretTokenFactory

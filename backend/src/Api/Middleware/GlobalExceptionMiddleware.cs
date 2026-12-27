@@ -108,6 +108,7 @@ public sealed class GlobalExceptionMiddleware
         {
             Status = StatusCodes.Status400BadRequest,
             Title = "One or more validation errors occurred.",
+            Detail = string.Join(" ", exception.Errors.Select(error => error.ErrorMessage).Where(message => !string.IsNullOrWhiteSpace(message)).Distinct()),
             Instance = context.Request.Path,
             Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1",
         };

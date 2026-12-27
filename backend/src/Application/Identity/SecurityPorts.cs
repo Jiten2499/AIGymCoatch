@@ -12,6 +12,8 @@ public interface IPasswordPolicy
     bool IsValid(string password);
 
     string Description { get; }
+
+    string ErrorFor(string? password) => Description;
 }
 
 public interface ISecretTokenFactory

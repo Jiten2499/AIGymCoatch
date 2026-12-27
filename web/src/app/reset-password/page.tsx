@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { api, ApiError } from "../../lib/api";
+import { newPasswordErrors } from "../../lib/passwordRules";
+import { PasswordErrors, PasswordRequirements } from "../../components/PasswordRequirements";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -12,7 +14,9 @@ function ResetPasswordForm() {
   const token = params.get("token") ?? "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [submitted, setSubmitted] = useState(false);
   const mismatch = confirm.length > 0 && password !== confirm;
+  const errors = newPasswordErrors(password, confirm);
 
   const reset = useMutation({
     mutationFn: () => api("/auth/reset-password", { method: "POST", body: JSON.stringify({ token, newPassword: password }) }),
@@ -28,24 +32,27 @@ function ResetPasswordForm() {
       {token ? (
         <form
           className="mt-8 grid gap-4"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (!mismatch && password.length > 0) {
+            setSubmitted(true);
+            if (errors.length === 0 && !reset.isPending) {
               reset.mutate();
             }
           }}
         >
           <label className="grid gap-2">
             New password
-            <input className="field" onChange={(event) => setPassword(event.target.value)} type="password" value={password} />
+            <input aria-describedby="reset-password-requirements" autoComplete="new-password" className="field" onChange={(event) => { setPassword(event.target.value); reset.reset(); }} type="password" value={password} />
           </label>
+          <PasswordRequirements id="reset-password-requirements" password={password} submitted={submitted} />
           <label className="grid gap-2">
             Confirm password
-            <input className="field" onChange={(event) => setConfirm(event.target.value)} type="password" value={confirm} />
+            <input autoComplete="new-password" className="field" onChange={(event) => setConfirm(event.target.value)} type="password" value={confirm} />
           </label>
-          {mismatch ? <p role="alert">Passwords do not match.</p> : null}
-          {reset.error instanceof ApiError ? <p role="alert">{reset.error.message}</p> : null}
-          <button className="min-h-11 rounded-full bg-accent font-semibold text-background disabled:opacity-60" disabled={reset.isPending || mismatch || password.length === 0} type="submit">
+          <PasswordErrors errors={submitted ? errors : mismatch ? ["Passwords do not match."] : []} />
+          {reset.error ? <p className="text-sm text-red-300" role="alert">{reset.error instanceof ApiError ? reset.error.message : "The password could not be saved. Check your connection and try again."}</p> : null}
+          <button className="min-h-11 rounded-full bg-accent font-semibold text-background disabled:opacity-60" disabled={reset.isPending} type="submit">
             {reset.isPending ? "Saving..." : "Save password"}
           </button>
         </form>

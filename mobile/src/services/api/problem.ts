@@ -30,7 +30,8 @@ export function toApiError(error: unknown): ApiError {
 
   const data = error.response.data;
   const problem = isProblem(data) ? data : null;
-  const message = problem?.detail ?? problem?.title ?? 'Request failed';
+  const validation = error.response.status === 400 || error.response.status === 422 ? validationMessage(problem?.errors) : null;
+  const message = validation ?? problem?.detail ?? problem?.title ?? 'Request failed';
   return new ApiError(message, error.response.status, problem);
 }
 
@@ -80,6 +81,17 @@ export function unmappedValidation(error: unknown, attached: readonly string[], 
   }
 
   return apiError.message === 'One or more validation errors occurred.' ? null : apiError.message;
+}
+
+function validationMessage(errors: unknown): string | null {
+  if (!errors || typeof errors !== 'object') {
+    return null;
+  }
+  const messages = Object.values(errors as Record<string, unknown>)
+    .flatMap((value) => (Array.isArray(value) ? value : [value]))
+    .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+    .map((value) => value.trim());
+  return messages.length > 0 ? [...new Set(messages)].join(' ') : null;
 }
 
 function isProblem(value: unknown): value is ProblemDetails {

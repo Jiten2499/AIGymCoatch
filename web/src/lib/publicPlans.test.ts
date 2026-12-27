@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discountPercent, offeredPeriod, periodOffer, priceLabel, signupHref, type PublicPlan } from "./publicPlans";
+import { defaultPeriod, discountPercent, offeredPeriod, periodOffer, priceLabel, signupHref, type PublicPlan } from "./publicPlans";
 
 const free: PublicPlan = {
   id: "free",
@@ -43,6 +43,12 @@ describe("public business plans", () => {
     expect(priceLabel(paid, "Monthly")).toContain("/ month");
     expect(priceLabel(paid, "Yearly")).toContain("832.50");
     expect(priceLabel(paid, "Yearly")).toContain("/ month");
+  });
+
+  it("uses each plan's fixed term and keeps yearly-only plans available", () => {
+    expect(defaultPeriod(paid)).toBe("Monthly");
+    expect(defaultPeriod({ ...paid, periods: ["Yearly"] })).toBe("Yearly");
+    expect(signupHref(free, defaultPeriod(free))).toBe("/signup?plan=free&period=Free");
   });
 
   it("shows only the monthly amount for a longer term", () => {

@@ -26,7 +26,7 @@
 
 .NOTES
     Works in Windows PowerShell 5.1 and PowerShell 7+.
-    The chosen password must satisfy the app policy: at least 12 characters and include
+    The chosen password must satisfy the app policy: at least 8 characters and include
     uppercase, lowercase, a digit, and a special character.
 #>
 [CmdletBinding()]
@@ -57,7 +57,7 @@ function ConvertFrom-SecureStringPlain {
 
 try {
     Write-Host 'LifeFit AI SuperAdmin password hash generator' -ForegroundColor Cyan
-    Write-Host 'Password is hidden while you type. It must be at least 12 characters and include uppercase, lowercase, a digit, and a special character.'
+    Write-Host 'Password is hidden while you type. It must be at least 8 characters and include uppercase, lowercase, a digit, and a special character.'
     Write-Host ''
 
     $secure = Read-Host -AsSecureString -Prompt 'Enter the SuperAdmin password'
@@ -73,12 +73,12 @@ try {
         throw 'Passwords do not match.'
     }
 
-    if ($password.Length -lt 12 -or
+    if ($password.Length -lt 8 -or
         $password -cnotmatch '[A-Z]' -or
         $password -cnotmatch '[a-z]' -or
         $password -notmatch '[0-9]' -or
         $password -notmatch '[^A-Za-z0-9]') {
-        throw 'Password must be at least 12 characters and include uppercase, lowercase, a digit, and a special character.'
+        throw 'Password must be at least 8 characters and include uppercase, lowercase, a digit, and a special character.'
     }
 
     $salt = New-Object byte[] $SaltSize

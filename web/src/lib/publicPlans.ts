@@ -23,6 +23,14 @@ export type PublicPlan = {
 
 export type BillingPeriod = "Monthly" | "Yearly";
 
+/** The plan's own fixed term. Plans that only have a yearly price keep that price. */
+export function defaultPeriod(plan: Pick<PublicPlan, "periods">): BillingPeriod {
+  if (!plan.periods.includes("Monthly") && plan.periods.includes("Yearly")) {
+    return "Yearly";
+  }
+  return "Monthly";
+}
+
 export function offeredPeriod(plan: PublicPlan, period: BillingPeriod) {
   if (plan.availability === "Free") {
     return "Free";
