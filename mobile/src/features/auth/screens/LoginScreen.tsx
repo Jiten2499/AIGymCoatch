@@ -9,6 +9,7 @@ import type { AuthStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import growfitLogo from '../../../../assets/images/growfit-logo.png';
 import { FormField } from '../../../components/forms/FormField';
+import { PasswordInput } from '../../../components/forms/PasswordInput';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
 import { AppTextInput } from '../../../components/ui/AppTextInput';
@@ -67,7 +68,7 @@ export function LoginScreen({ navigation }: Props) {
         name="password"
         render={({ field, fieldState }) => (
           <FormField error={fieldState.error?.message} label={t('auth.password')}>
-            <AppTextInput accessibilityLabel={t('auth.password')} autoComplete="password" onBlur={field.onBlur} onChangeText={field.onChange} secureTextEntry value={field.value} invalid={Boolean(fieldState.error)} />
+            <PasswordInput accessibilityLabel={t('auth.password')} autoComplete="password" onBlur={field.onBlur} onChangeText={field.onChange} value={field.value} invalid={Boolean(fieldState.error)} />
           </FormField>
         )}
       />

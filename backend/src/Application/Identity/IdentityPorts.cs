@@ -31,6 +31,8 @@ public interface ITenantRepository
     Task<IReadOnlyList<Tenant>> ListAsync(DirectoryScope scope, int skip, int take, CancellationToken cancellationToken);
 
     Task<int> CountAsync(DirectoryScope scope, CancellationToken cancellationToken);
+
+    Task<bool> OwnsBusinessAsync(Guid ownerUserId, CancellationToken cancellationToken);
 }
 
 public interface ITenantMembershipRepository

@@ -5,6 +5,8 @@
     "createAccount": "Create account",
     "email": "Email",
     "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "firstName": "First name",
     "lastName": "Last name",
     "phone": "Phone",

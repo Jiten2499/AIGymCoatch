@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { api, ApiError } from "../../../lib/api";
 import { newPasswordErrors } from "../../../lib/passwordRules";
+import { PasswordField } from "../../../components/PasswordField";
 import { PasswordErrors, PasswordRequirements } from "../../../components/PasswordRequirements";
 
 type Preview = { fullName: string; email: string; expiresAt: string };
@@ -13,7 +14,6 @@ function SetupForm() {
   const token = useSearchParams().get("token") ?? "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [visible, setVisible] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -66,14 +66,15 @@ function SetupForm() {
       ) : null}
       {preview ? (
         <form className="mt-6 grid gap-4" noValidate onSubmit={(event) => void submit(event)}>
-          <label className="grid gap-2">New password
-            <input aria-describedby="setup-password-requirements" autoComplete="new-password" className="field" onChange={(event) => { setPassword(event.target.value); setError(null); }} type={visible ? "text" : "password"} value={password} />
-          </label>
+          <div className="grid gap-2">
+            <label htmlFor="setup-password">New password</label>
+            <PasswordField aria-describedby="setup-password-requirements" autoComplete="new-password" id="setup-password" onChange={(event) => { setPassword(event.target.value); setError(null); }} value={password} />
+          </div>
           <PasswordRequirements id="setup-password-requirements" password={password} submitted={submitted} />
-          <label className="grid gap-2">Confirm password
-            <input autoComplete="new-password" className="field" onChange={(event) => setConfirm(event.target.value)} type={visible ? "text" : "password"} value={confirm} />
-          </label>
-          <button className="min-h-11 self-start text-sm font-semibold text-accent" onClick={() => setVisible((current) => !current)} type="button">{visible ? "Hide password" : "Show password"}</button>
+          <div className="grid gap-2">
+            <label htmlFor="setup-confirm">Confirm password</label>
+            <PasswordField autoComplete="new-password" id="setup-confirm" onChange={(event) => setConfirm(event.target.value)} value={confirm} />
+          </div>
           <PasswordErrors errors={submitted ? errors : mismatch ? ["Passwords do not match."] : []} />
           <button className="min-h-11 rounded-full bg-accent font-semibold text-background disabled:opacity-60" disabled={pending} type="submit">
             {pending ? "Saving..." : "Set password"}

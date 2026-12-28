@@ -123,7 +123,12 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         var email = request.OwnerEmail.Trim().ToLowerInvariant();
         var existing = await _users.GetByEmailAsync(email, cancellationToken).ConfigureAwait(false);
-        if (request.RequireNewOwner && existing is not null)
+        if (existing is not null && existing.Status == UserStatus.Disabled)
+        {
+            return Result.Failure<TenantProvisioningResult>(SignupErrors.OwnerDisabled);
+        }
+
+        if (request.RequireNewOwner && existing is not null && await _tenants.OwnsBusinessAsync(existing.Id, cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure<TenantProvisioningResult>(SignupErrors.EmailRegistered);
         }
@@ -154,7 +159,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         await _profiles.AddAsync(profile, cancellationToken).ConfigureAwait(false);
         await _audit.AddAsync(AuditLog.Create(Guid.NewGuid(), tenant.Id, _actor.UserId, request.AuditAction, "Tenant", tenant.Id, null, tenant.Name, _client.IpAddress, _client.UserAgent, now), cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Result.Success(new TenantProvisioningResult(tenant.Id, tenant.Name, owner.Value.Id, email, existing is null, existing is not null));
+        return Result.Success(new TenantProvisioningResult(tenant.Id, tenant.Name, owner.Value.Id, email, existing is null, existing is { Status: UserStatus.Active }));
     }
 
     private static string NormalizeCurrency(string? currency) =>
@@ -165,7 +170,9 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
 public static class SignupErrors
 {
-    public static readonly Error EmailRegistered = new("signup.email_registered", "This email is already registered. Sign in or use a different email.");
+    public static readonly Error EmailRegistered = new("signup.email_registered", "This email already owns a business workspace. Sign in to manage it, or use a different email.");
+
+    public static readonly Error OwnerDisabled = new("signup.owner_disabled", "This account is disabled. Use a different email or contact support.");
 
     public static readonly Error PhoneInUse = new("signup.phone_in_use", "The administrator contact phone is already used by an account. Change Contact phone on the registration form and submit again. Resending the email does not change the saved phone.");
 

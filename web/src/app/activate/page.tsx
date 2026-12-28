@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { api, ApiError } from "../../lib/api";
 import { newPasswordErrors } from "../../lib/passwordRules";
+import { PasswordField } from "../../components/PasswordField";
 import { PasswordErrors, PasswordRequirements } from "../../components/PasswordRequirements";
 
 type Preview = { fullName: string; email: string; expiresAt: string };
@@ -62,15 +63,15 @@ function ActivateForm() {
             if (errors.length === 0 && !activate.isPending) activate.mutate();
           }}
         >
-          <label className="grid gap-2">
-            Password
-            <input aria-describedby="activate-password-requirements" autoComplete="new-password" className="field" onChange={(event) => { setPassword(event.target.value); activate.reset(); }} type="password" value={password} />
-          </label>
+          <div className="grid gap-2">
+            <label htmlFor="activate-password">Password</label>
+            <PasswordField aria-describedby="activate-password-requirements" autoComplete="new-password" id="activate-password" onChange={(event) => { setPassword(event.target.value); activate.reset(); }} value={password} />
+          </div>
           <PasswordRequirements id="activate-password-requirements" password={password} submitted={submitted} />
-          <label className="grid gap-2">
-            Confirm password
-            <input autoComplete="new-password" className="field" onChange={(event) => setConfirm(event.target.value)} type="password" value={confirm} />
-          </label>
+          <div className="grid gap-2">
+            <label htmlFor="activate-confirm">Confirm password</label>
+            <PasswordField autoComplete="new-password" id="activate-confirm" onChange={(event) => setConfirm(event.target.value)} value={confirm} />
+          </div>
           <PasswordErrors errors={submitted ? errors : mismatch ? ["Passwords do not match."] : []} />
           <button className="min-h-11 rounded-full bg-accent font-semibold text-background disabled:opacity-60" disabled={activate.isPending} type="submit">
             {activate.isPending ? "Saving..." : "Activate account"}

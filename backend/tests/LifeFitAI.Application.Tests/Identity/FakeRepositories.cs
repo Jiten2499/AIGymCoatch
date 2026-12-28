@@ -118,6 +118,10 @@ internal sealed class FakeTenants : ITenantRepository
     public Task<int> CountAsync(DirectoryScope scope, CancellationToken cancellationToken) =>
         Task.FromResult(VisibleDirectoryTenants(scope).Count());
 
+    public Task<bool> OwnsBusinessAsync(Guid ownerUserId, CancellationToken cancellationToken) =>
+        Task.FromResult(_store.VisibleTenants.Any(tenant =>
+            tenant.DeletedAt == null && tenant.OwnerUserId == ownerUserId && tenant.TenantType != TenantType.Platform));
+
     private IEnumerable<Tenant> VisibleDirectoryTenants(DirectoryScope scope)
     {
         var realMemberIds = _store.VisibleUsers.Where(user => user.DeletedAt == null && DirectoryRules.IsRealAccount(user.Email)).Select(user => user.Id).ToHashSet();

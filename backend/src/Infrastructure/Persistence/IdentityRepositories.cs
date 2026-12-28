@@ -199,6 +199,9 @@ public sealed class TenantRepository : ITenantRepository
     public Task<int> CountAsync(DirectoryScope scope, CancellationToken cancellationToken) =>
         DirectoryTenants(scope).CountAsync(cancellationToken);
 
+    public Task<bool> OwnsBusinessAsync(Guid ownerUserId, CancellationToken cancellationToken) =>
+        _db.Tenants.AnyAsync(tenant => tenant.OwnerUserId == ownerUserId && tenant.TenantType != TenantType.Platform, cancellationToken);
+
     private IQueryable<Tenant> DirectoryTenants(DirectoryScope scope)
     {
         var tenants = _db.Tenants.AsNoTracking().Where(tenant => _db.TenantMembers.Any(member =>

@@ -81,9 +81,9 @@ public interface ITenantSignupStore
 
     Task<TenantSignup?> FindOpenByOwnerEmailAsync(string email, CancellationToken cancellationToken);
 
-    Task<bool> OwnerEmailExistsAsync(string email, CancellationToken cancellationToken);
+    Task<Error?> OwnerSignupBlockAsync(string email, CancellationToken cancellationToken);
 
-    Task<bool> PhoneTakenAsync(string phone, CancellationToken cancellationToken);
+    Task<bool> PhoneTakenAsync(string phone, string ownerEmail, CancellationToken cancellationToken);
 
     Task<SignupVerificationToken?> TokenByHashAsync(string hash, CancellationToken cancellationToken);
 

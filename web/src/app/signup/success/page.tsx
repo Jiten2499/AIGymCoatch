@@ -119,7 +119,7 @@ function Success() {
       ) : (
         <p className="mt-4 leading-7 text-muted">
           {completed
-            ? "Your workspace is ready. Use the password setup link sent to your email to choose a password."
+            ? "Your workspace is ready. If you already have an account, sign in with your existing password. Otherwise use the password setup link sent to your email."
             : failed
               ? "Razorpay did not complete this payment. You can retry with the same or a different payment method."
               : activationFailed

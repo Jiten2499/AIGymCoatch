@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { PasswordField } from "../../components/PasswordField";
 import { ApiError, api, login } from "../../lib/api";
 import { enterWorkspace } from "../../lib/home";
 import { touchActivity } from "../../lib/session";
@@ -130,11 +131,12 @@ export default function LoginPage() {
                       </span>
                     ) : null}
                   </label>
-                  <label className="grid gap-2">
-                    Password
-                    <input
-                      className="min-h-11 rounded-xl border border-line bg-surface px-3"
-                      type="password"
+                  <div className="grid gap-2">
+                    <label htmlFor="login-password">Password</label>
+                    <PasswordField
+                      autoComplete="current-password"
+                      id="login-password"
+                      inputClassName="min-h-11 rounded-xl border border-line bg-surface px-3"
                       {...loginForm.register("password")}
                     />
                     {loginForm.formState.errors.password ? (
@@ -142,7 +144,7 @@ export default function LoginPage() {
                         {loginForm.formState.errors.password.message}
                       </span>
                     ) : null}
-                  </label>
+                  </div>
                   {serverError ? <p role="alert">{serverError}</p> : null}
                   <button
                     className="min-h-11 rounded-full bg-accent font-semibold text-background disabled:opacity-60"

@@ -125,9 +125,9 @@ public sealed partial class TenantSignupHandler :
             return Result.Failure<TenantSignupCreated>(visible ? SignupErrors.PeriodUnsupported : SignupErrors.PlanUnavailable);
         }
 
-        if (await _signups.OwnerEmailExistsAsync(ownerEmail, cancellationToken).ConfigureAwait(false))
+        if (await _signups.OwnerSignupBlockAsync(ownerEmail, cancellationToken).ConfigureAwait(false) is { } blocked)
         {
-            return Result.Failure<TenantSignupCreated>(SignupErrors.EmailRegistered);
+            return Result.Failure<TenantSignupCreated>(blocked);
         }
 
         var open = await _signups.FindOpenByOwnerEmailAsync(ownerEmail, cancellationToken).ConfigureAwait(false);
@@ -136,7 +136,7 @@ public sealed partial class TenantSignupHandler :
             return await ResumeAsync(open, request, plan!, period, price, currency, cancellationToken).ConfigureAwait(false);
         }
 
-        if (await _signups.PhoneTakenAsync(request.OwnerPhone.Trim(), cancellationToken).ConfigureAwait(false))
+        if (await _signups.PhoneTakenAsync(request.OwnerPhone.Trim(), ownerEmail, cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure<TenantSignupCreated>(SignupErrors.PhoneInUse);
         }
@@ -177,7 +177,12 @@ public sealed partial class TenantSignupHandler :
             return Result.Failure<TenantSignupStatusResponse>(SignupErrors.VerificationInvalid);
         }
 
-        if (signup.PaymentStatus == SignupPaymentStatus.NotRequired && await _signups.PhoneTakenAsync(signup.OwnerPhone, cancellationToken).ConfigureAwait(false))
+        if (await _signups.OwnerSignupBlockAsync(signup.OwnerEmail, cancellationToken).ConfigureAwait(false) is { } blocked)
+        {
+            return Result.Failure<TenantSignupStatusResponse>(blocked);
+        }
+
+        if (signup.PaymentStatus == SignupPaymentStatus.NotRequired && await _signups.PhoneTakenAsync(signup.OwnerPhone, signup.OwnerEmail, cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure<TenantSignupStatusResponse>(SignupErrors.PhoneInUse);
         }
@@ -255,7 +260,12 @@ public sealed partial class TenantSignupHandler :
 
     private async Task<Result<TenantSignupCreated>> ResumeAsync(TenantSignup signup, CreateTenantSignupCommand request, PlanDefinition plan, SignupBillingPeriod period, decimal? price, string? currency, CancellationToken cancellationToken)
     {
-        if (await _signups.PhoneTakenAsync(request.OwnerPhone.Trim(), cancellationToken).ConfigureAwait(false))
+        if (await _signups.OwnerSignupBlockAsync(signup.OwnerEmail, cancellationToken).ConfigureAwait(false) is { } blocked)
+        {
+            return Result.Failure<TenantSignupCreated>(blocked);
+        }
+
+        if (await _signups.PhoneTakenAsync(request.OwnerPhone.Trim(), signup.OwnerEmail, cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure<TenantSignupCreated>(SignupErrors.PhoneInUse);
         }

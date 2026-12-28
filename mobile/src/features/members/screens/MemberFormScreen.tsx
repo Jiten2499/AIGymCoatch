@@ -6,6 +6,7 @@ import type { AppStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { FeatureGate } from '../../../components/access/FeatureGate';
 import { ScreenState } from '../../../components/feedback/ScreenState';
+import { PasswordInput } from '../../../components/forms/PasswordInput';
 import { PasswordRequirements } from '../../../components/forms/PasswordRequirements';
 import { passwordErrors } from '../../auth/passwordRules';
 import { AppButton } from '../../../components/ui/AppButton';
@@ -111,7 +112,8 @@ export function MemberForm({ memberId, onSaved }: { memberId?: string; onSaved: 
         {memberId ? null : <Field autoCapitalize="none" label={t('members.email')} onChangeText={setEmail} value={email} />}
         {memberId ? null : (
           <>
-            <Field autoCapitalize="none" label={t('auth.password')} onChangeText={setPassword} secure value={password} />
+            <AppText variant="label">{t('auth.password')}</AppText>
+            <PasswordInput accessibilityLabel={t('auth.password')} onChangeText={setPassword} value={password} />
             <AppText tone="muted" variant="caption">{t('auth.optionalMemberPassword')}</AppText>
             <PasswordRequirements password={password} submitted={submitted && passwordValidation.length > 0} />
             {submitted && passwordValidation.length > 0 ? <AppText accessibilityRole="alert" tone="danger" variant="caption">{passwordValidation.join('\n')}</AppText> : null}
@@ -130,11 +132,11 @@ export function MemberForm({ memberId, onSaved }: { memberId?: string; onSaved: 
   );
 }
 
-function Field(props: { label: string; value: string; onChangeText: (value: string) => void; autoCapitalize?: 'none' | 'sentences'; keyboardType?: 'default' | 'phone-pad'; secure?: boolean }) {
+function Field(props: { label: string; value: string; onChangeText: (value: string) => void; autoCapitalize?: 'none' | 'sentences'; keyboardType?: 'default' | 'phone-pad' }) {
   return (
     <>
       <AppText variant="label">{props.label}</AppText>
-      <AppTextInput accessibilityLabel={props.label} autoCapitalize={props.autoCapitalize} keyboardType={props.keyboardType} onChangeText={props.onChangeText} secureTextEntry={props.secure} value={props.value} />
+      <AppTextInput accessibilityLabel={props.label} autoCapitalize={props.autoCapitalize} keyboardType={props.keyboardType} onChangeText={props.onChangeText} value={props.value} />
     </>
   );
 }

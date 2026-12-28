@@ -144,6 +144,44 @@ public sealed class TenantSignupFlowTests
     }
 
     [Fact]
+    public async Task ExistingMember_CanRegisterATenant_AndKeepsTheSameAccount()
+    {
+        await using var world = await World.CreateAsync();
+        var member = UserAccount.Create(Guid.NewGuid(), PlatformConstants.PlatformTenantId, "member@gym.test", "9876543210", "hash", "salt", "Gym", "Member");
+        world.Db.Users.Add(member);
+        await world.Db.SaveChangesAsync();
+
+        var created = await world.Signups.Handle(World.Registration(world.FreePlanId, "Free", "member@gym.test", "Member Gym"), CancellationToken.None);
+        var verified = await world.Signups.Handle(new VerifyTenantSignupCommand(world.Mail.Token!), CancellationToken.None);
+        var owner = await world.Db.Users.SingleAsync(user => user.Email == "member@gym.test");
+        var signup = await world.Db.TenantSignups.SingleAsync(item => item.OwnerEmail == "member@gym.test");
+
+        created.IsSuccess.Should().BeTrue();
+        verified.IsSuccess.Should().BeTrue();
+        verified.Value.Status.Should().Be(TenantSignupStatus.Completed.ToString());
+        owner.Id.Should().Be(member.Id);
+        owner.Status.Should().Be(UserStatus.Active);
+        (await world.Db.Users.CountAsync(user => user.Email == "member@gym.test")).Should().Be(1);
+        (await world.Db.Tenants.SingleAsync(tenant => tenant.Id == signup.CreatedTenantId)).OwnerUserId.Should().Be(member.Id);
+        (await world.Roles.GetRoleNamesAsync(member.Id, signup.CreatedTenantId!.Value, CancellationToken.None)).Should().Contain(RoleNames.GymOwner);
+        await world.Activation.Received(1).SendAsync(Arg.Is<AccountActivationNotice>(notice => notice.ExistingAccount && notice.UserId == member.Id), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExistingTenantOwner_CannotRegisterAnotherTenant()
+    {
+        await using var world = await World.CreateAsync();
+        await world.Signups.Handle(World.Registration(world.FreePlanId, "Free", "owner@gym.test", "First Gym"), CancellationToken.None);
+        await world.Signups.Handle(new VerifyTenantSignupCommand(world.Mail.Token!), CancellationToken.None);
+
+        var again = await world.Signups.Handle(World.Registration(world.FreePlanId, "Free", "owner@gym.test", "Second Gym") with { OwnerPhone = "9810000099", BusinessPhone = "9810000099" }, CancellationToken.None);
+
+        again.IsSuccess.Should().BeFalse();
+        again.Error.Code.Should().Be(SignupErrors.EmailRegistered.Code);
+        (await world.Db.Tenants.CountAsync(tenant => tenant.TenantType != TenantType.Platform)).Should().Be(1);
+    }
+
+    [Fact]
     public async Task SameGymName_IsAllowedForADifferentOwner()
     {
         await using var world = await World.CreateAsync();

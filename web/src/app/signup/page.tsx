@@ -146,7 +146,7 @@ function SignupForm() {
         </fieldset>
         <fieldset className="grid gap-3">
           <legend className="font-semibold">Administrator</legend>
-          <p className="text-sm text-muted">The password is created later from a secure email link. Contact phone is the number checked against existing accounts. Submit this form again after changing it. Resending the email keeps the saved number.</p>
+          <p className="text-sm text-muted">If this email already belongs to a member or GrowFit user, that account becomes the gym owner. A new account gets a password later from a secure email link. Contact phone can match that existing account. A phone used by a different account must be changed, then submit this form again. Resending the email keeps the saved number.</p>
           <Field label="Owner / admin name" value={draft.ownerName} onChange={(value) => update("ownerName", value)} />
           <Field label="Administrator email" type="email" value={draft.ownerEmail} onChange={(value) => update("ownerEmail", value)} />
           <Field label="Contact phone" value={draft.ownerPhone} onChange={(value) => update("ownerPhone", value)} />

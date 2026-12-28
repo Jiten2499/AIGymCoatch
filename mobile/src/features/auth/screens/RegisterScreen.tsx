@@ -7,6 +7,7 @@ import { Pressable, ScrollView } from 'react-native';
 import type { AuthStackParamList } from '../../../app/navigation/types';
 import { useTheme } from '../../../app/providers/ThemeProvider';
 import { FormField } from '../../../components/forms/FormField';
+import { PasswordInput } from '../../../components/forms/PasswordInput';
 import { PasswordRequirements } from '../../../components/forms/PasswordRequirements';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
@@ -55,7 +56,7 @@ export function RegisterScreen({ navigation }: Props) {
         name="password"
         render={({ field, fieldState }) => (
           <FormField error={fieldState.error?.message} label={t('auth.password')}>
-            <AppTextInput accessibilityLabel={t('auth.password')} autoCapitalize="none" autoComplete="new-password" onBlur={field.onBlur} onChangeText={field.onChange} secureTextEntry value={field.value} invalid={Boolean(fieldState.error)} />
+            <PasswordInput accessibilityLabel={t('auth.password')} autoComplete="new-password" onBlur={field.onBlur} onChangeText={field.onChange} value={field.value} invalid={Boolean(fieldState.error)} />
             <PasswordRequirements password={field.value} submitted={formState.isSubmitted} />
           </FormField>
         )}

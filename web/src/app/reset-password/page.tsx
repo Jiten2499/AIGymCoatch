@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { api, ApiError } from "../../lib/api";
 import { newPasswordErrors } from "../../lib/passwordRules";
+import { PasswordField } from "../../components/PasswordField";
 import { PasswordErrors, PasswordRequirements } from "../../components/PasswordRequirements";
 
 function ResetPasswordForm() {
@@ -41,15 +42,15 @@ function ResetPasswordForm() {
             }
           }}
         >
-          <label className="grid gap-2">
-            New password
-            <input aria-describedby="reset-password-requirements" autoComplete="new-password" className="field" onChange={(event) => { setPassword(event.target.value); reset.reset(); }} type="password" value={password} />
-          </label>
+          <div className="grid gap-2">
+            <label htmlFor="reset-password">New password</label>
+            <PasswordField aria-describedby="reset-password-requirements" autoComplete="new-password" id="reset-password" onChange={(event) => { setPassword(event.target.value); reset.reset(); }} value={password} />
+          </div>
           <PasswordRequirements id="reset-password-requirements" password={password} submitted={submitted} />
-          <label className="grid gap-2">
-            Confirm password
-            <input autoComplete="new-password" className="field" onChange={(event) => setConfirm(event.target.value)} type="password" value={confirm} />
-          </label>
+          <div className="grid gap-2">
+            <label htmlFor="reset-confirm">Confirm password</label>
+            <PasswordField autoComplete="new-password" id="reset-confirm" onChange={(event) => setConfirm(event.target.value)} value={confirm} />
+          </div>
           <PasswordErrors errors={submitted ? errors : mismatch ? ["Passwords do not match."] : []} />
           {reset.error ? <p className="text-sm text-red-300" role="alert">{reset.error instanceof ApiError ? reset.error.message : "The password could not be saved. Check your connection and try again."}</p> : null}
           <button className="min-h-11 rounded-full bg-accent font-semibold text-background disabled:opacity-60" disabled={reset.isPending} type="submit">

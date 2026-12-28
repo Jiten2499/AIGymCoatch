@@ -1,5 +1,6 @@
 using LifeFitAI.Application.Platform;
 using LifeFitAI.Domain.Identity;
+using LifeFitAI.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace LifeFitAI.Infrastructure.Persistence;
@@ -45,11 +46,26 @@ public sealed class TenantSignupStore : ITenantSignupStore
     public Task<TenantSignup?> FindOpenByOwnerEmailAsync(string email, CancellationToken cancellationToken) =>
         _db.TenantSignups.FirstOrDefaultAsync(signup => signup.OwnerEmail == email && OpenStatuses.Contains(signup.Status), cancellationToken);
 
-    public Task<bool> OwnerEmailExistsAsync(string email, CancellationToken cancellationToken) =>
-        _db.Users.AnyAsync(user => user.Email == email, cancellationToken);
+    public async Task<Error?> OwnerSignupBlockAsync(string email, CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(item => item.Email == email, cancellationToken).ConfigureAwait(false);
+        if (user is null)
+        {
+            return null;
+        }
 
-    public Task<bool> PhoneTakenAsync(string phone, CancellationToken cancellationToken) =>
-        _db.Users.AnyAsync(user => user.Phone == phone, cancellationToken);
+        if (user.Status == UserStatus.Disabled)
+        {
+            return SignupErrors.OwnerDisabled;
+        }
+
+        return await _db.Tenants.AnyAsync(tenant => tenant.OwnerUserId == user.Id && tenant.TenantType != TenantType.Platform, cancellationToken).ConfigureAwait(false)
+            ? SignupErrors.EmailRegistered
+            : null;
+    }
+
+    public Task<bool> PhoneTakenAsync(string phone, string ownerEmail, CancellationToken cancellationToken) =>
+        _db.Users.AnyAsync(user => user.Phone == phone && user.Email != ownerEmail, cancellationToken);
 
     public Task<SignupVerificationToken?> TokenByHashAsync(string hash, CancellationToken cancellationToken) =>
         _db.SignupVerificationTokens.FirstOrDefaultAsync(token => token.TokenHash == hash, cancellationToken);
